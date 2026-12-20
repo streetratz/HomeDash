@@ -186,11 +186,9 @@ export function UnifiConfigForm({ widget, config: displayConfig, onChange }: Wid
                 Trusted since the first successful connection. If the certificate changes, the
                 widget stops connecting until you trust the new one.
               </p>
-              <p
-                className="break-all font-mono text-[10px] text-muted-foreground"
-                aria-label="Trusted certificate SHA-256 fingerprint"
-              >
-                {config.certificateFingerprint}
+              <p className="break-all text-[11px] text-muted-foreground">
+                <span className="font-medium text-foreground">SHA-256 </span>
+                <span className="font-mono">{config.certificateFingerprint}</span>
               </p>
               <Button
                 size="sm"
