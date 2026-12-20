@@ -15,7 +15,7 @@ import {
   UpdateDockerConnectionSchema,
   parseDockerEndpoint,
 } from '../lib/validation.js';
-import { isAllowedDockerEndpoint } from '../lib/url-validator.js';
+import { isAllowedDockerEndpoint, trimTrailingSlashes } from '../lib/url-validator.js';
 import {
   listAllConnections,
   listPiholeConnections,
@@ -129,7 +129,7 @@ export function registerConnectionRoutes(app: FastifyInstance): void {
     let apiToken: string;
 
     if (body?.baseUrl && body?.apiToken) {
-      baseUrl = body.baseUrl.replace(/\/+$/, '');
+      baseUrl = trimTrailingSlashes(body.baseUrl);
       apiToken = body.apiToken;
     } else {
       // Load stored config

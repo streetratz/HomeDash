@@ -4,6 +4,13 @@ import { BlockList, isIP } from 'node:net';
 
 import type { DockerEndpoint } from './validation.js';
 
+/** Removes trailing `/` characters in linear time (a `/\/+$/` regex can backtrack quadratically). */
+export function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charCodeAt(end - 1) === 47) end--;
+  return value.slice(0, end);
+}
+
 const blockedArtHosts = new BlockList();
 blockedArtHosts.addSubnet('127.0.0.0', 8, 'ipv4');
 blockedArtHosts.addSubnet('0.0.0.0', 8, 'ipv4');

@@ -39,6 +39,32 @@ December 2026. This is not caused by this branch and is tracked in #89.
 Raw output: [08-e2e-branch.log](08-e2e-branch.log),
 [08-e2e-main-baseline.log](08-e2e-main-baseline.log).
 
+## CI follow-up
+
+The first CI run on the PR raised three issues:
+
+- **Diff whitespace:** the committed raw logs had trailing whitespace. They were
+  normalised.
+- **Playwright E2E:** the hosted runner image (Ubuntu 26.04) is not supported by
+  Playwright's browser installer. This is an infrastructure problem, not a
+  required check, and the local E2E results above stand.
+- **CodeQL:** 11 alerts were reported on changed lines. Eight are existing
+  `main` alerts on code that moved lines (clear-text logging of error messages,
+  photo path containment that `resolveImagePath` already enforces with
+  `realpath`, and a trailing-slash regex). Five are new, in
+  `dashboardIconService`. Fixes:
+  - Icon cache paths are now resolved and checked against the cache directory,
+    in addition to the strict icon-name pattern.
+  - Every `replace(/\/+$/, '')` is replaced by a linear-time
+    `trimTrailingSlashes` helper, which also closes the existing ReDoS alerts
+    on `main`. The helper has unit tests.
+  - The clear-text-logging and photo path alerts already existed on `main`.
+    They are left for a separate review.
+
+Backend suite after the fixes: 80 files and 867 tests passed
+([08-backend-tests-codeql-fixes.log](08-backend-tests-codeql-fixes.log)).
+`pnpm lint` and `pnpm typecheck` are clean.
+
 ## Gate summary
 
 | Gate | Result |

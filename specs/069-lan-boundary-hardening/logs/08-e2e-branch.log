@@ -59,7 +59,7 @@ Running 45 tests using 1 worker
   ✓  45 [mobile-safari] › tests/e2e/settingsNavigation.mobile.spec.ts:17:3 › Settings navigation › mobile integrations sub-panel selection persists in the URL (685ms)
 
 
-  1) [chromium] › tests/e2e/collections-preset.spec.ts:3:1 › preset setup, existing Calendar, month detail and reload offline 
+  1) [chromium] › tests/e2e/collections-preset.spec.ts:3:1 › preset setup, existing Calendar, month detail and reload offline
 
     [31mTest timeout of 30000ms exceeded.[39m
 
@@ -83,7 +83,7 @@ Running 45 tests using 1 worker
 
     Error Context: test-results/collections-preset-preset--69ea9-h-detail-and-reload-offline-chromium/error-context.md
 
-  2) [chromium] › tests/e2e/collections-reading.spec.ts:4:1 › foreign visitor sees all 32 complete named collections and restored dialog focus 
+  2) [chromium] › tests/e2e/collections-reading.spec.ts:4:1 › foreign visitor sees all 32 complete named collections and restored dialog focus
 
     Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
 
@@ -115,7 +115,7 @@ Running 45 tests using 1 worker
 
     Error Context: test-results/collections-reading-foreig-5c544-s-and-restored-dialog-focus-chromium/error-context.md
 
-  3) [mobile-safari] › tests/e2e/collections-preset.mobile.spec.ts:3:1 › 360px WebKit preset reading and complete month detail 
+  3) [mobile-safari] › tests/e2e/collections-preset.mobile.spec.ts:3:1 › 360px WebKit preset reading and complete month detail
 
     [31mTest timeout of 30000ms exceeded.[39m
 
@@ -139,7 +139,7 @@ Running 45 tests using 1 worker
 
     Error Context: test-results/collections-preset.mobile--9cddf-g-and-complete-month-detail-mobile-safari/error-context.md
 
-  4) [mobile-safari] › tests/e2e/collections-reading.mobile.spec.ts:4:1 › 360px WebKit crowded names, keyboard and light-dark reduced motion 
+  4) [mobile-safari] › tests/e2e/collections-reading.mobile.spec.ts:4:1 › 360px WebKit crowded names, keyboard and light-dark reduced motion
 
     Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
 
@@ -172,10 +172,10 @@ Running 45 tests using 1 worker
     Error Context: test-results/collections-reading.mobile-248c2-d-light-dark-reduced-motion-mobile-safari/error-context.md
 
   4 failed
-    [chromium] › tests/e2e/collections-preset.spec.ts:3:1 › preset setup, existing Calendar, month detail and reload offline 
-    [chromium] › tests/e2e/collections-reading.spec.ts:4:1 › foreign visitor sees all 32 complete named collections and restored dialog focus 
-    [mobile-safari] › tests/e2e/collections-preset.mobile.spec.ts:3:1 › 360px WebKit preset reading and complete month detail 
-    [mobile-safari] › tests/e2e/collections-reading.mobile.spec.ts:4:1 › 360px WebKit crowded names, keyboard and light-dark reduced motion 
+    [chromium] › tests/e2e/collections-preset.spec.ts:3:1 › preset setup, existing Calendar, month detail and reload offline
+    [chromium] › tests/e2e/collections-reading.spec.ts:4:1 › foreign visitor sees all 32 complete named collections and restored dialog focus
+    [mobile-safari] › tests/e2e/collections-preset.mobile.spec.ts:3:1 › 360px WebKit preset reading and complete month detail
+    [mobile-safari] › tests/e2e/collections-reading.mobile.spec.ts:4:1 › 360px WebKit crowded names, keyboard and light-dark reduced motion
   1 skipped
   40 passed (1.9m)
 <repo>/frontend:

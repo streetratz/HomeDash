@@ -88,4 +88,3 @@ Collection display service: warm 90-day p95=8.39ms; 32-stream/731-day=58.36ms; 3
       Tests  846 passed (846)
    Start at  08:11:23
    Duration  41.79s (transform 511ms, setup 416ms, collect 2.27s, tests 38.92s, environment 0ms, prepare 29ms)
-

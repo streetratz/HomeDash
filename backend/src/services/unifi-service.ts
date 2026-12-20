@@ -12,6 +12,7 @@ import { getDb } from '../db/drizzle.js';
 import { unifiInstances, widgetConnections } from '../db/schema/index.js';
 import { encryptToken, decryptToken } from '../lib/token-encryption.js';
 import { AppError, ErrorCode, Errors } from '../lib/errors.js';
+import { trimTrailingSlashes } from '../lib/url-validator.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -384,7 +385,7 @@ export function saveUnifiConfig(
   pollIntervalSec: number,
 ): UnifiConfigPublic {
   const db = getDb();
-  const normalizedUrl = baseUrl.replace(/\/+$/, '');
+  const normalizedUrl = trimTrailingSlashes(baseUrl);
   const now = new Date().toISOString();
 
   // Check for existing connection
@@ -500,7 +501,7 @@ export async function testUnifiConnection(
   username: string,
   password: string,
 ): Promise<UnifiConnectionTestResult> {
-  const normalizedUrl = baseUrl.replace(/\/+$/, '');
+  const normalizedUrl = trimTrailingSlashes(baseUrl);
   const saved = getUnifiConfig(widgetInstanceId);
   const pin = saved?.baseUrl === normalizedUrl ? saved.certificateFingerprint : null;
   const probe = createPinnedDispatcher(pin);

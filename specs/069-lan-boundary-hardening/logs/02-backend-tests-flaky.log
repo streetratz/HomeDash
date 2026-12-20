@@ -150,12 +150,12 @@ Collection display service: warm 90-day p95=10.80ms; 32-stream/731-day=57.15ms; 
  FAIL  tests/integration/scheduledJobs.test.ts > Scheduled Jobs API > DELETE on a system job returns 403
 TypeError: Cannot read properties of undefined (reading 'find')
  ❯ tests/integration/scheduledJobs.test.ts:166:28
-    164| 
+    164|
     165|     const jobs = (listRes.body as { jobs: Array<{ id: string; isSystem…
     166|     const systemJob = jobs.find((j) => j.isSystem === 1);
        |                            ^
     167|     expect(systemJob).toBeDefined();
-    168| 
+    168|
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
 

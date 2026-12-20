@@ -6,6 +6,7 @@
 
 import { z, type ZodSchema } from 'zod';
 import { DockerErrors, Errors } from './errors.js';
+import { trimTrailingSlashes } from './url-validator.js';
 
 /** 069 (#38): Registered widget types; every write path rejects anything else. */
 export const WIDGET_TYPES = [
@@ -461,7 +462,7 @@ export const CreatePiholeConnectionSchema = z
     baseUrl: z
       .string()
       .url()
-      .transform((u) => u.replace(/\/+$/, '')),
+      .transform((u) => trimTrailingSlashes(u)),
     apiToken: z.string().min(1),
     pollIntervalSec: z.number().int().min(10).max(300).default(30),
   })
@@ -473,7 +474,7 @@ export const UpdatePiholeConnectionSchema = z
     baseUrl: z
       .string()
       .url()
-      .transform((u) => u.replace(/\/+$/, ''))
+      .transform((u) => trimTrailingSlashes(u))
       .optional(),
     apiToken: z.string().min(1).optional(),
     pollIntervalSec: z.number().int().min(10).max(300).optional(),
@@ -726,7 +727,7 @@ export const PiholeConfigSchema = z
     baseUrl: z
       .string()
       .url()
-      .transform((u) => u.replace(/\/+$/, '')), // strip trailing slash
+      .transform((u) => trimTrailingSlashes(u)), // strip trailing slash
     apiToken: z.string().min(1).optional(), // required on create, optional on update
     pollIntervalSec: z.number().int().min(10).max(300).default(30),
   })
@@ -780,7 +781,7 @@ export const UnifiConfigSchema = z
     baseUrl: z
       .string()
       .url()
-      .transform((u) => u.replace(/\/+$/, '')),
+      .transform((u) => trimTrailingSlashes(u)),
     username: z.string().min(1),
     password: z.string().min(1),
     siteName: z.string().min(1).default('default'),

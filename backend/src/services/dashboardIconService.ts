@@ -25,9 +25,17 @@ let indexInFlight: Promise<Set<string>> | null = null;
 const iconInFlight = new Map<string, Promise<Buffer | null>>();
 
 function cacheDir(): string {
-  const dir = path.join(getDataSubDir('icon-cache'), ICON_UPSTREAM_COMMIT);
+  const dir = path.resolve(getDataSubDir('icon-cache'), ICON_UPSTREAM_COMMIT);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
+}
+
+/** Cache path for a validated icon name, confined to the cache directory. */
+function cachedIconFile(name: string): string {
+  const dir = cacheDir();
+  const file = path.resolve(dir, `${name}.png`);
+  if (!file.startsWith(dir + path.sep)) throw Errors.notFound('Icon not found');
+  return file;
 }
 
 function writeAtomic(file: string, data: Buffer | string): void {
@@ -97,7 +105,7 @@ export async function listDashboardIcons(): Promise<string[]> {
 export async function getDashboardIcon(name: string): Promise<Buffer> {
   if (!isValidIconName(name)) throw Errors.notFound('Icon not found');
 
-  const file = path.join(cacheDir(), `${name}.png`);
+  const file = cachedIconFile(name);
   if (fs.existsSync(file)) return fs.readFileSync(file);
 
   let index: Set<string>;
