@@ -279,7 +279,7 @@ export function LinksListConfigForm({ config, onChange, widget }: WidgetConfigFo
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-destructive hover:text-destructive"
+                      className="h-7 w-7 text-status-danger hover:text-status-danger"
                       onClick={() => { void handleDelete(link.id); }}
                       disabled={busy}
                     >

@@ -562,8 +562,8 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
   if (!connected) {
     return (
       <div ref={containerRef} className="flex flex-col items-center justify-center h-full gap-3 px-4">
-        <Music className="h-8 w-8 text-green-400/60" />
-        <p className="text-xs text-white/60 text-center">
+        <Music className="h-8 w-8 text-status-success" aria-hidden="true" />
+        <p className="text-xs text-muted-foreground text-center">
           Connect your Spotify account in Settings → Integrations
         </p>
         <a

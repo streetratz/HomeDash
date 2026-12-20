@@ -171,7 +171,7 @@ export function DashboardImportDialog({ open, onOpenChange }: Props) {
 
           {/* Parse error */}
           {parseError && (
-            <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+            <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-status-danger">
               <AlertCircle className="h-4 w-4 shrink-0" />
               {parseError}
             </div>
@@ -220,7 +220,7 @@ export function DashboardImportDialog({ open, onOpenChange }: Props) {
 
           {/* API error */}
           {apiError && (
-            <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+            <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-status-danger">
               <AlertCircle className="h-4 w-4 shrink-0" />
               {apiError}
             </div>

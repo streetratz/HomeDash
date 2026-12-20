@@ -298,7 +298,7 @@ function MembersDialog({
                 aria-label={`Remove ${m.displayName} from ${group?.name ?? 'group'}`}
                 className="min-h-11 min-w-11"
               >
-                <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                <Trash2 className="h-3.5 w-3.5 text-status-danger" />
               </Button>
             </div>
           ))}
@@ -451,7 +451,7 @@ export function GroupsTab() {
                           title="Delete group"
                           aria-label={`Delete ${g.name}`}
                         >
-                          <Trash2 className="h-4 w-4 text-destructive" />
+                          <Trash2 className="h-4 w-4 text-status-danger" />
                         </Button>
                       )}
                     </>

@@ -113,7 +113,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
   // ── Error ───────────────────────────────────────────────────────────────
   if (error) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-destructive">
+      <div className="flex h-full items-center justify-center text-sm text-status-danger">
         Failed to load tasks
       </div>
     );

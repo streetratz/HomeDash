@@ -203,7 +203,7 @@ function DockerWidgetError({ error, fill = true }: { error: unknown; fill?: bool
         fill ? 'h-full' : 'min-h-28'
       }`}
     >
-      <p className="text-sm font-medium text-destructive">{copy.title}</p>
+      <p className="text-sm font-medium text-status-danger">{copy.title}</p>
       {copy.hint && <p className="text-xs text-muted-foreground">{copy.hint}</p>}
       <p className="max-w-full break-words text-[10px] text-muted-foreground/80">{message}</p>
     </div>
@@ -326,7 +326,7 @@ export function DockerWidget({ widget }: WidgetDisplayProps) {
   if (hosts.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 p-4 text-center">
-        <p className="text-sm font-medium text-destructive">No Docker connection</p>
+        <p className="text-sm font-medium text-status-danger">No Docker connection</p>
         <p className="text-xs text-muted-foreground">
           Link this widget to a Docker connection in Settings → Integrations.
         </p>

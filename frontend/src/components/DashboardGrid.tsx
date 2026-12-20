@@ -406,7 +406,7 @@ function EditablePlaceholder({ draft, onEdit, onDelete }: EditablePlaceholderPro
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-destructive hover:text-destructive"
+              className="h-8 w-8 text-status-danger hover:text-status-danger"
               onClick={onDelete}
               aria-label="Delete placeholder"
             >

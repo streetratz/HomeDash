@@ -84,7 +84,7 @@ export function DockerConnectionPicker({
         </div>
       ) : isError ? (
         <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3">
-          <p className="text-sm text-destructive">Docker hosts could not be loaded.</p>
+          <p className="text-sm text-status-danger">Docker hosts could not be loaded.</p>
           <Button
             type="button"
             variant="outline"

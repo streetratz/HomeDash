@@ -189,7 +189,7 @@ export function WeatherWidget({ widget }: WidgetDisplayProps) {
 
   if (error || !data) {
     return (
-      <div className="flex h-full items-center justify-center text-destructive text-sm" data-testid="weather-widget-error">
+      <div className="flex h-full items-center justify-center text-status-danger text-sm" data-testid="weather-widget-error">
         Weather unavailable
       </div>
     );

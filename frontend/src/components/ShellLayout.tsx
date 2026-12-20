@@ -345,7 +345,7 @@ export function ShellLayout({
                     )}
                     <Button
                       variant="ghost"
-                      className="justify-start text-destructive"
+                      className="justify-start text-status-danger"
                       onClick={() => {
                         setMobileMenuOpen(false);
                         onLogout?.();

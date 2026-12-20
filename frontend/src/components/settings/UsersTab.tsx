@@ -185,7 +185,7 @@ function CreateUserDialog({
               </div>
             </div>
           )}
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p className="text-sm text-status-danger">{error}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={createMut.isPending}>Cancel</Button>
@@ -312,7 +312,7 @@ function EditUserDialog({
               </div>
             </div>
           )}
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p className="text-sm text-status-danger">{error}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={updateMut.isPending}>Cancel</Button>
@@ -399,7 +399,7 @@ function ResetPasswordDialog({
               onChange={(e) => setConfirmPassword(e.target.value)}
             />
           </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p className="text-sm text-status-danger">{error}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={resetMut.isPending}>Cancel</Button>
@@ -461,7 +461,7 @@ function DeleteUserDialog({
             This action cannot be undone. All their sessions and data will be removed.
           </DialogDescription>
         </DialogHeader>
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-sm text-status-danger">{error}</p>}
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={deleteMut.isPending}>Cancel</Button>
           <Button
@@ -568,7 +568,7 @@ export function UsersTab() {
                     aria-label={`Delete ${u.displayName}`}
                     disabled={u.id === currentUser?.id}
                   >
-                    <Trash2 className="h-4 w-4 text-destructive" />
+                    <Trash2 className="h-4 w-4 text-status-danger" />
                   </Button>
                 </div>
               </CardHeader>

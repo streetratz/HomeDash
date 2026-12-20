@@ -152,7 +152,7 @@ function JobActions({
             <Button
               variant={compact ? 'ghost' : 'outline'}
               size={compact ? 'icon' : 'sm'}
-              className={`${buttonClass ?? ''} text-destructive`}
+              className={`${buttonClass ?? ''} text-status-danger`}
               aria-label={`Delete ${job.name}`}
               title="Delete"
             >

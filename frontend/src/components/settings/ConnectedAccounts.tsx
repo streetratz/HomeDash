@@ -120,7 +120,7 @@ export function ConnectedAccounts() {
               {account.email ?? account.displayName ?? PROVIDER_DESCRIPTIONS[account.provider] ?? ''}
             </p>
             {account.status === 'error' && account.lastError && (
-              <p className="mt-0.5 truncate text-xs text-destructive">{account.lastError}</p>
+              <p className="mt-0.5 truncate text-xs text-status-danger">{account.lastError}</p>
             )}
           </div>
 

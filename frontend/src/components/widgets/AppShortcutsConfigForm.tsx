@@ -240,14 +240,14 @@ export function AppShortcutsConfigForm({ config, onChange, widget }: WidgetConfi
                   <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(s)}>
                     <Pencil className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(s.id)}>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-status-danger" onClick={() => handleDelete(s.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               ),
             )}
 
-            {formError && <p className="text-xs text-destructive py-1">{formError}</p>}
+            {formError && <p className="text-xs text-status-danger py-1">{formError}</p>}
 
             {/* Inline add row */}
             <div className="flex items-center gap-2 py-1.5 border-t border-dashed border-border">

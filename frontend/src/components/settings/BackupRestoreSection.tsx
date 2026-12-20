@@ -239,7 +239,7 @@ export function BackupRestoreSection() {
               {/* Confirmation input */}
               <div className="space-y-2">
                 <p className="text-sm font-medium">
-                  Type <code className="rounded bg-muted px-1 py-0.5 text-destructive">RESTORE</code> to confirm:
+                  Type <code className="rounded bg-muted px-1 py-0.5 text-status-danger">RESTORE</code> to confirm:
                 </p>
                 <Input
                   value={confirmWord}

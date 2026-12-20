@@ -283,7 +283,7 @@ export function UnifiWidget({ widget }: WidgetDisplayProps) {
 
   if (error && !stats) {
     return (
-      <div className="flex h-full items-center justify-center p-4 text-sm text-destructive">
+      <div className="flex h-full items-center justify-center p-4 text-sm text-status-danger">
         <p>Failed to connect to UniFi controller</p>
       </div>
     );
