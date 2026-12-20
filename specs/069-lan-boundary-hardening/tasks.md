@@ -4,7 +4,7 @@
 - [x] T002 Session on weather, geocode (rate limited), photos, system info, and icons; public widget- and screensaver-scoped weather and photo routes (#37).
 - [x] T003 Frontend calendar, weather, and photo hooks select public or authenticated routes (#37).
 - [x] T004 Route-table authz test plus positive and negative integration tests (#37).
-- [ ] T005 Single widget-config validator on every write path, with new schemas (#38).
+- [x] T005 Single widget-config validator on every write path, with new schemas (#38).
 - [ ] T006 Hidden sourcemaps, never served (#39).
 - [ ] T007 Backend icon proxy and cache; IconPicker uses it (#41).
 - [ ] T008 CSP: no inline scripts, no CDN `connect-src` (#40).

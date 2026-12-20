@@ -5,6 +5,7 @@
 | # | Phase | Status | File |
 | --- | --- | --- | --- |
 | 01 | Default-Deny Data Routes | ✅ Complete | [01-phase-authz.md](01-phase-authz.md) |
+| 02 | Widget Config Validation | ✅ Complete | [02-phase-widget-validation.md](02-phase-widget-validation.md) |
 
 ## Overall Status
 

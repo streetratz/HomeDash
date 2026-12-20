@@ -64,12 +64,15 @@ describe('GET /api/public/bootstrap widget projection', () => {
       { type: 'unifi', publicVisibility: 'read-only' },
       { type: 'docker', publicVisibility: 'visible' },
     ]) {
-      await testApp.request
+      const created = await testApp.request
         .post(`/api/admin/placeholders/${webPlaceholderId}/widgets`)
         .set('Cookie', sessionCookie)
         .set(csrfHeader(csrfToken))
-        .send({
-          ...widget,
+        .send(widget);
+      // Legacy rows may predate write-time validation; projection must still strip secrets.
+      getDb()
+        .update(appWidgetInstances)
+        .set({
           configJson: JSON.stringify({
             showWan: true,
             password: 'must-not-leak',
@@ -81,7 +84,9 @@ describe('GET /api/public/bootstrap widget projection', () => {
             },
             connectionId: crypto.randomUUID(),
           }),
-        });
+        })
+        .where(eq(appWidgetInstances.id, (created.body as { id: string }).id))
+        .run();
     }
 
     const emptyPlaceholder = await testApp.request

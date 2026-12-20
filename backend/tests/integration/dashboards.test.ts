@@ -872,7 +872,7 @@ describe('Widget config validation in layout save', () => {
       );
     expect(res.status).toBe(400);
     const body = res.body as Record<string, unknown>;
-    expect(body['error']).toContain('clock');
+    expect(body['message']).toContain('clock');
   });
 
   it('accepts valid markdown config', async () => {
@@ -943,7 +943,7 @@ describe('Widget config validation in layout save', () => {
         ]),
       );
     expect(res.status).toBe(400);
-    expect((res.body as Record<string, unknown>)['error']).toContain('Invalid JSON');
+    expect((res.body as Record<string, unknown>)['message']).toContain('Invalid JSON');
   });
 
   it('skips validation for links_list (no schema)', async () => {

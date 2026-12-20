@@ -18,8 +18,9 @@ import {
   HexColorSchema,
   OpacitySchema,
   HttpUrlSchema,
-  widgetConfigSchemas,
   DashboardImportSchema,
+  normaliseWidgetConfig,
+  WidgetTypeSchema,
 } from '../lib/validation.js';
 import { executeChecks } from '../services/statusCheckService.js';
 import {
@@ -38,6 +39,7 @@ import {
   deletePlaceholder,
   createWidget,
   updateWidget,
+  getWidget,
   deleteWidget,
   reorderWidgets,
   createLink,
@@ -84,7 +86,7 @@ export const PublicVisibilitySchema = z.enum(['hidden', 'read-only', 'visible'])
 
 const LayoutWidgetInputSchema = z.object({
   id: UuidSchema.optional(),
-  type: z.string().min(1).max(64),
+  type: WidgetTypeSchema,
   orderIndex: z.number().int().min(0),
   configJson: z.string().optional(),
   publicVisibility: PublicVisibilitySchema.optional(),
@@ -154,7 +156,7 @@ const UpdatePlaceholderSchema = z
 
 const CreateWidgetSchema = z
   .object({
-    type: z.string().min(1).max(64),
+    type: WidgetTypeSchema,
     orderIndex: z.number().int().min(0).optional(),
     configJson: z.string().optional(),
     publicVisibility: PublicVisibilitySchema.optional(),
@@ -163,7 +165,7 @@ const CreateWidgetSchema = z
 
 const UpdateWidgetSchema = z
   .object({
-    type: z.string().min(1).max(64).optional(),
+    type: WidgetTypeSchema.optional(),
     orderIndex: z.number().int().min(0).optional(),
     configJson: z.string().optional(),
     publicVisibility: PublicVisibilitySchema.optional(),
@@ -301,6 +303,9 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
     await requireAdmin(request, reply);
     await assertCsrf(request, reply);
     const payload = validate(DashboardImportSchema, request.body);
+    for (const ph of payload.placeholders) {
+      for (const w of ph.widgets) w.configJson = normaliseWidgetConfig(w.type, w.configJson);
+    }
     const overrideName = payload.overrideName;
 
     // Check for name conflict
@@ -327,32 +332,9 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
     const id = param(request, 'dashboardId');
     const body = validate(LayoutUpdateSchema, request.body);
 
-    // Validate per-type widget configJson before saving
     for (const ph of body.placeholders) {
-      if (!ph.widgets) continue;
-      for (const w of ph.widgets) {
-        if (!w.configJson) continue;
-        const schema = widgetConfigSchemas[w.type];
-        if (schema) {
-          let parsed: unknown;
-          try {
-            parsed = JSON.parse(w.configJson);
-          } catch {
-            return reply.status(400).send({
-              error: `Invalid JSON in configJson for widget type "${w.type}"`,
-            });
-          }
-          const result = schema.safeParse(parsed);
-          if (!result.success) {
-            return reply.status(400).send({
-              error: `Invalid config for widget type "${w.type}"`,
-              details: result.error.errors.map((e) => ({
-                path: e.path.join('.'),
-                message: e.message,
-              })),
-            });
-          }
-        }
+      for (const w of ph.widgets ?? []) {
+        if (w.configJson) w.configJson = normaliseWidgetConfig(w.type, w.configJson);
       }
     }
 
@@ -399,6 +381,7 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
     await assertCsrf(request, reply);
     const placeholderId = param(request, 'placeholderId');
     const input = validate(CreateWidgetSchema, request.body) as CreateWidgetInput;
+    input.configJson = normaliseWidgetConfig(input.type, input.configJson ?? '{}');
     const widget = createWidget(placeholderId, input, visibilityContext(request));
     return reply.status(201).send(widget);
   });
@@ -408,6 +391,13 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
     await assertCsrf(request, reply);
     const id = param(request, 'widgetId');
     const input = validate(UpdateWidgetSchema, request.body) as UpdateWidgetInput;
+    if (input.type !== undefined || input.configJson !== undefined) {
+      const current = getWidget(id);
+      input.configJson = normaliseWidgetConfig(
+        input.type ?? current.type,
+        input.configJson ?? current.configJson,
+      );
+    }
     const updated = updateWidget(id, input, visibilityContext(request));
     return reply.status(200).send(updated);
   });
