@@ -19,6 +19,7 @@ import {
 import { Input } from './ui/input.js';
 import { Button } from './ui/button.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs.js';
+import { apiClient } from '../lib/apiClient.js';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -48,11 +49,8 @@ let fetchPromise: Promise<string[]> | null = null;
 function fetchDashboardIcons(): Promise<string[]> {
   if (cachedIconNames) return Promise.resolve(cachedIconNames);
   if (fetchPromise) return fetchPromise;
-  fetchPromise = fetch(ICON_LIST_URL)
-    .then((r) => {
-      if (!r.ok) throw new Error(`Icon list responded with ${r.status}`);
-      return r.json() as Promise<{ names: string[] }>;
-    })
+  fetchPromise = apiClient
+    .get<{ names: string[] }>(ICON_LIST_URL)
     .then((data) => {
       cachedIconNames = data.names;
       return cachedIconNames;

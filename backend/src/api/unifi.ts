@@ -14,6 +14,7 @@ import {
   deleteUnifiConfig,
   testUnifiConnection,
   fetchUnifiStats,
+  resetUnifiCertificateTrust,
 } from '../services/unifi-service.js';
 
 type WidgetParams = { Params: { widgetInstanceId: string } };
@@ -81,8 +82,25 @@ export function registerUnifiRoutes(app: FastifyInstance): void {
         return reply.status(400).send({ success: false, message: 'baseUrl, username, and password are required' });
       }
       const normalizedUrl = baseUrl.replace(/\/+$/, '');
-      const result = await testUnifiConnection(normalizedUrl, username, password);
+      const result = await testUnifiConnection(
+        request.params.widgetInstanceId,
+        normalizedUrl,
+        username,
+        password,
+      );
       return reply.status(200).send(result);
+    },
+  );
+
+  // ── POST /api/unifi/config/:widgetInstanceId/trust-reset (069 / #42) ────
+  // Clears the pinned controller certificate; the next login pins the new one.
+  app.post<WidgetParams>(
+    '/api/unifi/config/:widgetInstanceId/trust-reset',
+    async (request, reply) => {
+      await requireAdmin(request, reply);
+      await assertCsrf(request, reply);
+      const config = resetUnifiCertificateTrust(request.params.widgetInstanceId);
+      return reply.status(200).send({ configured: true, ...config });
     },
   );
 

@@ -1,0 +1,269 @@
+$ vitest run
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 <repo>/backend
+
+ ✓ tests/integration/dashboardImport.test.ts  (22 tests) 628ms
+ ✓ tests/integration/dashboards.test.ts  (38 tests) 1040ms
+stderr | tests/integration/ical-parser.test.ts > Calendar events read route
+[calendar-sync] Failed to update error status for source cad8851f-d37a-49ca-a3c6-3d1a4731697e: TypeError: The database connection is not open
+    at Database.prepare (<repo>/node_modules/.pnpm/better-sqlite3@11.10.0/node_modules/better-sqlite3/lib/methods/wrappers.js:5:21)
+    at BetterSQLiteSession.prepareQuery (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/better-sqlite3/session.ts:60:28)
+    at BetterSQLiteSession.prepareOneTimeQuery (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/session.ts:250:15)
+    at QueryPromise._prepare (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/query-builders/update.ts:425:78)
+    at QueryPromise.run (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/query-builders/update.ts:443:15)
+    at Module.syncSource (<repo>/backend/src/services/calendar-sync-service.ts:203:12)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[calendar-sync] Error syncing source cad8851f-d37a-49ca-a3c6-3d1a4731697e: iCal fetch failed: HTTP 404
+
+stderr | tests/integration/ical-parser.test.ts > Calendar events read route
+[calendar-sync] Failed to update error status for source dd0b6dda-34c8-40fd-b227-1a3b4fdf4231: TypeError: The database connection is not open
+    at Database.prepare (<repo>/node_modules/.pnpm/better-sqlite3@11.10.0/node_modules/better-sqlite3/lib/methods/wrappers.js:5:21)
+    at BetterSQLiteSession.prepareQuery (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/better-sqlite3/session.ts:60:28)
+    at BetterSQLiteSession.prepareOneTimeQuery (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/session.ts:250:15)
+    at QueryPromise._prepare (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/query-builders/update.ts:425:78)
+    at QueryPromise.run (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/query-builders/update.ts:443:15)
+    at Module.syncSource (<repo>/backend/src/services/calendar-sync-service.ts:203:12)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[calendar-sync] Error syncing source dd0b6dda-34c8-40fd-b227-1a3b4fdf4231: iCal fetch failed: HTTP 404
+
+ ✓ tests/integration/ical-parser.test.ts  (26 tests) 427ms
+ ✓ tests/integration/todoSyncMicrosoft.test.ts  (16 tests) 466ms
+ ✓ tests/integration/calendar-phase7.test.ts  (17 tests) 497ms
+ ✓ tests/integration/appShortcuts.test.ts  (24 tests) 627ms
+ ✓ tests/integration/restore.test.ts  (7 tests) 969ms
+ ✓ tests/integration/rbac.test.ts  (23 tests) 267ms
+ ✓ tests/integration/oauth-flow.test.ts  (15 tests) 929ms
+ ✓ tests/unit/collectionService.test.ts  (7 tests) 207ms
+ ✓ tests/integration/lanBoundary.test.ts  (9 tests) 696ms
+stderr | tests/unit/dockerSshTransport.test.ts > process cleanup (FR-037, SC-011) > kills a hung dial and leaves no child process
+[calendar-sync] Failed to update error status for source 371eccb6-aab1-4619-a496-30055b46ba72: TypeError: The database connection is not open
+    at Database.prepare (<repo>/node_modules/.pnpm/better-sqlite3@11.10.0/node_modules/better-sqlite3/lib/methods/wrappers.js:5:21)
+    at BetterSQLiteSession.prepareQuery (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/better-sqlite3/session.ts:60:28)
+    at BetterSQLiteSession.prepareOneTimeQuery (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/session.ts:250:15)
+    at QueryPromise._prepare (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/query-builders/update.ts:425:78)
+    at QueryPromise.run (file://<repo>/node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/query-builders/update.ts:443:15)
+    at Module.syncSource (<repo>/backend/src/services/calendar-sync-service.ts:203:12)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+[calendar-sync] Error syncing source 371eccb6-aab1-4619-a496-30055b46ba72: fetch failed
+
+ ✓ tests/unit/dockerSshTransport.test.ts  (36 tests) 16572ms
+ ✓ tests/integration/dashboardExport.test.ts  (8 tests) 262ms
+ ✓ tests/integration/collectionCustomEvents.test.ts  (11 tests) 140ms
+ ✓ tests/integration/todoItems.test.ts  (17 tests) 277ms
+stderr | tests/integration/microsoft-calendar.test.ts > syncSource (Microsoft) > sets lastSyncError on fetch failure
+[calendar-sync] Error syncing source f66cb057-2f83-46e5-8964-1785d05c5571: Microsoft Graph API error 500: Internal Server Error
+
+ ✓ tests/integration/microsoft-calendar.test.ts  (8 tests) 130ms
+ ✓ tests/integration/widgetDataPermissions.test.ts  (65 tests) 567ms
+stderr | tests/integration/logoUpload.test.ts > POST /api/admin/assets/logo – valid upload > updates logoAssetId in shell settings after upload
+[assetService] Failed to generate favicon variants: Error: Input buffer has corrupt header: VipsJpeg: premature end of JPEG image
+VipsJpeg: Invalid JPEG file structure: missing SOS marker
+VipsJpeg: premature end of JPEG image
+VipsJpeg: Invalid JPEG file structure: missing SOS marker
+VipsJpeg: premature end of JPEG image
+    at Sharp.toFile (file://<repo>/node_modules/.pnpm/sharp@0.35.4_@types+node@20.19.41/node_modules/sharp/dist/output.mjs:90:19)
+    at generateFaviconVariants (<repo>/backend/src/services/assetService.ts:302:8)
+    at Module.uploadLogo (<repo>/backend/src/services/assetService.ts:196:3)
+    at Object.<anonymous> (<repo>/backend/src/api/admin.ts:127:19)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+ ✓ tests/integration/logoUpload.test.ts  (9 tests) 980ms
+ ✓ tests/unit/sonosDiscovery.test.ts  (14 tests) 1ms
+ ❯ tests/integration/collectionMigration.test.ts  (4 tests | 1 failed) 228ms
+   ❯ tests/integration/collectionMigration.test.ts > additive collection migration > upgrades populated pre-feature main bytes without changing any original table after restart
+     → expected [ Array(11) ] to deeply equal [ { cid: +0, name: 'id', …(4) }, …(9) ]
+ ✓ tests/integration/todoSecurity.test.ts  (24 tests) 394ms
+ ✓ tests/unit/dockerApiVersion.test.ts  (16 tests) 18ms
+ ✓ tests/integration/adminShell.test.ts  (14 tests) 1347ms
+ ✓ tests/unit/dockerEndpoint.test.ts  (44 tests) 1ms
+ ✓ tests/integration/google-calendar.test.ts  (5 tests) 138ms
+ ✓ tests/integration/collectionExceptions.test.ts  (4 tests) 40ms
+ ✓ tests/integration/backup.test.ts  (8 tests) 241ms
+ ✓ tests/contract/collections.test.ts  (4 tests) 374ms
+ ✓ tests/contract/openapi.test.ts  (28 tests) 60ms
+ ✓ tests/integration/publicBootstrapProjection.test.ts  (4 tests) 259ms
+ ✓ tests/integration/dockerAuth.test.ts  (15 tests) 447ms
+ ✓ tests/integration/birthdayCalendar.test.ts  (5 tests) 242ms
+ ✓ tests/integration/collectionBackup.test.ts  (4 tests) 155ms
+ ✓ tests/integration/dockerMultiHost.test.ts  (7 tests) 429ms
+ ✓ tests/integration/todoLists.test.ts  (12 tests) 256ms
+ ✓ tests/integration/migrationIntegrity.test.ts  (11 tests) 9ms
+ ✓ tests/unit/detectService.test.ts  (22 tests) 1ms
+ ✓ tests/integration/collectionCustom.test.ts  (4 tests) 145ms
+ ✓ tests/integration/userPreferences.test.ts  (11 tests) 1055ms
+ ✓ tests/integration/auth.test.ts  (13 tests) 864ms
+ ✓ tests/integration/unifiCertificatePinning.test.ts  (4 tests) 599ms
+ ✓ tests/integration/collectionPublic.test.ts  (5 tests) 207ms
+ ✓ tests/unit/sonosServices.test.ts  (7 tests) 2ms
+ ✓ tests/integration/statusCheck.test.ts  (7 tests) 242ms
+ ✓ tests/integration/publicWidgets.test.ts  (3 tests) 401ms
+ ✓ tests/integration/dockerAdoption.test.ts  (7 tests) 25ms
+ ✓ tests/integration/scheduledJobs.test.ts  (8 tests) 238ms
+ ✓ tests/integration/dockerContainers.test.ts  (9 tests) 250ms
+ ✓ tests/integration/publicVisibility.test.ts  (4 tests) 246ms
+ ✓ tests/unit/sonosLibrary.test.ts  (9 tests) 1ms
+stderr | tests/unit/artCacheService.test.ts > getArt > returns fallback 1x1 PNG on fetch failure
+[artCache] Art fetch error: https://example.com/broken.jpg Error: network
+    at <repo>/backend/tests/unit/artCacheService.test.ts:68:53
+    at file://<repo>/node_modules/.pnpm/@vitest+runner@1.6.1/node_modules/@vitest/runner/dist/index.js:135:14
+    at file://<repo>/node_modules/.pnpm/@vitest+runner@1.6.1/node_modules/@vitest/runner/dist/index.js:60:26
+    at runTest (file://<repo>/node_modules/.pnpm/@vitest+runner@1.6.1/node_modules/@vitest/runner/dist/index.js:781:17)
+    at runSuite (file://<repo>/node_modules/.pnpm/@vitest+runner@1.6.1/node_modules/@vitest/runner/dist/index.js:909:15)
+    at runSuite (file://<repo>/node_modules/.pnpm/@vitest+runner@1.6.1/node_modules/@vitest/runner/dist/index.js:909:15)
+    at runFiles (file://<repo>/node_modules/.pnpm/@vitest+runner@1.6.1/node_modules/@vitest/runner/dist/index.js:958:5)
+    at startTests (file://<repo>/node_modules/.pnpm/@vitest+runner@1.6.1/node_modules/@vitest/runner/dist/index.js:967:3)
+    at file://<repo>/node_modules/.pnpm/vitest@1.6.1_@types+node@20.19.41_jsdom@29.1.1_@noble+hashes@1.8.0_/node_modules/vitest/dist/chunks/runtime-runBaseTests.oAvMKtQC.js:116:7
+    at withEnv (file://<repo>/node_modules/.pnpm/vitest@1.6.1_@types+node@20.19.41_jsdom@29.1.1_@noble+hashes@1.8.0_/node_modules/vitest/dist/chunks/runtime-runBaseTests.oAvMKtQC.js:83:5)
+
+stderr | tests/unit/artCacheService.test.ts > getArt > returns fallback on non-200 response
+[artCache] Art fetch failed: https://example.com/missing.jpg (404)
+
+ ✓ tests/unit/artCacheService.test.ts  (9 tests) 59ms
+ ✓ tests/unit/url-validator.test.ts  (17 tests) 7ms
+ ✓ tests/integration/dockerAction.test.ts  (8 tests) 438ms
+ ✓ tests/integration/widgetConfigValidation.test.ts  (2 tests) 246ms
+ ✓ tests/integration/dashboardIcons.test.ts  (4 tests) 240ms
+ ✓ tests/unit/env.test.ts  (8 tests) 4ms
+ ✓ tests/integration/sonosArtProxy.test.ts  (5 tests) 231ms
+ ✓ tests/unit/birthdayCalendar.test.ts  (8 tests) 1ms
+Collection display service: warm 90-day p95=8.94ms; 32-stream/731-day=56.64ms; 30 samples; HTTP/browser overhead excluded
+ ✓ tests/integration/collectionPerformance.test.ts  (2 tests) 358ms
+ ✓ tests/unit/sonosLabels.test.ts  (11 tests) 1ms
+ ✓ tests/integration/firstRun.test.ts  (5 tests) 137ms
+ ✓ tests/integration/rememberMe.test.ts  (4 tests) 524ms
+ ✓ tests/integration/publicBootstrap.test.ts  (8 tests) 147ms
+ ✓ tests/integration/restorePreview.test.ts  (4 tests) 230ms
+ ✓ tests/integration/dockerConnectionUpgrade.test.ts  (7 tests) 24ms
+ ✓ tests/integration/scheduledJobService.test.ts  (6 tests) 23ms
+ ✓ tests/integration/collectionPreset.test.ts  (1 test) 125ms
+ ✓ tests/unit/collectionDates.test.ts  (7 tests) 24ms
+ ✓ tests/unit/publicWidgetSnapshotCache.test.ts  (3 tests) 1ms
+ ✓ tests/integration/routeAuthz.test.ts  (1 test) 135ms
+ ✓ tests/integration/rateLimit.test.ts  (2 tests) 1131ms
+ ✓ tests/integration/timezone.test.ts  (4 tests) 244ms
+ ✓ tests/integration/tokenEncryption.test.ts  (6 tests) 1ms
+ ✓ tests/integration/staticAssets.test.ts  (5 tests) 36ms
+ ✓ tests/unit/collectionWidgetConfig.test.ts  (2 tests) 1ms
+ ✓ tests/integration/securityHeaders.test.ts  (1 test) 25ms
+ ✓ tests/unit/timezone-validation.test.ts  (4 tests)
+ ✓ tests/unit/stocksValidation.test.ts  (7 tests)
+ ✓ tests/unit/spotifySearch.test.ts  (1 test)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/collectionMigration.test.ts > additive collection migration > upgrades populated pre-feature main bytes without changing any original table after restart
+AssertionError: expected [ Array(11) ] to deeply equal [ { cid: +0, name: 'id', …(4) }, …(9) ]
+
+- Expected
++ Received
+
+  Array [
+    Object {
+      "cid": 0,
+      "dflt_value": null,
+      "name": "id",
+      "notnull": 1,
+      "pk": 1,
+      "type": "TEXT",
+    },
+    Object {
+      "cid": 1,
+      "dflt_value": "'UniFi'",
+      "name": "name",
+      "notnull": 1,
+      "pk": 0,
+      "type": "TEXT",
+    },
+    Object {
+      "cid": 2,
+      "dflt_value": null,
+      "name": "widget_instance_id",
+      "notnull": 0,
+      "pk": 0,
+      "type": "TEXT",
+    },
+    Object {
+      "cid": 3,
+      "dflt_value": null,
+      "name": "base_url",
+      "notnull": 1,
+      "pk": 0,
+      "type": "TEXT",
+    },
+    Object {
+      "cid": 4,
+      "dflt_value": null,
+      "name": "username_encrypted",
+      "notnull": 1,
+      "pk": 0,
+      "type": "TEXT",
+    },
+    Object {
+      "cid": 5,
+      "dflt_value": null,
+      "name": "password_encrypted",
+      "notnull": 1,
+      "pk": 0,
+      "type": "TEXT",
+    },
+    Object {
+      "cid": 6,
+      "dflt_value": "'default'",
+      "name": "site_name",
+      "notnull": 1,
+      "pk": 0,
+      "type": "TEXT",
+    },
+    Object {
+      "cid": 7,
+      "dflt_value": "30",
+      "name": "poll_interval_sec",
+      "notnull": 1,
+      "pk": 0,
+      "type": "INTEGER",
+    },
+    Object {
+      "cid": 8,
+      "dflt_value": null,
+      "name": "created_at",
+      "notnull": 1,
+      "pk": 0,
+      "type": "TEXT",
+    },
+    Object {
+      "cid": 9,
+      "dflt_value": null,
+      "name": "updated_at",
+      "notnull": 1,
+      "pk": 0,
+      "type": "TEXT",
+    },
++   Object {
++     "cid": 10,
++     "dflt_value": null,
++     "name": "cert_fingerprint",
++     "notnull": 0,
++     "pk": 0,
++     "type": "TEXT",
++   },
+  ]
+
+ ❯ tests/integration/collectionMigration.test.ts:133:73
+    131|       migrate(drizzle(raw), { migrationsFolder: path.join(root, 'backe…
+    132|       for (const table of before) {
+    133|         expect(raw.prepare(`PRAGMA table_info("${table.name}")`).all()…
+       |                                                                         ^
+    134|         expect(raw.prepare(`SELECT * FROM "${table.name}" ORDER BY row…
+    135|           table.rows,
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 78 passed (79)
+      Tests  1 failed | 845 passed (846)
+   Start at  08:04:57
+   Duration  42.00s (transform 505ms, setup 440ms, collect 2.35s, tests 38.99s, environment 0ms, prepare 38ms)
+
+<repo>/backend:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] backend@0.1.0 test: `vitest run`
+Exit status 1

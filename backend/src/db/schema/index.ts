@@ -941,6 +941,8 @@ export const unifiInstances = sqliteTable('unifi_instances', {
   passwordEncrypted: text('password_encrypted').notNull(),
   siteName: text('site_name').notNull().default('default'),
   pollIntervalSec: integer('poll_interval_sec').notNull().default(30),
+  /** SHA-256 fingerprint of the controller certificate, pinned on first use (069 / #42). */
+  certFingerprint: text('cert_fingerprint'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 });

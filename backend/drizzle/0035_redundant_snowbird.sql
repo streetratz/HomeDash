@@ -1,0 +1,1 @@
+ALTER TABLE `unifi_instances` ADD `cert_fingerprint` text;

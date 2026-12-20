@@ -12,6 +12,7 @@ import {
   useUnifiConfig,
   useSaveUnifiConfig,
   useDeleteUnifiConfig,
+  useResetUnifiTrust,
   useTestUnifiConnection,
 } from '../../state/unifiHooks.js';
 
@@ -35,6 +36,7 @@ export function UnifiConfigForm({ widget, config: displayConfig, onChange }: Wid
   const saveMutation = useSaveUnifiConfig(widgetId);
   const deleteMutation = useDeleteUnifiConfig(widgetId);
   const testMutation = useTestUnifiConnection(widgetId);
+  const resetTrustMutation = useResetUnifiTrust(widgetId);
 
   const [baseUrl, setBaseUrl] = useState(config?.baseUrl ?? '');
   const [username, setUsername] = useState('');
@@ -173,6 +175,40 @@ export function UnifiConfigForm({ widget, config: displayConfig, onChange }: Wid
           </Button>
         )}
       </div>
+
+      {/* ── Certificate trust ── */}
+      {config?.configured && config.baseUrl?.startsWith('https:') && (
+        <div className="space-y-2 rounded-md border border-border/50 p-3">
+          <p className="text-xs font-medium">Controller certificate</p>
+          {config.certificateFingerprint ? (
+            <>
+              <p className="text-[11px] text-muted-foreground">
+                Trusted since the first successful connection. If the certificate changes, the
+                widget stops connecting until you trust the new one.
+              </p>
+              <p
+                className="break-all font-mono text-[10px] text-muted-foreground"
+                aria-label="Trusted certificate SHA-256 fingerprint"
+              >
+                {config.certificateFingerprint}
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => resetTrustMutation.mutate()}
+                disabled={resetTrustMutation.isPending}
+              >
+                {resetTrustMutation.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                Trust new certificate
+              </Button>
+            </>
+          ) : (
+            <p className="text-[11px] text-muted-foreground">
+              The certificate is trusted on the next successful connection.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* ── Display Settings ── */}
       <div className="border-t border-border/50 pt-4 mt-2">
