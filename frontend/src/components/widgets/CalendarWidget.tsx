@@ -12,9 +12,9 @@ import { Button } from '../ui/button.js';
 import { Skeleton } from '../ui/skeleton.js';
 import type { WidgetDisplayProps } from './registry.js';
 import {
-  useCalendarEvents,
   useCalendarSources,
   useSyncCalendarSource,
+  useWidgetCalendarEvents,
 } from '../../state/calendarHooks.js';
 import { AgendaView } from '../calendar/AgendaView.js';
 import { FullScreenCalendar } from '../calendar/FullScreenCalendar.js';
@@ -123,7 +123,7 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
     };
   }, [config.daysAhead]);
 
-  const eventsQuery = useCalendarEvents(config.sourceIds, from, to);
+  const eventsQuery = useWidgetCalendarEvents(widget.id, from, to, config.sourceIds.length > 0);
 
   // Loading (initial load only — don't show skeleton on refetch/sync)
   if (
@@ -271,7 +271,8 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
       {expanded &&
         createPortal(
           <FullScreenCalendar
-            sourceIds={collectionEnabled ? config.sourceIds : sources.map((s) => s.id)}
+            widgetId={widget.id}
+            hasProviderSources={config.sourceIds.length > 0}
             sources={sources}
             showPrivateEvents={config.showPrivateEvents}
             onClose={closeMonth}

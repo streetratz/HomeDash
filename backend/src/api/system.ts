@@ -1,12 +1,13 @@
 /**
- * System info API — lightweight, no auth required.
- * GET /api/system/info → version, nodeVersion, environment, uptime
+ * System info API — signed-in users get the version; admins also get runtime details.
+ * GET /api/system/info → version[, nodeVersion, environment, uptime]
  */
 
 import type { FastifyInstance } from 'fastify';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { z } from 'zod';
+import { requireAuthHook } from '../auth/requireRole.js';
 
 const packageMetadataSchema = z.object({
   version: z.string(),
@@ -38,7 +39,9 @@ function formatUptime(seconds: number): string {
 export function registerSystemRoutes(app: FastifyInstance): void {
   const version = readVersion();
 
-  app.get('/api/system/info', () => {
+  app.get('/api/system/info', { preHandler: [requireAuthHook] }, (request) => {
+    const isAdmin = request.user!.isAdmin ?? request.user!.role === 'admin';
+    if (!isAdmin) return { version };
     const uptimeSeconds = Math.floor(process.uptime());
     return {
       version,

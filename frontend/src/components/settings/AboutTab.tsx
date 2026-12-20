@@ -25,12 +25,13 @@ import {
   RELEASES_URL,
 } from '../../lib/buildInfo.js';
 
+/** Runtime fields are returned to admins only. */
 interface SystemInfo {
   version: string;
-  nodeVersion: string;
-  environment: string;
-  uptime: number;
-  uptimeHuman: string;
+  nodeVersion?: string;
+  environment?: string;
+  uptime?: number;
+  uptimeHuman?: string;
 }
 
 function useSystemInfo() {
@@ -113,7 +114,12 @@ function ServerInfoSection() {
         {isError && (
           <p className="py-2 text-sm text-destructive">Failed to load server info</p>
         )}
-        {data && (
+        {data && !data.nodeVersion && (
+          <p className="py-2 text-sm text-muted-foreground">
+            Server runtime details are visible to administrators.
+          </p>
+        )}
+        {data?.nodeVersion && (
           <>
             <InfoRow icon={Clock} label="Uptime">
               {data.uptimeHuman}

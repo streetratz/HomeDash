@@ -66,7 +66,7 @@ async function mockCalendarFeed(page: Page) {
       ],
     }),
   );
-  await page.route('**/api/public/calendar/events?**', (route) =>
+  await page.route('**/api/*/calendar/widgets/*/events?**', (route) =>
     route.fulfill({
       json: [
         event('e1', 0, 'Synthetic birthday one'),

@@ -6,7 +6,8 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { requireAdmin } from '../auth/requireRole.js';
+import { requireAdmin, requireAuthHook } from '../auth/requireRole.js';
+import { geocodeRateLimit } from '../auth/rateLimit.js';
 import { assertCsrf } from '../auth/csrf.js';
 import {
   validate,
@@ -499,8 +500,8 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
     return reply.status(200).send(data);
   });
 
-  // Public read-only route for dashboard viewers (no CSRF needed)
-  app.get('/api/weather', async (request, reply) => {
+  // Signed-in read-only route (logged-out viewers use the scoped routes in public.ts)
+  app.get('/api/weather', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const query = request.query as Record<string, string>;
     const lat = parseFloat(query['lat'] ?? '');
     const lon = parseFloat(query['lon'] ?? '');
@@ -520,23 +521,27 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
     return reply.status(200).send(data);
   });
 
-  // Public geocoding proxy (Open-Meteo, no API key needed)
-  app.get('/api/geocode', async (request, reply) => {
-    const query = request.query as Record<string, string>;
-    const name = (query['name'] ?? '').trim();
-    if (!name || name.length < 2) {
-      return reply.status(400).send({ error: 'name query param required (min 2 chars)' });
-    }
-    const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
-    url.searchParams.set('name', name);
-    url.searchParams.set('count', '5');
-    url.searchParams.set('language', 'en');
-    url.searchParams.set('format', 'json');
-    const res = await fetch(url.toString(), { signal: AbortSignal.timeout(10_000) });
-    if (!res.ok) {
-      return reply.status(502).send({ error: `Geocoding API responded with ${res.status}` });
-    }
-    const json = await res.json();
-    return reply.status(200).send(json);
-  });
+  // Signed-in geocoding proxy (Open-Meteo, no API key needed), rate limited per user
+  app.get(
+    '/api/geocode',
+    { preHandler: [requireAuthHook], config: { rateLimit: geocodeRateLimit } },
+    async (request, reply) => {
+      const query = request.query as Record<string, string>;
+      const name = (query['name'] ?? '').trim();
+      if (name.length < 2 || name.length > 100) {
+        return reply.status(400).send({ error: 'name query param required (2-100 chars)' });
+      }
+      const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+      url.searchParams.set('name', name);
+      url.searchParams.set('count', '5');
+      url.searchParams.set('language', 'en');
+      url.searchParams.set('format', 'json');
+      const res = await fetch(url.toString(), { signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) {
+        return reply.status(502).send({ error: `Geocoding API responded with ${res.status}` });
+      }
+      const json = await res.json();
+      return reply.status(200).send(json);
+    },
+  );
 }

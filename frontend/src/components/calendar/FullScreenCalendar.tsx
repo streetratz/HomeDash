@@ -9,7 +9,7 @@ import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { X, ChevronLeft, ChevronRight, MapPin, Calendar } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import type { CalendarEvent, CalendarSource } from '../../state/calendarHooks.js';
-import { useCalendarEvents } from '../../state/calendarHooks.js';
+import { useWidgetCalendarEvents } from '../../state/calendarHooks.js';
 import { useClockFormat } from '../../state/bootstrap.js';
 import { toCalendarDateKey } from '../../lib/calendarDates.js';
 import { useCollectionDisplay } from '../../state/collectionHooks.js';
@@ -17,8 +17,9 @@ import { CollectionGroup } from './CollectionGroup.js';
 import { addCollectionDays } from '../../lib/collectionDates.js';
 
 export interface FullScreenCalendarProps {
-  /** All configured source IDs to fetch events for (empty = use all sources passed) */
-  sourceIds: string[];
+  /** Calendar widget whose saved sources supply the events. */
+  widgetId: string;
+  hasProviderSources: boolean;
   sources: CalendarSource[];
   showPrivateEvents?: boolean;
   onClose: () => void;
@@ -63,7 +64,8 @@ function formatTimeRange(
 }
 
 export function FullScreenCalendar({
-  sourceIds,
+  widgetId,
+  hasProviderSources,
   sources,
   showPrivateEvents,
   onClose,
@@ -116,12 +118,7 @@ export function FullScreenCalendar({
     return [start.toISOString(), end.toISOString()] as const;
   }, [currentMonth]);
 
-  const allSourceIds = useMemo(
-    () => (collectionWidgetId || sourceIds.length > 0 ? sourceIds : sources.map((s) => s.id)),
-    [sourceIds, sources, collectionWidgetId],
-  );
-
-  const eventsQuery = useCalendarEvents(allSourceIds, from, to);
+  const eventsQuery = useWidgetCalendarEvents(widgetId, from, to, hasProviderSources);
   const events = useMemo(() => {
     const raw = eventsQuery.data ?? [];
     return showPrivateEvents ? raw : raw.filter((ev) => !ev.isPrivate);

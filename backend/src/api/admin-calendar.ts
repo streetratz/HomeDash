@@ -29,6 +29,8 @@ import {
   appWidgetInstances,
 } from '../db/schema/index.js';
 import { syncSource } from '../services/calendar-sync-service.js';
+import { parseCalendarWindow, readCalendarEvents } from '../services/calendarEventReader.js';
+import { resolveCollectionWidget } from '../services/collectionService.js';
 import { MAX_ICS_JSON_BODY_BYTES, parseIcalBody } from '../services/ical-service.js';
 import { getSqliteDb } from '../db/sqlite.js';
 import {
@@ -136,7 +138,7 @@ async function refreshBirthdayEvents(sourceId: string): Promise<void> {
 
 // ─── Shared event query helper ─────────────────────────────────────────────
 
-function fetchCalendarEvents(query: Record<string, string | undefined>, userId?: string) {
+function fetchCalendarEvents(query: Record<string, string | undefined>, userId: string) {
   const sourceIdsParam = query['sourceIds'];
   const from = query['from'];
   const to = query['to'];
@@ -159,10 +161,7 @@ function fetchCalendarEvents(query: Record<string, string | undefined>, userId?:
 
   const db = getDb();
 
-  // If userId provided, verify ownership; otherwise just look up source metadata
-  const sourceFilter = userId
-    ? and(eq(calendarSources.userId, userId), inArray(calendarSources.id, sourceIds))
-    : inArray(calendarSources.id, sourceIds);
+  const sourceFilter = and(eq(calendarSources.userId, userId), inArray(calendarSources.id, sourceIds));
 
   const ownedSources = db
     .select({ id: calendarSources.id, color: calendarSources.color, name: calendarSources.name })
@@ -170,12 +169,10 @@ function fetchCalendarEvents(query: Record<string, string | undefined>, userId?:
     .where(sourceFilter)
     .all();
 
-  if (userId) {
-    const ownedIds = new Set(ownedSources.map((s) => s.id));
-    for (const sid of sourceIds) {
-      if (!ownedIds.has(sid)) {
-        throw Errors.forbidden(`Calendar source ${sid} does not belong to this user`);
-      }
+  const ownedIds = new Set(ownedSources.map((s) => s.id));
+  for (const sid of sourceIds) {
+    if (!ownedIds.has(sid)) {
+      throw Errors.forbidden(`Calendar source ${sid} does not belong to this user`);
     }
   }
 
@@ -766,25 +763,18 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
     return reply.status(200).send(result);
   });
 
-  // ── Public: GET /api/public/calendar/sources (read-only, for widget rendering)
-  app.get('/api/public/calendar/sources', async (_request, reply) => {
-    const db = getDb();
-    const sources = db
-      .select({
-        id: calendarSources.id,
-        type: calendarSources.type,
-        name: calendarSources.name,
-        color: calendarSources.color,
-        enabled: calendarSources.enabled,
-      })
-      .from(calendarSources)
-      .all();
-    return reply.status(200).send(sources);
-  });
-
-  // ── Public: GET /api/public/calendar/events (read-only, for widget rendering)
-  app.get('/api/public/calendar/events', async (request: FastifyRequest, reply) => {
-    const result = fetchCalendarEvents(request.query as Record<string, string | undefined>);
-    return reply.status(200).send(result);
+  // ── 069 (#37): widget-scoped events for signed-in viewers of any dashboard.
+  // Sources come from the widget config; non-owners get private events redacted.
+  app.get('/api/user/calendar/widgets/:widgetId/events', async (request, reply) => {
+    requireAuth(request, reply);
+    const widgetId = (request.params as Record<string, string>)['widgetId'] ?? '';
+    const widget = resolveCollectionWidget(widgetId);
+    if (!widget) throw Errors.notFound('Calendar widget not found');
+    const window = parseCalendarWindow(request.query);
+    const events = readCalendarEvents(widget.config.sourceIds, window, {
+      kind: 'user',
+      userId: request.user!.id,
+    });
+    return reply.header('Cache-Control', 'no-store').status(200).send(events);
   });
 }

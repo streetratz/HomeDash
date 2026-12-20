@@ -4,7 +4,7 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { requireAdmin } from '../auth/requireRole.js';
+import { requireAdmin, requireAuth } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import { validate } from '../lib/validation.js';
 import {
@@ -33,6 +33,7 @@ export function registerAdminIconsRoutes(app: FastifyInstance): void {
   });
 
   app.get('/api/icons/:iconKey', async (request, reply) => {
+    requireAuth(request, reply);
     const key = (request.params as Record<string, string>)['iconKey'] ?? '';
     const entry = getIconCacheEntry(key);
     return reply.status(200).send(entry);

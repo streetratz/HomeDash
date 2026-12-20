@@ -15,7 +15,7 @@ import {
   type TestApp,
 } from '../helpers/http.js';
 import { getDb } from '../../src/db/drizzle.js';
-import { calendarEvents, calendarSources } from '../../src/db/schema/index.js';
+import { calendarSources } from '../../src/db/schema/index.js';
 
 // ─── ICS fixtures ───────────────────────────────────────────────────────────
 
@@ -158,190 +158,7 @@ async function loginAdmin(testApp: TestApp) {
   };
 }
 
-// ─── T034: Public calendar endpoints ────────────────────────────────────────
-
-describe('Public calendar endpoints', () => {
-  let testApp: TestApp;
-  let cookies: string;
-  let csrfToken: string;
-  let sourceId: string;
-
-  beforeAll(async () => {
-    testApp = await createTestApp();
-    await setupAdmin(testApp);
-    const auth = await loginAdmin(testApp);
-    cookies = auth.cookies;
-    csrfToken = auth.csrfToken;
-
-    // Create a source and seed events
-    const createRes = await testApp.request
-      .post('/api/admin/calendar/sources')
-      .set('Cookie', cookies)
-      .set(csrfHeader(csrfToken))
-      .send({
-        type: 'ical',
-        name: 'Public Test',
-        url: 'https://example.com/pub.ics',
-        color: '#3b82f6',
-      });
-
-    sourceId = createRes.body.id;
-
-    // Insert events directly
-    const db = getDb();
-    const now = new Date().toISOString();
-    for (let i = 0; i < 3; i++) {
-      db.insert(calendarEvents)
-        .values({
-          id: crypto.randomUUID(),
-          sourceId,
-          providerEventId: `pub-evt-${i}`,
-          title: `Public Event ${i + 1}`,
-          startAt: `2026-07-0${i + 1}T10:00:00.000Z`,
-          endAt: `2026-07-0${i + 1}T11:00:00.000Z`,
-          isAllDay: false,
-          isPrivate: false,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .run();
-    }
-  });
-
-  afterAll(async () => {
-    await testApp.close();
-  });
-
-  it('GET /api/public/calendar/sources returns sources without auth', async () => {
-    const res = await testApp.request.get('/api/public/calendar/sources');
-
-    expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
-    expect(res.body.length).toBeGreaterThanOrEqual(1);
-
-    const source = res.body.find((s: { id: string }) => s.id === sourceId);
-    expect(source).toBeDefined();
-    expect(source.name).toBe('Public Test');
-    expect(source.color).toBe('#3b82f6');
-    expect(source.enabled).toBe(true);
-    // Public endpoint should NOT expose userId or url
-    expect(source).not.toHaveProperty('userId');
-    expect(source).not.toHaveProperty('url');
-  });
-
-  it('GET /api/public/calendar/events returns events without auth', async () => {
-    const res = await testApp.request.get('/api/public/calendar/events').query({
-      sourceIds: sourceId,
-      from: '2026-07-01T00:00:00Z',
-      to: '2026-07-31T23:59:59Z',
-    });
-
-    expect(res.status).toBe(200);
-    expect(Array.isArray(res.body)).toBe(true);
-    expect(res.body).toHaveLength(3);
-    expect(res.body[0]).toHaveProperty('title');
-    expect(res.body[0]).toHaveProperty('sourceColor');
-    expect(res.body[0]).toHaveProperty('sourceName', 'Public Test');
-  });
-
-  it('public events endpoint rejects missing query params', async () => {
-    const res = await testApp.request.get('/api/public/calendar/events');
-    expect(res.status).toBe(422);
-  });
-
-  it('public events endpoint returns empty for non-existent sourceId', async () => {
-    const fakeId = crypto.randomUUID();
-    const res = await testApp.request.get('/api/public/calendar/events').query({
-      sourceIds: fakeId,
-      from: '2026-07-01T00:00:00Z',
-      to: '2026-07-31T23:59:59Z',
-    });
-
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual([]);
-  });
-});
-
-// ─── T035: Private events (isPrivate) ───────────────────────────────────────
-
-describe('Private events', () => {
-  let testApp: TestApp;
-  let cookies: string;
-  let csrfToken: string;
-  let sourceId: string;
-
-  beforeAll(async () => {
-    testApp = await createTestApp();
-    await setupAdmin(testApp);
-    const auth = await loginAdmin(testApp);
-    cookies = auth.cookies;
-    csrfToken = auth.csrfToken;
-
-    // Create source
-    const createRes = await testApp.request
-      .post('/api/admin/calendar/sources')
-      .set('Cookie', cookies)
-      .set(csrfHeader(csrfToken))
-      .send({ type: 'ical', name: 'Privacy Test', url: 'https://example.com/priv.ics' });
-
-    sourceId = createRes.body.id;
-
-    // Insert events with varying privacy
-    const db = getDb();
-    const now = new Date().toISOString();
-
-    db.insert(calendarEvents)
-      .values({
-        id: crypto.randomUUID(),
-        sourceId,
-        providerEventId: 'priv-1',
-        title: 'Private Meeting',
-        startAt: '2026-08-01T10:00:00.000Z',
-        endAt: '2026-08-01T11:00:00.000Z',
-        isAllDay: false,
-        isPrivate: true,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .run();
-
-    db.insert(calendarEvents)
-      .values({
-        id: crypto.randomUUID(),
-        sourceId,
-        providerEventId: 'pub-1',
-        title: 'Public Meeting',
-        startAt: '2026-08-01T14:00:00.000Z',
-        endAt: '2026-08-01T15:00:00.000Z',
-        isAllDay: false,
-        isPrivate: false,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .run();
-  });
-
-  afterAll(async () => {
-    await testApp.close();
-  });
-
-  it('API returns isPrivate field for events', async () => {
-    const res = await testApp.request.get('/api/public/calendar/events').query({
-      sourceIds: sourceId,
-      from: '2026-08-01T00:00:00Z',
-      to: '2026-08-31T23:59:59Z',
-    });
-
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(2);
-
-    const privateEvent = res.body.find((e: { title: string }) => e.title === 'Private Meeting');
-    const publicEvent = res.body.find((e: { title: string }) => e.title === 'Public Meeting');
-
-    expect(privateEvent.isPrivate).toBe(true);
-    expect(publicEvent.isPrivate).toBe(false);
-  });
-});
+// T034/T035: public and private event visibility moved to lanBoundary.test.ts (069).
 
 // ─── T036: iCal CLASS property parsing ──────────────────────────────────────
 
@@ -547,15 +364,6 @@ describe('iCal source sync E2E', () => {
     const titles = eventsRes.body.map((e: { title: string }) => e.title).sort();
     expect(titles).toEqual(['Code Review', 'Team Meeting']);
 
-    // 5. Verify events also accessible via public endpoint
-    const pubRes = await testApp.request.get('/api/public/calendar/events').query({
-      sourceIds: sourceId,
-      from: TEST_EVENT_RANGE_FROM,
-      to: TEST_EVENT_RANGE_TO,
-    });
-
-    expect(pubRes.status).toBe(200);
-    expect(pubRes.body).toHaveLength(2);
   });
 
   it('sync with private events preserves isPrivate flag in DB', async () => {
@@ -578,12 +386,10 @@ describe('iCal source sync E2E', () => {
     expect(syncRes.status).toBe(200);
     expect(syncRes.body.eventsUpserted).toBe(3);
 
-    // Check isPrivate via public events API
-    const eventsRes = await testApp.request.get('/api/public/calendar/events').query({
-      sourceIds: sourceId,
-      from: TEST_EVENT_RANGE_FROM,
-      to: TEST_EVENT_RANGE_TO,
-    });
+    const eventsRes = await testApp.request
+      .get('/api/user/calendar/events')
+      .query({ sourceIds: sourceId, from: TEST_EVENT_RANGE_FROM, to: TEST_EVENT_RANGE_TO })
+      .set('Cookie', cookies);
 
     expect(eventsRes.status).toBe(200);
     expect(eventsRes.body).toHaveLength(3);

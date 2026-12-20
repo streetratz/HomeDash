@@ -788,13 +788,13 @@ describe('Icon Cache', () => {
   });
 
   it('GET /api/icons/:key returns an entry', async () => {
-    const res = await testApp.request.get('/api/icons/portainer.local');
+    const res = await testApp.request.get('/api/icons/portainer.local').set('Cookie', sessionCookie);
     expect(res.status).toBe(200);
     expect((res.body as Record<string, unknown>)['iconKey']).toBe('portainer.local');
   });
 
   it('GET /api/icons/:key returns 404 for unknown key', async () => {
-    const res = await testApp.request.get('/api/icons/unknown.local');
+    const res = await testApp.request.get('/api/icons/unknown.local').set('Cookie', sessionCookie);
     expect(res.status).toBe(404);
   });
 });

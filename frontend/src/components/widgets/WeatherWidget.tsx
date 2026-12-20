@@ -168,6 +168,7 @@ export function WeatherWidget({ widget }: WidgetDisplayProps) {
     config.latitude,
     config.longitude,
     config.temperatureUnit ?? 'C',
+    { kind: 'widget', widgetId: widget.id },
   );
 
   if (!config.latitude || !config.longitude) {

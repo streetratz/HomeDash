@@ -1,9 +1,10 @@
 import { and, eq } from 'drizzle-orm';
+import { z } from 'zod';
 import { getDb } from '../db/drizzle.js';
-import { appWidgetInstances, placeholderWidgets } from '../db/schema/index.js';
+import { appShellSettings, appWidgetInstances, placeholderWidgets } from '../db/schema/index.js';
 import type { DeviceContext } from '../lib/deviceContext.js';
 import { selectUnauthDashboard } from './dashboardSelection.js';
-import { CalendarConfigSchema } from '../lib/validation.js';
+import { CalendarConfigSchema, WeatherConfigSchema } from '../lib/validation.js';
 import { resolveCollectionWidget } from './collectionService.js';
 import type {
   DashboardView,
@@ -119,6 +120,93 @@ export function resolvePublicCollectionWidget(deviceContext: DeviceContext, widg
   const widget = resolveCollectionWidget(widgetId);
   if (!widget || widget.dashboardId !== selected.id || !widget.config.publicCollectionStreamIds.length) return null;
   return { widgetId: widget.id, streamIds: widget.config.publicCollectionStreamIds };
+}
+
+/** Intrinsic public calendar widget on the selected dashboard, with its saved config. */
+export function resolvePublicCalendarWidget(deviceContext: DeviceContext, widgetId: string) {
+  const selected = selectUnauthDashboard(deviceContext);
+  if (!selected) return null;
+  const widget = resolveCollectionWidget(widgetId);
+  if (!widget || widget.dashboardId !== selected.id) return null;
+  return { widgetId: widget.id, config: widget.config };
+}
+
+const PhotoSourceRefSchema = z.object({ sourceId: z.string().min(1).max(128) }).passthrough();
+
+export interface PublicWeatherTarget {
+  latitude: number;
+  longitude: number;
+  temperatureUnit: 'C' | 'F';
+}
+
+function readSelectedWidgetConfig(
+  deviceContext: DeviceContext,
+  widgetId: string,
+  type: string,
+): unknown {
+  const selected = selectUnauthDashboard(deviceContext);
+  if (!selected || !z.string().uuid().safeParse(widgetId).success) return null;
+  const row = getDb()
+    .select({ type: appWidgetInstances.type, configJson: appWidgetInstances.configJson })
+    .from(appWidgetInstances)
+    .innerJoin(placeholderWidgets, eq(appWidgetInstances.placeholderId, placeholderWidgets.id))
+    .where(and(eq(appWidgetInstances.id, widgetId), eq(placeholderWidgets.dashboardId, selected.id)))
+    .get();
+  if (!row || row.type !== type) return null;
+  try {
+    return JSON.parse(row.configJson) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/** Coordinates of a live-weather widget on the selected public dashboard. */
+export function resolvePublicWeatherWidget(
+  deviceContext: DeviceContext,
+  widgetId: string,
+): PublicWeatherTarget | null {
+  const parsed = WeatherConfigSchema.safeParse(
+    readSelectedWidgetConfig(deviceContext, widgetId, 'weather'),
+  );
+  if (!parsed.success) return null;
+  const { latitude, longitude, temperatureUnit } = parsed.data;
+  if (latitude === undefined || longitude === undefined) return null;
+  return { latitude, longitude, temperatureUnit };
+}
+
+/** Photo source behind a photo_frame widget on the selected public dashboard. */
+export function resolvePublicPhotoWidget(deviceContext: DeviceContext, widgetId: string): string | null {
+  const parsed = PhotoSourceRefSchema.safeParse(
+    readSelectedWidgetConfig(deviceContext, widgetId, 'photo_frame'),
+  );
+  return parsed.success ? parsed.data.sourceId : null;
+}
+
+function enabledScreensaver() {
+  const shell = getDb()
+    .select({
+      enabled: appShellSettings.screensaverEnabled,
+      sourceId: appShellSettings.screensaverSourceId,
+      lat: appShellSettings.screensaverWeatherLat,
+      lon: appShellSettings.screensaverWeatherLon,
+      unit: appShellSettings.screensaverWeatherUnit,
+    })
+    .from(appShellSettings)
+    .where(eq(appShellSettings.id, 'global'))
+    .get();
+  return shell?.enabled ? shell : null;
+}
+
+/** Photo source of the enabled screensaver, if any. */
+export function resolvePublicScreensaverPhotoSource(): string | null {
+  return enabledScreensaver()?.sourceId ?? null;
+}
+
+/** Weather coordinates of the enabled screensaver, if any. */
+export function resolvePublicScreensaverWeather(): PublicWeatherTarget | null {
+  const shell = enabledScreensaver();
+  if (!shell || shell.lat == null || shell.lon == null) return null;
+  return { latitude: shell.lat, longitude: shell.lon, temperatureUnit: shell.unit === 'F' ? 'F' : 'C' };
 }
 
 const FORBIDDEN_PUBLIC_CONFIG_KEYS = new Set([

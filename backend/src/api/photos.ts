@@ -1,7 +1,7 @@
 /**
  * Photo API routes — manage photo sources and serve images.
  *
- * Public:
+ * Signed-in (logged-out viewers use widget/screensaver-scoped routes in public.ts):
  *   GET /api/photos/manifest?sourceId — get image list for a source
  *   GET /api/photos/serve?sourceId&key — serve an individual image
  *
@@ -15,8 +15,8 @@
 
 import fs from 'node:fs';
 import { z } from 'zod';
-import type { FastifyInstance } from 'fastify';
-import { requireAdmin } from '../auth/requireRole.js';
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import { requireAdmin, requireAuthHook } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import {
   listSources,
@@ -57,47 +57,52 @@ const updateSourceSchema = z.object({
   ]).optional(),
 });
 
+export const photoKeyQuerySchema = z.object({ key: z.string().min(1).max(1024) });
+
+// ── Shared responders ───────────────────────────────────────────────────────
+
+export function sendPhotoManifest(reply: FastifyReply, sourceId: string) {
+  try {
+    return reply.header('Cache-Control', 'no-store').send(getManifest(sourceId));
+  } catch {
+    return reply.status(404).send({ error: 'Photo source not found' });
+  }
+}
+
+export function sendPhotoImage(reply: FastifyReply, sourceId: string, key: string) {
+  const resolved = resolveImagePath(sourceId, key);
+  if (!resolved) {
+    return reply.status(404).send({ error: 'Image not found' });
+  }
+  const stat = fs.statSync(resolved.absolutePath);
+  return reply
+    .type(resolved.contentType)
+    .header('Content-Length', stat.size)
+    .header('Cache-Control', 'private, max-age=86400')
+    .send(fs.createReadStream(resolved.absolutePath));
+}
+
 // ── Route registration ──────────────────────────────────────────────────────
 
 export function registerPhotoRoutes(app: FastifyInstance): void {
-  // ── Public routes ─────────────────────────────────────────────────────────
+  // ── Signed-in routes (logged-out viewers use the scoped routes in public.ts) ──
 
   /** GET /api/photos/manifest — get image list for a source */
-  app.get('/api/photos/manifest', async (req, reply) => {
+  app.get('/api/photos/manifest', { preHandler: [requireAuthHook] }, async (req, reply) => {
     const parsed = manifestQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       return reply.status(400).send({ error: 'sourceId is required' });
     }
-
-    try {
-      const manifest = getManifest(parsed.data.sourceId);
-      return reply.send(manifest);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
-      return reply.status(404).send({ error: msg });
-    }
+    return sendPhotoManifest(reply, parsed.data.sourceId);
   });
 
   /** GET /api/photos/serve — serve a single image file */
-  app.get('/api/photos/serve', async (req, reply) => {
+  app.get('/api/photos/serve', { preHandler: [requireAuthHook] }, async (req, reply) => {
     const parsed = serveQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       return reply.status(400).send({ error: 'sourceId and key are required' });
     }
-
-    const resolved = resolveImagePath(parsed.data.sourceId, parsed.data.key);
-    if (!resolved) {
-      return reply.status(404).send({ error: 'Image not found' });
-    }
-
-    const stat = fs.statSync(resolved.absolutePath);
-    const stream = fs.createReadStream(resolved.absolutePath);
-
-    return reply
-      .type(resolved.contentType)
-      .header('Content-Length', stat.size)
-      .header('Cache-Control', 'public, max-age=86400')
-      .send(stream);
+    return sendPhotoImage(reply, parsed.data.sourceId, parsed.data.key);
   });
 
   // ── Admin routes ──────────────────────────────────────────────────────────

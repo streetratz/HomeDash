@@ -23,7 +23,7 @@ import {
   useSonosPlaybackState,
   useSonosMetadata,
 } from '../hooks/useSonos.js';
-import { useCalendarSources, useCalendarEvents, type CalendarEvent, type CalendarSource } from '../state/calendarHooks.js';
+import { useCalendarSources, useOwnCalendarEvents, type CalendarEvent, type CalendarSource } from '../state/calendarHooks.js';
 import { selectPreferredSonosGroup } from './sonos/selectPreferredSonosGroup.js';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -114,6 +114,8 @@ function formatEventTime(iso: string, hour12: boolean): string {
   return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12 });
 }
 
+const SCREENSAVER_SCOPE = { kind: 'screensaver' } as const;
+
 // ── Component ────────────────────────────────────────────────────────────────
 
 export function ScreensaverOverlay({
@@ -129,6 +131,7 @@ export function ScreensaverOverlay({
 
   const { currentUrl, nextUrl } = usePhotoRotation({
     sourceId: sourceId ?? undefined,
+    scope: SCREENSAVER_SCOPE,
     intervalSeconds,
     shuffle: true,
     paused: false,
@@ -149,6 +152,7 @@ export function ScreensaverOverlay({
     weatherConfig?.latitude,
     weatherConfig?.longitude,
     weatherConfig?.temperatureUnit ?? 'C',
+    SCREENSAVER_SCOPE,
     15,
     !!weatherConfig?.latitude,
   );
@@ -198,7 +202,7 @@ export function ScreensaverOverlay({
     [calSources],
   );
   const { from: todayFrom, to: todayTo } = useMemo(() => todayRange(), []);
-  const { data: calEvents } = useCalendarEvents(enabledSourceIds, todayFrom, todayTo);
+  const { data: calEvents } = useOwnCalendarEvents(enabledSourceIds, todayFrom, todayTo);
   const todayEvents = useMemo(() => {
     if (!calEvents) return [];
     const nowMs = now.getTime();
