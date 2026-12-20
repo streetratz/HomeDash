@@ -24,6 +24,8 @@ export type TestRequest = ReturnType<typeof supertest>;
 export interface TestApp {
   app: FastifyInstance;
   request: TestRequest;
+  /** Loopback origin the app is listening on, e.g. `http://127.0.0.1:54321`. */
+  baseUrl: string;
   close: () => Promise<void>;
 }
 
@@ -46,7 +48,16 @@ export async function createTestApp(): Promise<TestApp> {
   seedDatabase();
   await app.ready();
 
-  const request = supertest(app.server);
+  // Bind loopback explicitly (#76). `supertest(app.server)` listens on the wildcard
+  // address but connects to 127.0.0.1, so a port another local process holds on
+  // 127.0.0.1 (SSH tunnels, VM port forwards, dev servers) silently captured requests.
+  await app.listen({ host: '127.0.0.1', port: 0 });
+  const address = app.server.address();
+  if (address === null || typeof address === 'string') {
+    throw new Error('Test server did not bind a TCP port');
+  }
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+  const request = supertest(baseUrl);
 
   const close = async () => {
     await app.close();
@@ -54,7 +65,7 @@ export async function createTestApp(): Promise<TestApp> {
     _resetDbCache();
   };
 
-  return { app, request, close };
+  return { app, request, baseUrl, close };
 }
 
 /**

@@ -1,5 +1,36 @@
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Locator } from '@playwright/test';
 import { expectApiOk, getAdminCsrf } from '../support/admin.js';
+
+const FIXTURE_TIMEZONE = 'Australia/Sydney';
+
+function addDays(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Regular-collection fixtures anchored on the first Wednesday on or after the
+ * household's "today". The backend derives `householdToday` from the real clock
+ * and the month view opens on that month, so fixed dates go stale (#89).
+ */
+export function collectionFixtureDates() {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: FIXTURE_TIMEZONE }).format(new Date());
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
+  const anchor = addDays(today, (3 - weekday + 7) % 7);
+  return {
+    timezone: FIXTURE_TIMEZONE,
+    anchor,
+    anchorPlusWeek: addDays(anchor, 7),
+    rangeTo: addDays(anchor, 28),
+    anchorInNextMonth: anchor.slice(0, 7) !== today.slice(0, 7),
+  };
+}
+
+/** Show the anchor's month in the month view, which opens on the household's current month. */
+export async function showAnchorMonth(dialog: Locator, dates: { anchorInNextMonth: boolean }) {
+  if (dates.anchorInNextMonth) await dialog.getByRole('button', { name: 'Next month' }).click();
+}
 
 /** Use only the managed disposable E2E server and its first-run admin session. */
 export async function collectionAdminState(request: APIRequestContext) {

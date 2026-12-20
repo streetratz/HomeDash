@@ -1,7 +1,22 @@
-import { expect, test } from '@playwright/test';
+import { expect, expectApiOk, test } from './support/admin.js';
 
 test.describe('No-dashboard empty state', () => {
-  test('offers admins a direct action without exposing it publicly', async ({ page }) => {
+  test('offers admins a direct action without exposing it publicly', async ({
+    page,
+    csrfToken,
+  }) => {
+    // Earlier specs share this server; remove their dashboards so the empty state is real.
+    const list = await page.request.get('/api/admin/dashboards');
+    await expectApiOk(list, 'List dashboards');
+    for (const { id } of (await list.json()) as { id: string }[]) {
+      await expectApiOk(
+        await page.request.delete(`/api/admin/dashboards/${id}`, {
+          headers: { 'x-csrf-token': csrfToken },
+        }),
+        'Delete leftover dashboard',
+      );
+    }
+
     await page.goto('/');
 
     const action = page.getByRole('link', { name: 'Open dashboard settings' });

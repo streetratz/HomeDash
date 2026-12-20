@@ -13,7 +13,7 @@ import { fetchAndParseIcal, parseIcalBody } from './ical-service.js';
 import type { CalendarEvent } from './calendar-types.js';
 import { getSqliteDb } from '../db/sqlite.js';
 import { buildBirthdayEvents } from './birthday-calendar-service.js';
-import { getAppLogger } from '../lib/logger.js';
+import { errorSummary, getAppLogger } from '../lib/logger.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -211,7 +211,7 @@ export async function syncSource(
     }
 
     getAppLogger().error(
-      { component: 'calendar-sync', sourceId, error: message },
+      { component: 'calendar-sync', sourceId, ...errorSummary(err) },
       'Calendar sync failed',
     );
     return { sourceId, eventsUpserted: 0, eventsDeleted: 0, error: message };
@@ -279,6 +279,9 @@ export async function runScheduledSync(): Promise<void> {
       await syncSource(source.id);
     }
   } catch (err) {
-    getAppLogger().error({ component: 'calendar-sync', err }, 'Calendar sync scheduler error');
+    getAppLogger().error(
+      { component: 'calendar-sync', ...errorSummary(err) },
+      'Calendar sync scheduler error',
+    );
   }
 }

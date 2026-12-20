@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { requireAuth, requireAdmin } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import { Errors } from '../lib/errors.js';
+import { errorSummary } from '../lib/logger.js';
 import { getEnv } from '../config/env.js';
 import {
   getSpotifyAccount,
@@ -253,7 +254,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
       await exchangeSpotifyCode(query.code, userId);
       return reply.redirect('/settings?tab=integrations&provider=spotify');
     } catch (err) {
-      request.log.error({ err }, 'Spotify OAuth token exchange failed');
+      request.log.error(errorSummary(err), 'Spotify OAuth token exchange failed');
       return reply.redirect('/settings?tab=integrations&error=spotify_exchange_failed');
     }
   });

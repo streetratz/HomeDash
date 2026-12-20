@@ -99,8 +99,8 @@ describe('POST /api/admin/status-check', () => {
   });
 
   it('returns 200 with results for reachable URL', async () => {
-    // Start the server listening so we can make a self-referential health check
-    const address = await testApp.app.listen({ port: 0, host: '127.0.0.1' });
+    // The test app already listens on loopback; check its own health endpoint.
+    const address = testApp.baseUrl;
     const res = await testApp.request
       .post('/api/admin/status-check')
       .send({

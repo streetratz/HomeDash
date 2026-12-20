@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+- **Error logging and photo browsing** (#91):
+  - OAuth token exchange, session lookup, and calendar sync failures now log
+    only the error type and code. Raw messages, which can include provider
+    responses or request URLs, are no longer logged.
+  - The admin photo folder browser no longer opens sibling folders whose names
+    start with the photos folder's name (for example `photos-private`).
+  - Calendar description HTML stripping removes nested tags completely.
 - **LAN boundary hardening** (#36, #37–#43) — HomeDash is designed for a trusted
   LAN. These changes add defence in depth for installs exposed beyond it, or for
   networks that are not fully trusted:
@@ -58,6 +65,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Reliable tests and CI** (#76, #89, #92):
+  - Backend test servers bind to loopback, so another local process can no
+    longer receive their requests (the cause of intermittent failures).
+  - Collections E2E fixtures use dates relative to today.
+  - The Playwright CI job runs on a supported runner image.
 - **Theme readability** (#77, #78):
   - Error and destructive text uses a dedicated text colour that is readable
     in both themes (Docker errors, delete actions, the mobile menu Logout).

@@ -9,6 +9,7 @@ import { requireAdmin } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import { validate, UuidSchema } from '../lib/validation.js';
 import { Errors } from '../lib/errors.js';
+import { errorSummary } from '../lib/logger.js';
 import { getEnv } from '../config/env.js';
 import {
   exchangeMicrosoftCode,
@@ -106,7 +107,7 @@ export function registerAuthOAuthRoutes(app: FastifyInstance): void {
       await exchangeMicrosoftCode(query.code, userId);
       return reply.redirect('/settings?tab=accounts&provider=microsoft');
     } catch (err) {
-      request.log.error({ err }, 'Microsoft OAuth token exchange failed');
+      request.log.error(errorSummary(err), 'Microsoft OAuth token exchange failed');
       return reply.redirect('/settings?tab=accounts&error=oauth_exchange_failed');
     }
   });
@@ -158,7 +159,7 @@ export function registerAuthOAuthRoutes(app: FastifyInstance): void {
       await exchangeGoogleCode(query.code, userId);
       return reply.redirect('/settings?tab=accounts&provider=google');
     } catch (err) {
-      request.log.error({ err }, 'Google OAuth token exchange failed');
+      request.log.error(errorSummary(err), 'Google OAuth token exchange failed');
       return reply.redirect('/settings?tab=accounts&error=oauth_exchange_failed');
     }
   });

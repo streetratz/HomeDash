@@ -257,7 +257,7 @@ export function browseFolders(relativePath?: string): BrowseResult {
   }
 
   const realBase = fs.realpathSync(basePath);
-  if (!realTarget.startsWith(realBase) && realTarget !== realBase) {
+  if (!isWithinDir(realBase, realTarget)) {
     return {
       basePath: PHOTOS_BASE_DIR,
       currentPath: PHOTOS_BASE_DIR,
@@ -323,7 +323,7 @@ export function resolveImagePath(
   }
 
   const realBase = fs.realpathSync(basePath);
-  if (!realPath.startsWith(realBase + path.sep) && realPath !== realBase) {
+  if (!isWithinDir(realBase, realPath)) {
     return null; // Traversal attempt
   }
 
@@ -335,6 +335,15 @@ export function resolveImagePath(
 }
 
 // ── Internal helpers ────────────────────────────────────────────────────────
+
+/**
+ * True when `realTarget` is `realBase` or inside it. Both must already be
+ * realpaths. The separator check rejects siblings such as `/photos-private`
+ * for a `/photos` base.
+ */
+function isWithinDir(realBase: string, realTarget: string): boolean {
+  return realTarget === realBase || realTarget.startsWith(realBase + path.sep);
+}
 
 function scanFolder(folderPath: string, recursive: boolean): string[] {
   const basePath = path.resolve(folderPath);

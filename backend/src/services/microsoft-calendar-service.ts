@@ -34,7 +34,14 @@ interface GraphCalendarViewResponse {
 
 /** Strip HTML tags and truncate to maxLen characters. */
 function stripHtml(html: string, maxLen: number): string {
-  const text = html.replace(/<[^>]*>/g, '').trim();
+  // Repeat until stable so removing one tag cannot reveal another (e.g. `<scr<b>ipt>`).
+  let text = html;
+  let previous: string;
+  do {
+    previous = text;
+    text = text.replace(/<[^>]*>/g, '');
+  } while (text !== previous);
+  text = text.trim();
   return text.length > maxLen ? text.slice(0, maxLen) : text;
 }
 
