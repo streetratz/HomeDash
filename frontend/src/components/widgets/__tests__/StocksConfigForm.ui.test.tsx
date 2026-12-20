@@ -51,6 +51,10 @@ describe('StocksConfigForm holding editor', () => {
       </QueryClientProvider>,
     );
 
+    // #47: no-op toggles are hidden but their stored values are preserved.
+    expect(screen.queryByLabelText('Show Sparklines')).toBeNull();
+    expect(screen.queryByLabelText('Reduce polling off-hours')).toBeNull();
+
     fireEvent.click(screen.getByRole('button', { name: 'Show holding details for BHP.AX' }));
     const quantity = screen.getByLabelText('Quantity');
     expect(quantity.getAttribute('value')).toBe('10');
@@ -60,6 +64,8 @@ describe('StocksConfigForm holding editor', () => {
 
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({
+        showSparkline: false,
+        reduceOffHours: true,
         groups: [
           expect.objectContaining({
             tickers: [

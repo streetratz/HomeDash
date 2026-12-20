@@ -171,7 +171,7 @@ export function WeatherWidget({ widget }: WidgetDisplayProps) {
     { kind: 'widget', widgetId: widget.id },
   );
 
-  if (!config.latitude || !config.longitude) {
+  if (config.latitude == null || config.longitude == null) {
     return (
       <div className="flex h-full items-center justify-center text-muted-foreground text-sm" data-testid="weather-widget-empty">
         No location configured

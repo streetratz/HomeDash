@@ -50,9 +50,9 @@ export function DashboardPage() {
   const deviceContext = bootstrap?.deviceContext ?? 'web';
   const preferredDashboardId = useMemo(() => {
     if (!isAuthenticated || !prefsQuery.data) return null;
-    return deviceContext === 'mobile'
-      ? prefsQuery.data.mobileDashboardId ?? null
-      : prefsQuery.data.webDashboardId ?? null;
+    const preferred =
+      deviceContext === 'mobile' ? prefsQuery.data.mobileDashboardId : prefsQuery.data.webDashboardId;
+    return preferred ?? prefsQuery.data.fallbackDashboardId ?? null;
   }, [isAuthenticated, prefsQuery.data, deviceContext]);
 
   // Authenticated views must always load the protected dashboard representation.
@@ -212,7 +212,7 @@ export function DashboardPage() {
 
   // Weather config for screensaver — use shell settings (explicit config)
   const weatherConfig = useMemo(() => {
-    if (!shellSettings?.screensaverWeatherLat || !shellSettings?.screensaverWeatherLon) {
+    if (shellSettings?.screensaverWeatherLat == null || shellSettings?.screensaverWeatherLon == null) {
       return undefined;
     }
     return {

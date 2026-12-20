@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { apiClient } from '../lib/apiClient.js';
 import { dashboardKeys } from './dashboards.js';
 import { bootstrapKeys } from './bootstrap.js';
+import { settingsKeys } from './settings.js';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -62,6 +63,8 @@ export function useAdminDashboards(enabled: boolean) {
 function invalidateRelated(queryClient: ReturnType<typeof useQueryClient>, dashboardId?: string) {
   void queryClient.invalidateQueries({ queryKey: adminDashboardKeys.list });
   void queryClient.invalidateQueries({ queryKey: bootstrapKeys.public });
+  // The preferences response carries the fallback dashboard id (#46).
+  void queryClient.invalidateQueries({ queryKey: settingsKeys.userPrefs });
   if (dashboardId) {
     void queryClient.invalidateQueries({ queryKey: dashboardKeys.detail(dashboardId) });
   }

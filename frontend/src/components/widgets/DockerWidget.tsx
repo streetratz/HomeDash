@@ -231,15 +231,16 @@ function DockerHostSection({
     pollIntervalSeconds,
   );
   const containers = data?.containers ?? [];
-  const displayed = containers.slice(0, maxContainers);
   const runningCount = containers.filter((container) => container.state === 'running').length;
 
-  // Sort: running first, then by name
-  displayed.sort((a, b) => {
-    if (a.state === 'running' && b.state !== 'running') return -1;
-    if (a.state !== 'running' && b.state === 'running') return 1;
-    return a.name.localeCompare(b.name);
-  });
+  // Sort before capping so the limit keeps running containers (#45).
+  const displayed = [...containers]
+    .sort((a, b) => {
+      if (a.state === 'running' && b.state !== 'running') return -1;
+      if (a.state !== 'running' && b.state === 'running') return 1;
+      return a.name.localeCompare(b.name);
+    })
+    .slice(0, maxContainers);
 
   const sectionClass = showHostHeader
     ? 'border-b border-border/60 last:border-b-0'

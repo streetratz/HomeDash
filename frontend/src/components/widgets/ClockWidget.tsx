@@ -7,7 +7,7 @@
  * FR-020: Clock/Date widget with live updates.
  */
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { WidgetDisplayProps } from './registry.js';
 import type { ClockConfig } from '../../state/dashboards.js';
 
@@ -32,18 +32,36 @@ function resolveTimeZone(timezone: string | null | undefined): string | undefine
   }
 }
 
+export function msUntilNextTick(nowMs: number, intervalMs: number): number {
+  return intervalMs - (nowMs % intervalMs) || intervalMs;
+}
+
 export function ClockWidget({ widget }: WidgetDisplayProps) {
   const config = getClockConfig(widget);
   const [now, setNow] = useState(() => new Date());
-  const intervalRef = useRef<ReturnType<typeof setInterval>>();
   const timeZone = useMemo(() => resolveTimeZone(config.timezone), [config.timezone]);
 
-  // Update interval: 1s if seconds shown, 1min otherwise
+  // Tick every second, or on each minute boundary when seconds are hidden.
   const intervalMs = config.showSeconds ? 1_000 : 60_000;
 
   useEffect(() => {
-    intervalRef.current = setInterval(() => setNow(new Date()), intervalMs);
-    return () => clearInterval(intervalRef.current);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Re-arm from the wall clock each tick so the display never drifts
+    // relative to when the widget was mounted (#45).
+    const tick = () => {
+      setNow(new Date());
+      if (timer !== undefined) clearTimeout(timer);
+      timer = setTimeout(tick, msUntilNextTick(Date.now(), intervalMs));
+    };
+    const onVisible = () => {
+      if (document.visibilityState !== 'hidden') tick();
+    };
+    timer = setTimeout(tick, msUntilNextTick(Date.now(), intervalMs));
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      if (timer !== undefined) clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [intervalMs]);
 
   const timeFormatter = useMemo(

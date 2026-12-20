@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.2.19-blue)
+![Main Version](https://img.shields.io/badge/main-v3.2.20-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.2.18-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -40,7 +40,7 @@ HomeDash ships with **15 widget types** that you can place on any dashboard:
 | **Photo Frame** | Rotating slideshow from local folders with crossfade transitions, shuffle, and captions |
 | **Clock / Date** | Time and date display for any timezone; 12/24-hour format with optional seconds |
 | **Markdown / Notes** | Formatted text display — notes, documentation, reference info |
-| **Iframe Embed** | Embed any web page (Grafana, Portainer, router UI, etc.) with custom aspect ratio |
+| **Iframe (legacy)** | No longer offered for new tiles: the security policy blocks embedding, so existing tiles open their URL in a new tab. Use **Single Link** instead. |
 | **System Status** | Health monitoring for any HTTP/TCP service with polling and status indicators |
 
 ### Adding Widgets

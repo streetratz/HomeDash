@@ -34,17 +34,35 @@ export interface PhotoSource {
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /** Signed-in viewers read any source; logged-out viewers only the scoped public one. */
-type PhotoAccess = { authenticated: true; sourceId: string } | { authenticated: false; scope: PublicDataScope };
+export type PhotoAccess = { authenticated: true; sourceId: string } | { authenticated: false; scope: PublicDataScope };
 
-function buildImageUrl(access: PhotoAccess, imageKey: string, sourceType: string): string {
-  if (sourceType === 'url_list') {
-    // URL list images are direct URLs
-    return imageKey;
-  }
+const ABSOLUTE_HTTP_URL = /^https?:\/\//i;
+
+/**
+ * URL-list manifests contain absolute URLs; folder manifests contain relative
+ * paths. Deciding per key means callers cannot route one to the other (#35).
+ */
+export function buildImageUrl(access: PhotoAccess, imageKey: string): string {
+  if (ABSOLUTE_HTTP_URL.test(imageKey)) return imageKey;
   const key = encodeURIComponent(imageKey);
   return access.authenticated
     ? `/api/photos/serve?sourceId=${encodeURIComponent(access.sourceId)}&key=${key}`
     : `/api/public/photos/${publicScopePath(access.scope)}/image?key=${key}`;
+}
+
+/** Filename without extension; tolerates raw `%` in folder keys (#35). */
+export function captionFromKey(imageKey: string): string {
+  const name = imageKey.split(/[\\/]/).pop() ?? '';
+  let decoded = name;
+  if (ABSOLUTE_HTTP_URL.test(imageKey)) {
+    decoded = name.split(/[?#]/)[0] ?? '';
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      // Malformed escape: show the raw filename.
+    }
+  }
+  return decoded.replace(/\.[^.]+$/, '');
 }
 
 function usePhotoAccess(sourceId: string | undefined, scope: PublicDataScope) {
@@ -111,12 +129,11 @@ export function usePhotoSources() {
 export function usePhotoRotation(options: {
   sourceId: string | undefined;
   scope: PublicDataScope;
-  sourceType?: string;
   intervalSeconds?: number;
   shuffle?: boolean;
   paused?: boolean;
 }) {
-  const { sourceId, scope, sourceType = 'folder', intervalSeconds = 30, shuffle = true, paused = false } = options;
+  const { sourceId, scope, intervalSeconds = 30, shuffle = true, paused = false } = options;
 
   const access = usePhotoAccess(sourceId, scope);
   const { data: manifest } = usePhotoManifest(access);
@@ -150,18 +167,18 @@ export function usePhotoRotation(options: {
   useEffect(() => {
     if (imageOrder.length <= 1 || !access) return;
     const nextIdx = (currentIndex + 1) % imageOrder.length;
-    const nextUrl = buildImageUrl(access, imageOrder[nextIdx]!, sourceType);
+    const nextUrl = buildImageUrl(access, imageOrder[nextIdx]!);
     const img = new Image();
     img.src = nextUrl;
     preloadedRef.current = img;
-  }, [currentIndex, imageOrder, access, sourceType]);
+  }, [currentIndex, imageOrder, access]);
 
   const currentKey = imageOrder[currentIndex];
-  const currentUrl = access && currentKey ? buildImageUrl(access, currentKey, sourceType) : null;
+  const currentUrl = access && currentKey ? buildImageUrl(access, currentKey) : null;
 
   const nextIndex = imageOrder.length > 1 ? (currentIndex + 1) % imageOrder.length : currentIndex;
   const nextKey = imageOrder[nextIndex];
-  const nextUrl = access && nextKey ? buildImageUrl(access, nextKey, sourceType) : null;
+  const nextUrl = access && nextKey ? buildImageUrl(access, nextKey) : null;
 
   const goNext = useCallback(() => {
     if (imageOrder.length > 1) {
@@ -176,9 +193,7 @@ export function usePhotoRotation(options: {
   }, [imageOrder.length]);
 
   // Extract caption from key (filename without extension)
-  const caption = currentKey
-    ? decodeURIComponent(currentKey.split('/').pop() ?? '').replace(/\.[^.]+$/, '')
-    : null;
+  const caption = currentKey ? captionFromKey(currentKey) : null;
 
   return {
     currentUrl,

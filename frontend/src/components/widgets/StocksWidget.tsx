@@ -52,8 +52,21 @@ function formatPrice(value: number, currency: string): string {
   return `${symbol}${value.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** Tolerates partial or legacy stored config so a bad shape cannot crash the tile. */
+export function normaliseStocksConfig(raw: unknown): StocksConfig {
+  const base = (raw && typeof raw === 'object' ? raw : {}) as Partial<StocksConfig>;
+  const groups = Array.isArray(base.groups) ? base.groups : [];
+  return {
+    ...base,
+    groups: groups
+      .filter((g) => g && typeof g === 'object')
+      .map((g) => ({ ...g, tickers: Array.isArray(g.tickers) ? g.tickers : [] })),
+    displayCurrency: base.displayCurrency ?? 'AUD',
+  } as StocksConfig;
+}
+
 export function StocksWidget({ widget }: WidgetDisplayProps) {
-  const cfg = (widget.config ?? {}) as StocksConfig;
+  const cfg = normaliseStocksConfig(widget.config);
   const widgetId = widget.id;
   const isPublicView = useIsPublicView();
 

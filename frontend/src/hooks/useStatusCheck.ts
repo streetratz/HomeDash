@@ -22,10 +22,7 @@ export function useStatusCheck(
   return useQuery<StatusCheckResponse>({
     queryKey: ['status-check', services],
     queryFn: async () => {
-      const res = await apiClient.post<StatusCheckResponse>('/api/admin/status-check', {
-        body: JSON.stringify({ services }),
-      });
-      return res;
+      return apiClient.post<StatusCheckResponse>('/api/admin/status-check', { services });
     },
     refetchInterval: pollIntervalSeconds * 1000,
     enabled: enabled && services.length > 0,

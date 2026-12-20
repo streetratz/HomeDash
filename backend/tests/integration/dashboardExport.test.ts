@@ -17,6 +17,16 @@ import {
   csrfHeader,
   type TestApp,
 } from '../helpers/http.js';
+import { eq, inArray } from 'drizzle-orm';
+import { getDb } from '../../src/db/drizzle.js';
+import {
+  appShortcuts,
+  appWidgetInstances,
+  placeholderBreakpointLayouts,
+  placeholderWidgets,
+  shortcutGroups,
+  widgetConnections,
+} from '../../src/db/schema/index.js';
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
 
@@ -296,6 +306,100 @@ describe('Dashboard Export', () => {
     };
     expect(detail.placeholders[0]!.widgets[0]!.publicVisibility).toBe('hidden');
     expect(detail.placeholders[0]!.widgets[0]).not.toHaveProperty('publicSourceUserId');
+  });
+
+  it('duplicates App Shortcuts groups, shortcuts, breakpoint layouts and connections (#44)', async () => {
+    const createRes = await testApp.request
+      .post('/api/admin/dashboards')
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send({ name: 'Shortcut Duplicate Source' });
+    const dashboardId = (createRes.body as { id: string }).id;
+    const phRes = await testApp.request
+      .post(`/api/admin/dashboards/${dashboardId}/placeholders`)
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send({ x: 0, y: 0, w: 4, h: 3 });
+    const placeholderId = (phRes.body as { id: string }).id;
+    const widgetRes = await testApp.request
+      .post(`/api/admin/placeholders/${placeholderId}/widgets`)
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send({ type: 'app_shortcuts' });
+    expect(widgetRes.status).toBe(201);
+    const widgetId = (widgetRes.body as { id: string }).id;
+
+    const db = getDb();
+    const now = new Date().toISOString();
+    db.insert(placeholderBreakpointLayouts)
+      .values({ id: 'bp-src', placeholderId, breakpoint: 'sm', x: 1, y: 2, w: 3, h: 4, createdAt: now, updatedAt: now })
+      .run();
+    db.insert(shortcutGroups)
+      .values([
+        { id: 'grp-b', widgetInstanceId: widgetId, name: 'Media', orderIndex: 1, createdAt: now, updatedAt: now },
+        { id: 'grp-a', widgetInstanceId: widgetId, name: 'Infra', orderIndex: 0, createdAt: now, updatedAt: now },
+      ])
+      .run();
+    db.insert(appShortcuts)
+      .values([
+        { id: 'sc-1', widgetInstanceId: widgetId, groupId: 'grp-a', name: 'Router', url: 'http://router.lan', orderIndex: 0, createdAt: now, updatedAt: now },
+        { id: 'sc-2', widgetInstanceId: widgetId, groupId: 'grp-b', name: 'Plex', url: 'http://plex.lan', orderIndex: 1, createdAt: now, updatedAt: now },
+        { id: 'sc-3', widgetInstanceId: widgetId, groupId: null, name: 'NAS', url: 'http://nas.lan', orderIndex: 2, createdAt: now, updatedAt: now },
+      ])
+      .run();
+    db.insert(widgetConnections)
+      .values({ widgetInstanceId: widgetId, connectionType: 'docker', connectionId: 'conn-1', sortOrder: 0 })
+      .run();
+
+    const duplicateRes = await testApp.request
+      .post(`/api/admin/dashboards/${dashboardId}/duplicate`)
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken));
+    expect(duplicateRes.status).toBe(201);
+    const duplicateId = (duplicateRes.body as { id: string }).id;
+
+    const copyPhs = db.select().from(placeholderWidgets).where(eq(placeholderWidgets.dashboardId, duplicateId)).all();
+    expect(copyPhs).toHaveLength(1);
+    const copyPhId = copyPhs[0]!.id;
+    expect(copyPhId).not.toBe(placeholderId);
+    const layouts = db
+      .select()
+      .from(placeholderBreakpointLayouts)
+      .where(eq(placeholderBreakpointLayouts.placeholderId, copyPhId))
+      .all();
+    expect(layouts.map(({ breakpoint, x, y, w, h }) => ({ breakpoint, x, y, w, h }))).toEqual([
+      { breakpoint: 'sm', x: 1, y: 2, w: 3, h: 4 },
+    ]);
+
+    const copyWidget = db.select().from(appWidgetInstances).where(eq(appWidgetInstances.placeholderId, copyPhId)).get()!;
+    expect(copyWidget.publicVisibility).toBe('hidden');
+    const groups = db.select().from(shortcutGroups).where(eq(shortcutGroups.widgetInstanceId, copyWidget.id)).all();
+    expect(groups.map((g) => [g.name, g.orderIndex]).sort()).toEqual([['Infra', 0], ['Media', 1]]);
+    expect(groups.some((g) => g.id === 'grp-a' || g.id === 'grp-b')).toBe(false);
+    const groupName = new Map(groups.map((g) => [g.id, g.name]));
+    const shortcuts = db
+      .select()
+      .from(appShortcuts)
+      .where(inArray(appShortcuts.widgetInstanceId, [copyWidget.id]))
+      .all()
+      .sort((a, b) => a.orderIndex - b.orderIndex);
+    expect(shortcuts.map((s) => [s.name, s.orderIndex, s.groupId ? groupName.get(s.groupId) : null])).toEqual([
+      ['Router', 0, 'Infra'],
+      ['Plex', 1, 'Media'],
+      ['NAS', 2, null],
+    ]);
+    const connections = db
+      .select()
+      .from(widgetConnections)
+      .where(eq(widgetConnections.widgetInstanceId, copyWidget.id))
+      .all();
+    expect(connections.map((c) => c.connectionId)).toEqual(['conn-1']);
+
+    // Source rows are untouched.
+    expect(db.select().from(appShortcuts).where(eq(appShortcuts.widgetInstanceId, widgetId)).all()).toHaveLength(3);
   });
 
   it('sanitizes special characters in filename', async () => {

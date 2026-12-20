@@ -34,12 +34,32 @@ export function SystemStatusWidget({ widget }: WidgetDisplayProps) {
   const services = config.services ?? [];
   const pollInterval = config.pollIntervalSeconds ?? 60;
 
-  const { data, isLoading } = useStatusCheck(services, pollInterval);
+  const { data, isLoading, isError, refetch, isFetching } = useStatusCheck(services, pollInterval);
 
   if (services.length === 0) {
     return (
       <div className="flex h-full items-center justify-center text-muted-foreground text-sm" data-testid="status-widget-empty">
         No services configured
+      </div>
+    );
+  }
+
+  if (isError && !data) {
+    return (
+      <div
+        role="alert"
+        className="flex h-full flex-col items-center justify-center gap-2 text-sm"
+        data-testid="status-widget-error"
+      >
+        <p className="text-muted-foreground">Couldn&apos;t check services</p>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          disabled={isFetching}
+          className="rounded-md border border-border px-3 py-1 text-xs font-medium text-foreground transition-transform duration-150 ease-out hover:bg-muted active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {isFetching ? 'Retrying…' : 'Retry'}
+        </button>
       </div>
     );
   }

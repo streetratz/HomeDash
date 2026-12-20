@@ -71,6 +71,42 @@ describe('GET /api/user/preferences', () => {
       mobileDashboardId: null,
     });
   });
+
+  it('falls back to the first dashboard that applies to the device (#46)', async () => {
+    const { sessionCookie, csrfToken } = await loginAdmin(testApp);
+    const create = async (name: string, applicability: string) => {
+      const res = await testApp.request
+        .post('/api/admin/dashboards')
+        .set('Cookie', sessionCookie)
+        .set(csrfHeader(csrfToken))
+        .set('Content-Type', 'application/json')
+        .send({ name, applicability });
+      expect(res.status).toBe(201);
+      return (res.body as { id: string }).id;
+    };
+    const existing = await testApp.request.get('/api/admin/dashboards').set('Cookie', sessionCookie);
+    for (const d of existing.body as Array<{ id: string }>) {
+      await testApp.request
+        .delete(`/api/admin/dashboards/${d.id}`)
+        .set('Cookie', sessionCookie)
+        .set(csrfHeader(csrfToken));
+    }
+    const mobileId = await create('Phone only', 'mobile');
+    const webId = await create('Desk', 'web');
+    await create('Later desk', 'both');
+
+    const desktop = await testApp.request
+      .get('/api/user/preferences')
+      .set('Cookie', sessionCookie)
+      .set('User-Agent', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15');
+    expect(desktop.body).toMatchObject({ webDashboardId: null, fallbackDashboardId: webId });
+
+    const phone = await testApp.request
+      .get('/api/user/preferences')
+      .set('Cookie', sessionCookie)
+      .set('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148');
+    expect(phone.body).toMatchObject({ mobileDashboardId: null, fallbackDashboardId: mobileId });
+  });
 });
 
 describe('PUT /api/user/preferences', () => {

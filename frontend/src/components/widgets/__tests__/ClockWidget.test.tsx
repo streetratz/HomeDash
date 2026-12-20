@@ -5,7 +5,7 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { WidgetView } from '../../../state/dashboards.js';
-import { ClockWidget } from '../ClockWidget.js';
+import { ClockWidget, msUntilNextTick } from '../ClockWidget.js';
 
 function clockWidget(timezone: string): WidgetView {
   return {
@@ -31,5 +31,13 @@ describe('ClockWidget', () => {
     expect(view.getByTestId('clock-widget').getAttribute('data-timezone')).toBe('local');
     expect(view.queryByTestId('clock-timezone')).toBeNull();
     expect(view.getByTestId('clock-time').textContent).not.toBe('');
+  });
+});
+
+describe('msUntilNextTick (#45)', () => {
+  it('aligns minute ticks to the wall-clock minute boundary', () => {
+    expect(msUntilNextTick(Date.UTC(2026, 0, 1, 10, 0, 45), 60_000)).toBe(15_000);
+    expect(msUntilNextTick(Date.UTC(2026, 0, 1, 10, 0, 0), 60_000)).toBe(60_000);
+    expect(msUntilNextTick(1_250, 1_000)).toBe(750);
   });
 });

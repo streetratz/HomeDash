@@ -7,6 +7,7 @@
 import { AlertTriangle } from 'lucide-react';
 import type { WidgetView } from '../state/dashboards.js';
 import { widgetRegistry } from './widgets/registry.js';
+import { WidgetErrorBoundary } from './WidgetErrorBoundary.js';
 
 interface WidgetRendererProps {
   widget: WidgetView;
@@ -25,5 +26,17 @@ export function WidgetRenderer({ widget }: WidgetRendererProps) {
   }
 
   const { DisplayComponent } = definition;
-  return <DisplayComponent widget={widget} />;
+  return (
+    <WidgetErrorBoundary widgetLabel={definition.displayName} resetKey={configKey(widget.config)}>
+      <DisplayComponent widget={widget} />
+    </WidgetErrorBoundary>
+  );
+}
+
+function configKey(config: unknown): string {
+  try {
+    return JSON.stringify(config) ?? '';
+  } catch {
+    return '';
+  }
 }

@@ -72,6 +72,8 @@ export interface UserPreferences {
   themeMode: 'light' | 'dark';
   webDashboardId: string | null;
   mobileDashboardId: string | null;
+  /** Dashboard to show when no preference is set for this device (#46). */
+  fallbackDashboardId?: string | null;
 }
 
 export interface UserPreferencesUpdateInput {

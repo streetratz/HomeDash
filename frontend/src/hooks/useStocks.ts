@@ -34,15 +34,6 @@ export interface SymbolSearchResult {
   typeDisp: string;
 }
 
-export interface CandlesResponse {
-  candles: Record<string, Array<{ date: string; close: number }>>;
-  timestamp: number;
-}
-
-export interface MarketStatusResponse {
-  markets: Record<string, { open: boolean; state: string }>;
-}
-
 // ─── Hooks ───────────────────────────────────────────────────────────────────
 
 /**
@@ -67,30 +58,5 @@ export function useStockSearch(query: string) {
     queryFn: () => apiClient.get<{ results: SymbolSearchResult[] }>(`/api/stocks/search?q=${encodeURIComponent(query)}`),
     enabled: query.length >= 1,
     staleTime: 60_000,
-  });
-}
-
-/**
- * Fetch sparkline candle data for a widget's tickers.
- */
-export function useStockCandles(widgetId: string | undefined, days = 5, enabled = true) {
-  return useQuery<CandlesResponse>({
-    queryKey: ['stocks', 'candles', widgetId, days],
-    queryFn: () => apiClient.get<CandlesResponse>(`/api/stocks/${widgetId}/candles?days=${days}`),
-    enabled: !!widgetId && enabled,
-    staleTime: 15 * 60_000,
-  });
-}
-
-/**
- * Fetch market open/closed status for a widget's exchanges.
- */
-export function useMarketStatus(widgetId: string | undefined) {
-  return useQuery<MarketStatusResponse>({
-    queryKey: ['stocks', 'market-status', widgetId],
-    queryFn: () => apiClient.get<MarketStatusResponse>(`/api/stocks/${widgetId}/market-status`),
-    enabled: !!widgetId,
-    staleTime: 60_000,
-    refetchInterval: 5 * 60_000,
   });
 }

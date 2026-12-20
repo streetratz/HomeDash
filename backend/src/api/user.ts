@@ -23,6 +23,8 @@ import { users } from '../db/schema/index.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { destroyUserSessions } from '../auth/sessionStore.js';
 import { ErrorCode } from '../lib/errors.js';
+import { detectDeviceContext } from '../lib/deviceContext.js';
+import { selectFallbackDashboardId } from '../services/dashboardSelection.js';
 
 // ── Zod schemas ───────────────────────────────────────────────────────────────
 
@@ -51,7 +53,9 @@ export function registerUserRoutes(app: FastifyInstance): void {
     requireAuth(request, reply);
 
     const prefs = getUserPreferences(request.user!.id);
-    return reply.status(200).send(prefs);
+    return reply
+      .status(200)
+      .send({ ...prefs, fallbackDashboardId: selectFallbackDashboardId(detectDeviceContext(request)) });
   });
 
   // ── T067 (US2): PUT /api/user/preferences ─────────────────────────────────

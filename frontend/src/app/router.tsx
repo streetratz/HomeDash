@@ -10,6 +10,7 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, RouterProvider, Outlet, Navigate } from 'react-router-dom';
 import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary.js';
+import { RouteErrorPage } from '../components/RouteErrorPage.js';
 
 // ─── Lazy-loaded route pages ────────────────────────────────────────────────
 const DashboardPage = lazy(() => import('../pages/DashboardPage.js').then(m => ({ default: m.DashboardPage })));
@@ -42,6 +43,7 @@ const router = createBrowserRouter([
   {
     path: '/',
     element: <RootLayout />,
+    errorElement: <RouteErrorPage />,
     children: [
       {
         index: true,
