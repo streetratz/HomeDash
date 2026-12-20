@@ -17,6 +17,7 @@ import {
   fetchSystemHealth,
   setBlocking,
 } from '../services/pihole-service.js';
+import { trimTrailingSlashes } from '../lib/url-validator.js';
 
 type WidgetParams = { Params: { widgetInstanceId: string } };
 
@@ -76,7 +77,7 @@ export function registerPiholeRoutes(app: FastifyInstance): void {
       if (!baseUrl || !apiToken) {
         return reply.status(400).send({ success: false, message: 'baseUrl and apiToken are required' });
       }
-      const normalizedUrl = baseUrl.replace(/\/+$/, '');
+      const normalizedUrl = trimTrailingSlashes(baseUrl);
       const result = await testConnection(normalizedUrl, apiToken);
       return reply.status(200).send(result);
     },

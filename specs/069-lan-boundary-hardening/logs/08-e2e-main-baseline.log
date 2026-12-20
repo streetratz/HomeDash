@@ -1,0 +1,141 @@
+[2m[WebServer] [22m[2m$ node scripts/start-e2e-server.mjs[22m
+[2m[WebServer] [22m[2m$ tsc --noEmit && vite build[22m
+[2m[WebServer] [22mBrowserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+[2m[WebServer] [22m  npx update-browserslist-db@latest
+[2m[WebServer] [22m  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+[2m[WebServer] [22m[33m
+[2m[WebServer] [22m(!) Some chunks are larger than 500 kB after minification. Consider:
+[2m[WebServer] [22m- Using dynamic import() to code-split the application
+[2m[WebServer] [22m- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[2m[WebServer] [22m- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+
+Running 5 tests using 1 worker
+
+  ✓  1 [setup] › tests/e2e/auth.setup.ts:17:3 › Authenticated E2E setup › completes first-run and stores the admin session (920ms)
+  ✘  2 [chromium] › tests/e2e/collections-preset.spec.ts:3:1 › preset setup, existing Calendar, month detail and reload offline (30.1s)
+  ✘  3 [chromium] › tests/e2e/collections-reading.spec.ts:4:1 › foreign visitor sees all 32 complete named collections and restored dialog focus (5.7s)
+  ✘  4 [mobile-safari] › tests/e2e/collections-preset.mobile.spec.ts:3:1 › 360px WebKit preset reading and complete month detail (30.1s)
+  ✘  5 [mobile-safari] › tests/e2e/collections-reading.mobile.spec.ts:4:1 › 360px WebKit crowded names, keyboard and light-dark reduced motion (6.3s)
+
+
+  1) [chromium] › tests/e2e/collections-preset.spec.ts:3:1 › preset setup, existing Calendar, month detail and reload offline
+
+    [31mTest timeout of 30000ms exceeded.[39m
+
+    Error: apiRequestContext.put: Test timeout of 30000ms exceeded.
+
+       at helpers/collectionPresetSmoke.ts:188
+
+      186 |     }
+      187 |   } finally {
+    > 188 |     await page.request.put('/api/user/preferences', {
+          |                        ^
+      189 |       headers,
+      190 |       data: { webDashboardId: null, mobileDashboardId: null },
+      191 |     });
+        at collectionPresetSmoke (<repo-main>/frontend/tests/e2e/helpers/collectionPresetSmoke.ts:188:24)
+        at <repo-main>/frontend/tests/e2e/collections-preset.spec.ts:8:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/collections-preset-preset--69ea9-h-detail-and-reload-offline-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/collections-preset-preset--69ea9-h-detail-and-reload-offline-chromium/error-context.md
+
+  2) [chromium] › tests/e2e/collections-reading.spec.ts:4:1 › foreign visitor sees all 32 complete named collections and restored dialog focus
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: getByRole('dialog').locator('[data-date="2026-10-14"]')
+    Expected substring: [32m"+30 more collections"[39m
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toContainText" with timeout 5000ms[22m
+    [2m  - waiting for getByRole('dialog').locator('[data-date="2026-10-14"]')[22m
+
+
+       at helpers/collectionReadingSmoke.ts:98
+
+       96 |     await expect(dialog.getByRole('button', { name: 'Previous month' })).toBeFocused();
+       97 |     const date = dialog.locator('[data-date="2026-10-14"]');
+    >  98 |     await expect(date).toContainText('+30 more collections');
+          |                        ^
+       99 |     await date.click();
+      100 |     await expect(
+      101 |       dialog.getByRole('list', { name: 'Next collection' }).getByRole('listitem'),
+        at collectionReadingSmoke (<repo-main>/frontend/tests/e2e/helpers/collectionReadingSmoke.ts:98:24)
+        at <repo-main>/frontend/tests/e2e/collections-reading.spec.ts:8:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/collections-reading-foreig-5c544-s-and-restored-dialog-focus-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/collections-reading-foreig-5c544-s-and-restored-dialog-focus-chromium/error-context.md
+
+  3) [mobile-safari] › tests/e2e/collections-preset.mobile.spec.ts:3:1 › 360px WebKit preset reading and complete month detail
+
+    [31mTest timeout of 30000ms exceeded.[39m
+
+    Error: apiRequestContext.put: Test timeout of 30000ms exceeded.
+
+       at helpers/collectionPresetSmoke.ts:188
+
+      186 |     }
+      187 |   } finally {
+    > 188 |     await page.request.put('/api/user/preferences', {
+          |                        ^
+      189 |       headers,
+      190 |       data: { webDashboardId: null, mobileDashboardId: null },
+      191 |     });
+        at collectionPresetSmoke (<repo-main>/frontend/tests/e2e/helpers/collectionPresetSmoke.ts:188:24)
+        at <repo-main>/frontend/tests/e2e/collections-preset.mobile.spec.ts:5:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/collections-preset.mobile--9cddf-g-and-complete-month-detail-mobile-safari/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/collections-preset.mobile--9cddf-g-and-complete-month-detail-mobile-safari/error-context.md
+
+  4) [mobile-safari] › tests/e2e/collections-reading.mobile.spec.ts:4:1 › 360px WebKit crowded names, keyboard and light-dark reduced motion
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoContainText[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator: getByRole('dialog').locator('[data-date="2026-10-14"]')
+    Expected substring: [32m"+30 more collections"[39m
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toContainText" with timeout 5000ms[22m
+    [2m  - waiting for getByRole('dialog').locator('[data-date="2026-10-14"]')[22m
+
+
+       at helpers/collectionReadingSmoke.ts:98
+
+       96 |     await expect(dialog.getByRole('button', { name: 'Previous month' })).toBeFocused();
+       97 |     const date = dialog.locator('[data-date="2026-10-14"]');
+    >  98 |     await expect(date).toContainText('+30 more collections');
+          |                        ^
+       99 |     await date.click();
+      100 |     await expect(
+      101 |       dialog.getByRole('list', { name: 'Next collection' }).getByRole('listitem'),
+        at collectionReadingSmoke (<repo-main>/frontend/tests/e2e/helpers/collectionReadingSmoke.ts:98:24)
+        at <repo-main>/frontend/tests/e2e/collections-reading.mobile.spec.ts:9:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/collections-reading.mobile-248c2-d-light-dark-reduced-motion-mobile-safari/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/collections-reading.mobile-248c2-d-light-dark-reduced-motion-mobile-safari/error-context.md
+
+  4 failed
+    [chromium] › tests/e2e/collections-preset.spec.ts:3:1 › preset setup, existing Calendar, month detail and reload offline
+    [chromium] › tests/e2e/collections-reading.spec.ts:4:1 › foreign visitor sees all 32 complete named collections and restored dialog focus
+    [mobile-safari] › tests/e2e/collections-preset.mobile.spec.ts:3:1 › 360px WebKit preset reading and complete month detail
+    [mobile-safari] › tests/e2e/collections-reading.mobile.spec.ts:4:1 › 360px WebKit crowded names, keyboard and light-dark reduced motion
+  1 passed (1.4m)
+undefined
+<repo-main>/frontend:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: playwright test collections-preset collections-reading

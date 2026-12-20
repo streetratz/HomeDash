@@ -7,10 +7,10 @@ import type { CalendarSource } from '../../src/state/calendarHooks.js';
 import type { CollectionDisplay } from '../../src/state/collectionHooks.js';
 import { AgendaView } from '../../src/components/calendar/AgendaView.js';
 const events = vi.hoisted(() =>
-  vi.fn((_ids: string[], _from: string, _to: string) => ({ data: [] })),
+  vi.fn((_widgetId: string, _from: string, _to: string, _enabled?: boolean) => ({ data: [] })),
 );
 const collections = vi.hoisted(() => ({ data: undefined as CollectionDisplay | undefined }));
-vi.mock('../../src/state/calendarHooks.js', () => ({ useCalendarEvents: events }));
+vi.mock('../../src/state/calendarHooks.js', () => ({ useWidgetCalendarEvents: events }));
 vi.mock('../../src/state/bootstrap.js', () => ({ useClockFormat: () => ({ hour12: false }) }));
 vi.mock('../../src/state/collectionHooks.js', () => ({
   useCollectionDisplay: () => ({ data: collections.data, isLoading: false, isError: false }),
@@ -70,7 +70,8 @@ describe('complete civil collection group', () => {
     collections.data = { ...display, householdToday: '2027-01-02' };
     render(
       <FullScreenCalendar
-        sourceIds={[]}
+        widgetId="widget"
+        hasProviderSources={false}
         sources={[]}
         collectionWidgetId="widget"
         householdToday="2027-01-02"
@@ -117,7 +118,8 @@ describe('complete civil collection group', () => {
       vi.setSystemTime(new Date(2026, 9, 13, 12));
       const view = render(
         <FullScreenCalendar
-          sourceIds={[]}
+          widgetId="widget"
+          hasProviderSources={false}
           sources={sources}
           collectionWidgetId="widget"
           householdToday="2026-10-14"
@@ -136,7 +138,8 @@ describe('complete civil collection group', () => {
       vi.setSystemTime(new Date(2026, 9, 14, 12));
       view.rerender(
         <FullScreenCalendar
-          sourceIds={[]}
+          widgetId="widget"
+          hasProviderSources={false}
           sources={sources}
           collectionWidgetId="widget"
           householdToday="2026-10-15"
@@ -152,32 +155,26 @@ describe('complete civil collection group', () => {
         'bg-accent',
       );
     });
-    it('empty means none in collection-enabled mode despite existing provider/birthday sources', () => {
+    it('does not fetch provider events when the widget has no provider sources', () => {
       render(
         <FullScreenCalendar
-          sourceIds={[]}
+          widgetId="widget"
+          hasProviderSources={false}
           sources={sources}
           collectionWidgetId="widget"
           householdToday="2026-10-14"
           onClose={() => {}}
         />,
       );
-      expect(events.mock.calls[0]?.[0]).toEqual([]);
+      expect(events.mock.calls[0]?.[0]).toBe('widget');
+      expect(events.mock.calls[0]?.[3]).toBe(false);
     });
-    it('uses exactly selected providers in mixed mode', () => {
+    it('reads the originating widget saved sources, not every viewer source', () => {
       render(
-        <FullScreenCalendar
-          sourceIds={['birthday']}
-          sources={sources}
-          collectionWidgetId="widget"
-          onClose={() => {}}
-        />,
+        <FullScreenCalendar widgetId="widget" hasProviderSources sources={sources} onClose={() => {}} />,
       );
-      expect(events.mock.calls[0]?.[0]).toEqual(['birthday']);
-    });
-    it('preserves all-source fallback for legacy non-collection mode', () => {
-      render(<FullScreenCalendar sourceIds={[]} sources={sources} onClose={() => {}} />);
-      expect(events.mock.calls[0]?.[0]).toEqual(['provider', 'birthday']);
+      expect(events.mock.calls[0]?.[0]).toBe('widget');
+      expect(events.mock.calls[0]?.[3]).toBe(true);
     });
   });
 });

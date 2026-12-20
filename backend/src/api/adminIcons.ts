@@ -1,50 +1,42 @@
 /**
- * Phase R3: Admin icon cache and background upload routes.
+ * Dashboard icon proxy routes (069 / #41) and admin background upload.
  */
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { z } from 'zod';
-import { requireAdmin } from '../auth/requireRole.js';
+import { requireAdmin, requireAuth } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
-import { validate } from '../lib/validation.js';
-import {
-  listIconCacheEntries,
-  getIconCacheEntry,
-  refreshIcons,
-} from '../services/iconService.js';
+import { iconRateLimit } from '../auth/rateLimit.js';
+import { Errors } from '../lib/errors.js';
+import { getDashboardIcon, listDashboardIcons } from '../services/dashboardIconService.js';
 import { uploadBackground } from '../services/assetService.js';
-
-// ── Zod schemas ───────────────────────────────────────────────────────────────
-
-const RefreshIconsSchema = z
-  .object({
-    keys: z.array(z.string().min(1).max(256)).min(1).max(100),
-  })
-  .strict();
 
 // ── Route registration ────────────────────────────────────────────────────────
 
 export function registerAdminIconsRoutes(app: FastifyInstance): void {
-  // ── Icon cache management ─────────────────────────────────────────────────
+  // ── Dashboard icons ───────────────────────────────────────────────────────
 
-  app.get('/api/admin/icons', async (request, reply) => {
-    await requireAdmin(request, reply);
-    return reply.status(200).send(listIconCacheEntries());
+  app.get('/api/icons/dashboard', async (request, reply) => {
+    requireAuth(request, reply);
+    const names = await listDashboardIcons();
+    return reply.header('Cache-Control', 'private, max-age=86400').send({ names });
   });
 
-  app.get('/api/icons/:iconKey', async (request, reply) => {
-    const key = (request.params as Record<string, string>)['iconKey'] ?? '';
-    const entry = getIconCacheEntry(key);
-    return reply.status(200).send(entry);
-  });
-
-  app.post('/api/admin/icons/refresh', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-    const input = validate(RefreshIconsSchema, request.body);
-    const result = refreshIcons(input);
-    return reply.status(200).send(result);
-  });
+  // Public because link icons render on the public dashboard. Upstream content
+  // is fixed and not sensitive; the service bounds what can be fetched.
+  app.get(
+    '/api/public/icons/dashboard/:file',
+    { config: { rateLimit: iconRateLimit } },
+    async (request, reply) => {
+      const file = (request.params as Record<string, string>)['file'] ?? '';
+      if (!file.endsWith('.png')) throw Errors.notFound('Icon not found');
+      const icon = await getDashboardIcon(file.slice(0, -4));
+      return reply
+        .type('image/png')
+        .header('Cache-Control', 'public, max-age=31536000, immutable')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send(icon);
+    },
+  );
 
   // ── Background upload ─────────────────────────────────────────────────────
 

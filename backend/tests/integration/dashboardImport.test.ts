@@ -80,7 +80,7 @@ function fullExportPayload(name = 'Full Import') {
           {
             type: 'links_list',
             orderIndex: 0,
-            configJson: '{"columns":2}',
+            configJson: '{"layout":"horizontal"}',
           },
           {
             type: 'clock',
@@ -546,10 +546,9 @@ describe('Dashboard Import — Security (T024)', () => {
     expect(linksWidget!.links[0]!.title).toBe(xssTitle);
   });
 
-  it('accepts import with large configJson (just under 100KB limit)', async () => {
+  it('accepts import with markdown content at its schema limit', async () => {
     const stableKey = '44444444-4444-4444-4444-444444444444';
-    // Generate a JSON string just under the 100,000 char limit
-    const largeContent = 'x'.repeat(99_000);
+    const largeContent = 'x'.repeat(50_000);
     const largeConfigJson = JSON.stringify({ content: largeContent });
 
     const payload = {
@@ -752,7 +751,7 @@ describe('Import/Export Round-Trip', () => {
 
     // 4. Create widgets
     const w1Res = await post(`/api/admin/placeholders/${phId}/widgets`).send({
-      type: 'links_list', orderIndex: 0, configJson: '{"columns":3}',
+      type: 'links_list', orderIndex: 0, configJson: '{"layout":"horizontal"}',
     });
     expect(w1Res.status).toBe(201);
     const linksWidgetId = (w1Res.body as { id: string }).id;

@@ -101,6 +101,8 @@ export async function buildServer() {
     await app.register(fastifyStatic, {
       root: frontendDistPath,
       prefix: '/',
+      // Never publish source maps, even if a custom build emits them.
+      allowedPath: (pathName) => !pathName.endsWith('.map'),
       // decorateReply must be true (default) so reply.sendFile is available
       // in the SPA notFound fallback below.
     });
@@ -162,7 +164,7 @@ async function shutdown(app: Awaited<ReturnType<typeof buildServer>>, signal: st
   process.exit(0);
 }
 
-if (process.env['NODE_ENV'] !== 'test') {
+if (getEnv().NODE_ENV !== 'test') {
   void (async () => {
     const app = await buildServer();
     process.on('SIGTERM', () => void shutdown(app, 'SIGTERM'));

@@ -9,6 +9,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useAuthMe } from '../state/bootstrap.js';
+import { publicScopePath, type PublicDataScope } from './useWeather.js';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -31,13 +33,30 @@ export interface PhotoSource {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function buildImageUrl(sourceId: string, imageKey: string, sourceType: string): string {
+/** Signed-in viewers read any source; logged-out viewers only the scoped public one. */
+type PhotoAccess = { authenticated: true; sourceId: string } | { authenticated: false; scope: PublicDataScope };
+
+function buildImageUrl(access: PhotoAccess, imageKey: string, sourceType: string): string {
   if (sourceType === 'url_list') {
     // URL list images are direct URLs
     return imageKey;
   }
-  // Folder images served via backend
-  return `/api/photos/serve?sourceId=${encodeURIComponent(sourceId)}&key=${encodeURIComponent(imageKey)}`;
+  const key = encodeURIComponent(imageKey);
+  return access.authenticated
+    ? `/api/photos/serve?sourceId=${encodeURIComponent(access.sourceId)}&key=${key}`
+    : `/api/public/photos/${publicScopePath(access.scope)}/image?key=${key}`;
+}
+
+function usePhotoAccess(sourceId: string | undefined, scope: PublicDataScope) {
+  const auth = useAuthMe();
+  const authenticated = auth.isSuccess && !!auth.data;
+  const scopeKey = scope.kind === 'widget' ? scope.widgetId : scope.kind;
+  const access = useMemo<PhotoAccess | null>(() => {
+    if (!sourceId || auth.isLoading) return null;
+    return authenticated ? { authenticated: true, sourceId } : { authenticated: false, scope };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- scopeKey tracks scope identity
+  }, [sourceId, authenticated, auth.isLoading, scopeKey]);
+  return access;
 }
 
 function shuffleArray<T>(arr: T[]): T[] {
@@ -51,18 +70,24 @@ function shuffleArray<T>(arr: T[]): T[] {
 
 // ── Hooks ────────────────────────────────────────────────────────────────────
 
-export function usePhotoManifest(sourceId: string | undefined, enabled = true) {
+function usePhotoManifest(access: PhotoAccess | null) {
   return useQuery<PhotoManifest>({
-    queryKey: ['photo-manifest', sourceId],
+    queryKey: [
+      'photo-manifest',
+      access?.authenticated ? access.sourceId : access && publicScopePath(access.scope),
+    ],
     queryFn: async () => {
-      const res = await fetch(`/api/photos/manifest?sourceId=${encodeURIComponent(sourceId!)}`);
+      const url = access!.authenticated
+        ? `/api/photos/manifest?sourceId=${encodeURIComponent(access!.sourceId)}`
+        : `/api/public/photos/${publicScopePath(access!.scope)}/manifest`;
+      const res = await fetch(url);
       if (!res.ok) {
         const body = (await res.json().catch(() => ({ error: `HTTP ${res.status}` }))) as { error?: string };
         throw new Error(body.error ?? `HTTP ${res.status}`);
       }
       return (await res.json()) as PhotoManifest;
     },
-    enabled: enabled && !!sourceId,
+    enabled: !!access,
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 1,
   });
@@ -85,14 +110,16 @@ export function usePhotoSources() {
  */
 export function usePhotoRotation(options: {
   sourceId: string | undefined;
+  scope: PublicDataScope;
   sourceType?: string;
   intervalSeconds?: number;
   shuffle?: boolean;
   paused?: boolean;
 }) {
-  const { sourceId, sourceType = 'folder', intervalSeconds = 30, shuffle = true, paused = false } = options;
+  const { sourceId, scope, sourceType = 'folder', intervalSeconds = 30, shuffle = true, paused = false } = options;
 
-  const { data: manifest } = usePhotoManifest(sourceId);
+  const access = usePhotoAccess(sourceId, scope);
+  const { data: manifest } = usePhotoManifest(access);
   const preloadedRef = useRef<HTMLImageElement | null>(null);
 
   // Generate a stable identity for the manifest to detect changes
@@ -121,20 +148,20 @@ export function usePhotoRotation(options: {
 
   // Preload next image
   useEffect(() => {
-    if (imageOrder.length <= 1 || !sourceId) return;
+    if (imageOrder.length <= 1 || !access) return;
     const nextIdx = (currentIndex + 1) % imageOrder.length;
-    const nextUrl = buildImageUrl(sourceId, imageOrder[nextIdx]!, sourceType);
+    const nextUrl = buildImageUrl(access, imageOrder[nextIdx]!, sourceType);
     const img = new Image();
     img.src = nextUrl;
     preloadedRef.current = img;
-  }, [currentIndex, imageOrder, sourceId, sourceType]);
+  }, [currentIndex, imageOrder, access, sourceType]);
 
   const currentKey = imageOrder[currentIndex];
-  const currentUrl = sourceId && currentKey ? buildImageUrl(sourceId, currentKey, sourceType) : null;
+  const currentUrl = access && currentKey ? buildImageUrl(access, currentKey, sourceType) : null;
 
   const nextIndex = imageOrder.length > 1 ? (currentIndex + 1) % imageOrder.length : currentIndex;
   const nextKey = imageOrder[nextIndex];
-  const nextUrl = sourceId && nextKey ? buildImageUrl(sourceId, nextKey, sourceType) : null;
+  const nextUrl = access && nextKey ? buildImageUrl(access, nextKey, sourceType) : null;
 
   const goNext = useCallback(() => {
     if (imageOrder.length > 1) {

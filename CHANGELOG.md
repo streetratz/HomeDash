@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+
+- **LAN boundary hardening** (#36, #37–#43) — HomeDash is designed for a trusted
+  LAN. These changes add defence in depth for installs exposed beyond it, or for
+  networks that are not fully trusted:
+  - Data routes deny access by default. Calendar, weather and photo data is
+    available anonymously only through rate-limited public routes for widgets
+    an admin has placed on a public dashboard. Other users' private calendar
+    events show as "Busy".
+  - Widget types and per-widget config are validated on create, update, layout
+    save and import; unknown config keys are dropped.
+  - Production builds no longer ship or serve source maps.
+  - Dashboard icons are fetched and cached by the server, so browsers no longer
+    contact a third-party CDN. The CSP no longer allows inline scripts or
+    third-party connections.
+  - UniFi controller certificates are pinned on first use. If the certificate
+    changes, the widget stops connecting until an admin chooses **Trust new
+    certificate** in the widget settings.
+  - Configuration is read only through the validated env schema, and all
+    backend logs go through pino.
+
+### Changed
+
+- **API (breaking for direct API clients)**:
+  - Removed `GET /api/public/calendar/sources` and
+    `GET /api/public/calendar/events`. Use the widget-scoped routes instead.
+  - `/api/weather`, `/api/geocode`, `/api/photos/*`, and `/api/system/info`
+    now require a session. Runtime details on `/api/system/info` are shown to
+    admins only.
+  - Removed the unused icon-cache endpoints `GET /api/admin/icons`,
+    `POST /api/admin/icons/refresh` and `GET /api/icons/:key`.
+  - The bundled UI already uses the new routes.
+- **Database**: migration `0035` adds the nullable
+  `unifi_instances.cert_fingerprint` column. Existing UniFi widgets are pinned
+  on their next successful connection.
+- **Data directory**: dashboard icons are cached under
+  `HOMEDASH_DATA_DIR/icon-cache/`.
+- **New optional env var**: `PHOTOS_DIR` (default `/photos`) is now documented.
+  The undocumented `APP_VERSION` override was removed: backups now record the
+  real HomeDash version.
+
 ### Fixed
 
 - **Calendar agenda layout and Today highlight** (#25) — Today now stands out with

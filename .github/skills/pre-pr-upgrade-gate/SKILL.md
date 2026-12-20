@@ -37,6 +37,14 @@ bash .github/skills/pre-pr-upgrade-gate/run.sh \
 
 The backup is sent only to local containers and is never copied into the repository.
 
+The gate uses Docker by default. To use Podman instead, set `CONTAINER_RUNTIME=podman`
+(or pass `--runtime podman`); images are then built in Docker format so the
+`HEALTHCHECK` is preserved:
+
+```bash
+CONTAINER_RUNTIME=podman pnpm test:upgrade
+```
+
 ## What the gate proves
 
 1. Builds the committed `main` Docker image and the current worktree image.
@@ -53,8 +61,9 @@ The backup is sent only to local containers and is never copied into the reposit
    - the original bootstrap administrator can still sign in.
 7. Removes its temporary containers, volume, images, and local files.
 
-Volatile `last_*` and `next_*` fields are excluded from hash comparison because
-background schedulers may update them during startup.
+Volatile `last_*` and `next_*` fields, and `scheduled_jobs.updated_at`, are excluded
+from hash comparison because background schedulers (one system job runs every minute)
+may update them during startup.
 
 ## Gate behavior
 

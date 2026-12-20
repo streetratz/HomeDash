@@ -1,28 +1,12 @@
 /**
- * System info API — lightweight, no auth required.
- * GET /api/system/info → version, nodeVersion, environment, uptime
+ * System info API — signed-in users get the version; admins also get runtime details.
+ * GET /api/system/info → version[, nodeVersion, environment, uptime]
  */
 
 import type { FastifyInstance } from 'fastify';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
-import { z } from 'zod';
-
-const packageMetadataSchema = z.object({
-  version: z.string(),
-});
-
-function readVersion(): string {
-  try {
-    const raw: unknown = JSON.parse(
-      readFileSync(resolve(__dirname, '../../../package.json'), 'utf-8'),
-    );
-    const result = packageMetadataSchema.safeParse(raw);
-    return result.success ? result.data.version : '0.0.0';
-  } catch {
-    return '0.0.0';
-  }
-}
+import { requireAuthHook } from '../auth/requireRole.js';
+import { getEnv } from '../config/env.js';
+import { getAppVersion } from '../lib/appVersion.js';
 
 function formatUptime(seconds: number): string {
   const d = Math.floor(seconds / 86400);
@@ -36,14 +20,16 @@ function formatUptime(seconds: number): string {
 }
 
 export function registerSystemRoutes(app: FastifyInstance): void {
-  const version = readVersion();
+  const version = getAppVersion();
 
-  app.get('/api/system/info', () => {
+  app.get('/api/system/info', { preHandler: [requireAuthHook] }, (request) => {
+    const isAdmin = request.user!.isAdmin ?? request.user!.role === 'admin';
+    if (!isAdmin) return { version };
     const uptimeSeconds = Math.floor(process.uptime());
     return {
       version,
       nodeVersion: process.version,
-      environment: process.env['NODE_ENV'] ?? 'development',
+      environment: getEnv().NODE_ENV,
       uptime: uptimeSeconds,
       uptimeHuman: formatUptime(uptimeSeconds),
     };

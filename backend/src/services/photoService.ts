@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { eq } from 'drizzle-orm';
+import { getEnv } from '../config/env.js';
 import { getDb } from '../db/drizzle.js';
 import { photoSources } from '../db/schema/index.js';
 
@@ -217,9 +218,6 @@ export function scanSource(sourceId: string): PhotoManifest {
 
 // ── Folder browsing ─────────────────────────────────────────────────────────
 
-/** Base directory for photo mounts. Configurable via PHOTOS_DIR env var. */
-const PHOTOS_BASE_DIR = process.env['PHOTOS_DIR'] || '/photos';
-
 export interface BrowseResult {
   basePath: string;
   currentPath: string;
@@ -229,9 +227,10 @@ export interface BrowseResult {
 
 /**
  * Browse subdirectories within the photos base directory.
- * Prevents path traversal — all paths are resolved relative to PHOTOS_BASE_DIR.
+ * Prevents path traversal — all paths are resolved relative to `PHOTOS_DIR`.
  */
 export function browseFolders(relativePath?: string): BrowseResult {
+  const PHOTOS_BASE_DIR = getEnv().PHOTOS_DIR;
   const basePath = path.resolve(PHOTOS_BASE_DIR);
   if (!fs.existsSync(basePath)) {
     return {

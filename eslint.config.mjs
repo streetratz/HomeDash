@@ -50,7 +50,23 @@ export default tseslint.config(
         tsconfigRootDir,
       },
     },
-    rules: sharedTsRules,
+    rules: {
+      ...sharedTsRules,
+      // Backend logs go through pino and config through config/env.ts (069, FR-009).
+      'no-console': 'error',
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'process',
+          property: 'env',
+          message: 'Read configuration via getEnv() from config/env.ts.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['backend/src/config/env.ts'],
+    rules: { 'no-restricted-properties': 'off' },
   },
 
   // Backend test files + config files

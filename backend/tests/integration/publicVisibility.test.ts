@@ -79,7 +79,7 @@ describe('public widget authorization', () => {
       .post(`/api/admin/placeholders/${placeholderId}/widgets`)
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken))
-      .send({ type, publicVisibility, configJson: '{"safe":true}' });
+      .send({ type, publicVisibility, configJson: '{}' });
     return (response.body as { id: string }).id;
   }
 
@@ -91,7 +91,6 @@ describe('public widget authorization', () => {
       id: readOnlyId,
       type: 'pihole',
       publicVisibility: 'read-only',
-      config: { safe: true },
     });
     expect(resolvePublicWidget('web', visibleId)).toMatchObject({
       id: visibleId,

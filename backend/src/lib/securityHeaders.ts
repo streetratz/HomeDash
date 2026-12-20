@@ -15,11 +15,13 @@ export async function registerSecurityHeaders(app: FastifyInstance): Promise<voi
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'"], // inline theme script in index.html
+        scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"], // Tailwind uses inline styles in some cases
+        // Album art, admin-entered icon URLs and URL-list photos load directly
+        // from LAN or internet hosts. Images cannot execute script.
         imgSrc: ["'self'", 'data:', 'blob:', 'https:', 'http:'],
         fontSrc: ["'self'", 'data:'],
-        connectSrc: ["'self'", 'https://cdn.jsdelivr.net'],
+        connectSrc: ["'self'"],
         upgradeInsecureRequests: null, // LAN HTTP deployment — don't force HTTPS
         objectSrc: ["'none'"],
         frameSrc: ["'none'"],

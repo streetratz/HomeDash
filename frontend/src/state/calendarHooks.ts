@@ -7,6 +7,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../lib/apiClient.js';
+import { useAuthMe } from './bootstrap.js';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -103,6 +104,8 @@ export const calendarKeys = {
   sources: ['calendar-sources'] as const,
   events: (sourceIds: string[], from: string, to: string) =>
     ['calendar-events', sourceIds, from, to] as const,
+  widgetEvents: (mode: 'user' | 'public', widgetId: string, from: string, to: string) =>
+    ['calendar-events', 'widget', mode, widgetId, from, to] as const,
   oauthAccounts: ['oauth-accounts'] as const,
   oauthProviders: ['oauth-providers'] as const,
   birthdays: (sourceId: string) => ['calendar-birthdays', sourceId] as const,
@@ -118,14 +121,33 @@ export function useCalendarSources(options?: { enabled?: boolean }) {
   });
 }
 
-export function useCalendarEvents(sourceIds: string[], from: string, to: string) {
+/** The signed-in user's own sources (e.g. the screensaver agenda). */
+export function useOwnCalendarEvents(sourceIds: string[], from: string, to: string) {
   return useQuery({
     queryKey: calendarKeys.events(sourceIds, from, to),
     queryFn: () =>
       apiClient.get<CalendarEvent[]>(
-        `/api/public/calendar/events?sourceIds=${sourceIds.join(',')}&from=${from}&to=${to}`,
+        `/api/user/calendar/events?${new URLSearchParams({ sourceIds: sourceIds.join(','), from, to })}`,
       ),
     enabled: sourceIds.length > 0,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Events for the sources saved in a calendar widget. Logged-out viewers use the
+ * public route, which only serves widgets on the selected public dashboard.
+ */
+export function useWidgetCalendarEvents(widgetId: string, from: string, to: string, enabled = true) {
+  const auth = useAuthMe();
+  const authenticated = auth.isSuccess && !!auth.data;
+  return useQuery({
+    queryKey: calendarKeys.widgetEvents(authenticated ? 'user' : 'public', widgetId, from, to),
+    queryFn: () =>
+      apiClient.get<CalendarEvent[]>(
+        `/api/${authenticated ? 'user' : 'public'}/calendar/widgets/${encodeURIComponent(widgetId)}/events?${new URLSearchParams({ from, to })}`,
+      ),
+    enabled: enabled && !!widgetId && !auth.isLoading,
     staleTime: 60_000,
   });
 }

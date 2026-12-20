@@ -16,6 +16,8 @@ export interface UnifiConfig {
   siteName?: string;
   pollIntervalSec?: number;
   hasCredentials?: boolean;
+  /** SHA-256 fingerprint of the trusted controller certificate. */
+  certificateFingerprint?: string | null;
 }
 
 export interface UnifiDevice {
@@ -141,6 +143,19 @@ export function useDeleteUnifiConfig(widgetInstanceId: string) {
       toast.success('UniFi configuration removed');
     },
     onError: () => toast.error('Failed to delete UniFi config'),
+  });
+}
+
+export function useResetUnifiTrust(widgetInstanceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiClient.post<UnifiConfig>(`/api/unifi/config/${widgetInstanceId}/trust-reset`, {}),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['unifi', 'config', widgetInstanceId] });
+      void qc.invalidateQueries({ queryKey: ['unifi', 'stats', widgetInstanceId] });
+      toast.success('The next connection will trust the controller certificate');
+    },
+    onError: () => toast.error('Failed to reset the trusted certificate'),
   });
 }
 

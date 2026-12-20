@@ -18,6 +18,12 @@ const EnvSchema = z.object({
   /** Absolute path to data directory (db, uploads, icon-cache). */
   HOMEDASH_DATA_DIR: z.string().default('./data'),
 
+  /** Base directory that admins may browse for local photo folders. */
+  PHOTOS_DIR: z
+    .string()
+    .optional()
+    .transform((v) => v || '/photos'),
+
   /**
    * Secret used to sign server-side sessions.
    * Must be ≥32 chars in production.

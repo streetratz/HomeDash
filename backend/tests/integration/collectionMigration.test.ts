@@ -129,11 +129,23 @@ describe('additive collection migration', () => {
       raw = new Database(file);
       raw.pragma('foreign_keys = ON');
       migrate(drizzle(raw), { migrationsFolder: path.join(root, 'backend/drizzle') });
+      // Later features may append nullable columns, so compare the original
+      // columns and their data exactly and require any additions to be optional.
       for (const table of before) {
-        expect(raw.prepare(`PRAGMA table_info("${table.name}")`).all()).toEqual(table.columns);
-        expect(raw.prepare(`SELECT * FROM "${table.name}" ORDER BY rowid`).all()).toEqual(
-          table.rows,
-        );
+        const columns = raw.prepare(`PRAGMA table_info("${table.name}")`).all() as {
+          name: string;
+          notnull: number;
+        }[];
+        expect(columns.slice(0, table.columns.length)).toEqual(table.columns);
+        for (const added of columns.slice(table.columns.length)) {
+          expect(added.notnull, `${table.name}.${added.name}`).toBe(0);
+        }
+        const originalNames = (table.columns as { name: string }[])
+          .map(({ name }) => `"${name}"`)
+          .join(', ');
+        expect(
+          raw.prepare(`SELECT ${originalNames} FROM "${table.name}" ORDER BY rowid`).all(),
+        ).toEqual(table.rows);
       }
       expect(raw.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
       for (const name of [

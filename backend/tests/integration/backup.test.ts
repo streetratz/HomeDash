@@ -2,6 +2,8 @@
  * T008 (US1): Integration tests for backup download.
  */
 
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import {
   createTestApp,
@@ -32,6 +34,13 @@ async function setupAdminAndLogin(testApp: TestApp) {
     csrf: extractCsrfToken(loginRes.body as Record<string, unknown>),
   };
 }
+
+// Backups record the real release version, never a placeholder (069, FR-009).
+const rootPackageVersion = (
+  JSON.parse(readFileSync(path.resolve(__dirname, '../../../package.json'), 'utf8')) as {
+    version: string;
+  }
+).version;
 
 const EXPECTED_DATA_KEYS = [
   'users',
@@ -129,7 +138,7 @@ describe('GET /api/admin/backup', () => {
     expect(backup['format']).toBe('homedash-backup');
     expect(backup['version']).toBe(2);
     expect(backup).toHaveProperty('appVersion');
-    expect(typeof backup['appVersion']).toBe('string');
+    expect(backup['appVersion']).toBe(rootPackageVersion);
     expect(backup).toHaveProperty('exportedAt');
     expect(typeof backup['exportedAt']).toBe('string');
     expect(backup).toHaveProperty('summary');

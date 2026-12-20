@@ -7,8 +7,19 @@
  */
 
 import { createHash } from 'node:crypto';
+import { getAppLogger } from '../lib/logger.js';
 
-const LOG_PREFIX = '[artCache]';
+const LOG = { component: 'artCache' } as const;
+
+/** Log only the host: album art URLs can carry signed query strings. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return 'invalid-url';
+  }
+}
+
 const DEFAULT_MAX_ART_BYTES = 5 * 1024 * 1024;
 
 export class ArtFetchError extends Error {
@@ -110,7 +121,7 @@ export async function getArt(
     // Defense-in-depth: validate URL even if caller already checked
     const { isAllowedArtUrl } = await import('../lib/url-validator.js');
     if (!(await isAllowedArtUrl(sourceUrl))) {
-      console.warn(`${LOG_PREFIX} Blocked URL: ${sourceUrl}`);
+      getAppLogger().warn({ ...LOG, host: hostOf(sourceUrl) }, 'Blocked album art URL');
       return fallbackImage();
     }
 
@@ -132,7 +143,10 @@ export async function getArt(
         await resp.body?.cancel().catch(() => undefined);
         const location = resp.headers.get('location');
         if (!location || ++redirectCount > MAX_REDIRECTS) {
-          console.warn(`${LOG_PREFIX} Too many redirects or missing location: ${sourceUrl}`);
+          getAppLogger().warn(
+            { ...LOG, host: hostOf(sourceUrl) },
+            'Too many redirects or missing location',
+          );
           return fallbackImage();
         }
         // Resolve relative redirects
@@ -140,7 +154,10 @@ export async function getArt(
         // Validate redirect target
         const { isAllowedArtUrl } = await import('../lib/url-validator.js');
         if (!(await isAllowedArtUrl(redirectUrl))) {
-          console.warn(`${LOG_PREFIX} Redirect to blocked URL: ${redirectUrl}`);
+          getAppLogger().warn(
+            { ...LOG, host: hostOf(redirectUrl) },
+            'Album art redirected to a blocked URL',
+          );
           return fallbackImage();
         }
         currentUrl = redirectUrl;
@@ -150,7 +167,10 @@ export async function getArt(
     }
 
     if (!resp.ok) {
-      console.warn(`${LOG_PREFIX} Art fetch failed: ${sourceUrl} (${resp.status})`);
+      getAppLogger().warn(
+        { ...LOG, host: hostOf(sourceUrl), status: resp.status },
+        'Album art fetch failed',
+      );
       return fallbackImage();
     }
 
@@ -176,7 +196,7 @@ export async function getArt(
       throw err;
     }
 
-    console.warn(`${LOG_PREFIX} Art fetch error:`, sourceUrl, err);
+    getAppLogger().warn({ ...LOG, host: hostOf(sourceUrl), err }, 'Album art fetch error');
     return fallbackImage();
   }
 }

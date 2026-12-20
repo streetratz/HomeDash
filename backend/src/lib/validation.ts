@@ -6,6 +6,30 @@
 
 import { z, type ZodSchema } from 'zod';
 import { DockerErrors, Errors } from './errors.js';
+import { trimTrailingSlashes } from './url-validator.js';
+
+/** 069 (#38): Registered widget types; every write path rejects anything else. */
+export const WIDGET_TYPES = [
+  'app_shortcuts',
+  'calendar',
+  'clock',
+  'docker',
+  'iframe',
+  'links_list',
+  'markdown',
+  'photo_frame',
+  'pihole',
+  'single_link',
+  'sonos_music',
+  'spotify',
+  'stocks',
+  'system_status',
+  'todo',
+  'unifi',
+  'weather',
+] as const;
+
+export const WidgetTypeSchema = z.enum(WIDGET_TYPES);
 
 /**
  * Parse and validate a value against a Zod schema.
@@ -256,7 +280,7 @@ const ImportLinkSchema = z.object({
 });
 
 const ImportWidgetSchema = z.object({
-  type: z.string().min(1).max(64),
+  type: WidgetTypeSchema,
   orderIndex: z.number().int().min(0),
   configJson: z.string().max(100_000),
   links: z.array(ImportLinkSchema).max(200).optional(),
@@ -301,7 +325,11 @@ const CollectionSelectionSchema = z
 export const CalendarConfigSchema = z
   .object({
     sourceIds: z.array(z.string().uuid()).min(0).max(20).default([]),
-    viewMode: z.enum(['compact', 'expanded']).default('expanded'),
+    // Early registry defaults stored 'agenda', which always rendered as expanded.
+    viewMode: z.preprocess(
+      (v) => (v === 'agenda' ? 'expanded' : v),
+      z.enum(['compact', 'expanded']).default('expanded'),
+    ),
     daysAhead: z.number().int().min(1).max(90).default(7),
     maxEvents: z.number().int().min(5).max(100).default(25),
     showLocation: z.boolean().default(true),
@@ -329,6 +357,31 @@ export const widgetConfigSchemas: Record<string, z.ZodSchema> = {
   system_status: SystemStatusConfigSchema,
   calendar: CalendarConfigSchema,
 };
+
+/** 069 (#38): Docker endpoints live on the linked connection, never in widget config. */
+export const DockerDisplayConfigSchema = z.object({
+  pollIntervalSeconds: z.number().int().min(10).max(3600).optional(),
+  maxContainers: z.number().int().min(1).max(200).optional(),
+  allowControls: z.boolean().optional(),
+});
+widgetConfigSchemas['docker'] = DockerDisplayConfigSchema;
+
+export const PhotoFrameConfigSchema = z.object({
+  // The editor stores '' until a source is picked.
+  sourceId: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).max(128).optional()),
+  intervalSeconds: z.number().int().min(5).max(3600).optional(),
+  transition: z.enum(['crossfade', 'none']).optional(),
+  fitMode: z.enum(['cover', 'contain', 'fill']).optional(),
+  shuffle: z.boolean().optional(),
+  showCaption: z.boolean().optional(),
+});
+widgetConfigSchemas['photo_frame'] = PhotoFrameConfigSchema;
+
+export const SpotifyDisplayConfigSchema = z.object({
+  showAlbumArt: z.boolean().optional(),
+  compactMode: z.boolean().optional(),
+});
+widgetConfigSchemas['spotify'] = SpotifyDisplayConfigSchema;
 
 // ─── Todo widget schemas (005-todo-widget Phase 1) ───────────────────────────
 
@@ -409,7 +462,7 @@ export const CreatePiholeConnectionSchema = z
     baseUrl: z
       .string()
       .url()
-      .transform((u) => u.replace(/\/+$/, '')),
+      .transform((u) => trimTrailingSlashes(u)),
     apiToken: z.string().min(1),
     pollIntervalSec: z.number().int().min(10).max(300).default(30),
   })
@@ -421,7 +474,7 @@ export const UpdatePiholeConnectionSchema = z
     baseUrl: z
       .string()
       .url()
-      .transform((u) => u.replace(/\/+$/, ''))
+      .transform((u) => trimTrailingSlashes(u))
       .optional(),
     apiToken: z.string().min(1).optional(),
     pollIntervalSec: z.number().int().min(10).max(300).optional(),
@@ -674,7 +727,7 @@ export const PiholeConfigSchema = z
     baseUrl: z
       .string()
       .url()
-      .transform((u) => u.replace(/\/+$/, '')), // strip trailing slash
+      .transform((u) => trimTrailingSlashes(u)), // strip trailing slash
     apiToken: z.string().min(1).optional(), // required on create, optional on update
     pollIntervalSec: z.number().int().min(10).max(300).default(30),
   })
@@ -728,7 +781,7 @@ export const UnifiConfigSchema = z
     baseUrl: z
       .string()
       .url()
-      .transform((u) => u.replace(/\/+$/, '')),
+      .transform((u) => trimTrailingSlashes(u)),
     username: z.string().min(1),
     password: z.string().min(1),
     siteName: z.string().min(1).default('default'),
@@ -825,3 +878,28 @@ export const StocksConfigSchema = z
   .passthrough();
 
 widgetConfigSchemas['stocks'] = StocksConfigSchema;
+
+// ─── 069 (#38): single widget type and config validator ─────────────────────
+
+/**
+ * Validate `configJson` for a widget `type` and return the normalised JSON to
+ * store. Every widget write path uses this, so no unknown keys are persisted.
+ */
+export function normaliseWidgetConfig(type: string, configJson: string): string {
+  const schema = widgetConfigSchemas[type];
+  if (!schema) throw Errors.badRequest(`Unknown widget type "${type}"`);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(configJson);
+  } catch {
+    throw Errors.badRequest(`Invalid JSON in configJson for widget type "${type}"`);
+  }
+  const result = schema.safeParse(parsed);
+  if (!result.success) {
+    throw Errors.badRequest(
+      `Invalid config for widget type "${type}"`,
+      result.error.errors.map((e) => ({ path: e.path.join('.'), message: e.message })),
+    );
+  }
+  return JSON.stringify(result.data);
+}

@@ -163,7 +163,7 @@ describe('Dashboard Export', () => {
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken))
       .set('Content-Type', 'application/json')
-      .send({ type: 'links_list', orderIndex: 0, configJson: '{"columns":2}' });
+      .send({ type: 'links_list', orderIndex: 0, configJson: '{"layout":"horizontal"}' });
     expect(wRes.status).toBe(201);
     const widget = wRes.body as { id: string };
 
@@ -238,7 +238,7 @@ describe('Dashboard Export', () => {
     const expW = expPh.widgets[0]!;
     expect(expW.type).toBe('links_list');
     expect(expW.orderIndex).toBe(0);
-    expect(expW.configJson).toBe('{"columns":2}');
+    expect(expW.configJson).toBe('{"layout":"horizontal"}');
     expect(expW).not.toHaveProperty('id');
     expect(expW).not.toHaveProperty('placeholderId');
 

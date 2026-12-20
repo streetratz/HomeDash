@@ -128,6 +128,7 @@ volumes:
 | `ALLOWED_ORIGINS`         | _(empty)_      | Comma-separated CORS allowlist; empty = same-origin only  |
 | `TRUST_PROXY`             | _(unset)_      | Set when running behind a reverse proxy                   |
 | `LOG_LEVEL`               | `info`         | Log verbosity: `debug`, `info`, `warn`, `error`           |
+| `PHOTOS_DIR`              | `/photos`      | Folder admins can browse for local photo sources          |
 
 When neither supported variable is set in production, HomeDash generates a random
 256-bit secret at `$HOMEDASH_DATA_DIR/.homedash-session-secret`, restricts the file to
@@ -305,5 +306,11 @@ All persistent data lives in `HOMEDASH_DATA_DIR`:
 
 - `homedash.db` — SQLite database (users, dashboards, widgets, settings)
 - `uploads/` — uploaded images (logos, backgrounds)
+- `icon-cache/` — app icons chosen in the icon picker. HomeDash downloads each
+  icon once from a pinned version of the
+  [dashboard-icons](https://github.com/walkxcode/dashboard-icons) set and serves
+  it locally, so browsers never contact a third party and cached icons keep
+  working without internet access. The folder can be deleted safely; icons are
+  downloaded again when next needed.
 
 Back up this directory to preserve all your data.

@@ -176,7 +176,7 @@ widgetRegistry.set('calendar', {
   description: 'Show upcoming events from connected calendars',
   category: 'essentials',
   icon: Calendar,
-  defaultConfig: { sourceIds: [], viewMode: 'agenda', daysAhead: 7, maxEvents: 25, showLocation: true },
+  defaultConfig: { sourceIds: [], viewMode: 'expanded', daysAhead: 7, maxEvents: 25, showLocation: true },
   DisplayComponent: CalendarWidget,
   ConfigFormComponent: CalendarConfigForm,
   minW: 1,

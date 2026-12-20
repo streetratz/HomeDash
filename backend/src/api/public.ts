@@ -6,7 +6,7 @@
  * Returns only explicitly public, read-only data required for the unauthenticated experience.
  */
 
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { count, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '../db/drizzle.js';
@@ -19,7 +19,16 @@ import {
   projectPublicDashboard,
   resolvePublicWidget,
   resolvePublicCollectionWidget,
+  resolvePublicCalendarWidget,
+  resolvePublicPhotoWidget,
+  resolvePublicScreensaverPhotoSource,
+  resolvePublicScreensaverWeather,
+  resolvePublicWeatherWidget,
+  type PublicWeatherTarget,
 } from '../services/publicVisibility.js';
+import { parseCalendarWindow, readCalendarEvents } from '../services/calendarEventReader.js';
+import { fetchWeather } from '../services/weatherProxyService.js';
+import { photoKeyQuerySchema, sendPhotoImage, sendPhotoManifest } from './photos.js';
 import {
   getOrRefreshPublicSnapshot,
   PublicWidgetUnavailableError,
@@ -32,8 +41,72 @@ import { readCollectionDisplay } from '../services/collectionService.js';
 
 const PublicWidgetParamsSchema = z.object({ widgetId: z.string().uuid() });
 const PUBLIC_NOT_FOUND = { error: 'NOT_FOUND', message: 'Public widget not found' } as const;
+const publicRoute = { config: { rateLimit: publicWidgetRateLimit } };
+
+function widgetIdOf(params: unknown): string | null {
+  const parsed = PublicWidgetParamsSchema.safeParse(params);
+  return parsed.success ? parsed.data.widgetId : null;
+}
+
+async function sendPublicWeather(reply: FastifyReply, target: PublicWeatherTarget | null) {
+  void reply.header('Cache-Control', 'no-store');
+  if (!target) return reply.status(404).send(PUBLIC_NOT_FOUND);
+  return reply.send(await fetchWeather(target));
+}
 
 export function registerPublicRoutes(app: FastifyInstance): void {
+  // 069 (#37): Logged-out calendar, weather and photo data is scoped to widgets on
+  // the selected public dashboard (or the enabled screensaver) and uses only the
+  // sources saved in that config.
+  app.get('/api/public/calendar/widgets/:widgetId/events', publicRoute, (request, reply) => {
+    void reply.header('Cache-Control', 'no-store');
+    const widgetId = widgetIdOf(request.params);
+    const widget = widgetId ? resolvePublicCalendarWidget(detectDeviceContext(request), widgetId) : null;
+    if (!widget) return reply.status(404).send(PUBLIC_NOT_FOUND);
+    const window = parseCalendarWindow(request.query);
+    return reply.send(
+      readCalendarEvents(widget.config.sourceIds, window, {
+        kind: 'anonymous',
+        showPrivateEvents: widget.config.showPrivateEvents,
+        showLocation: widget.config.showLocation,
+      }),
+    );
+  });
+
+  app.get('/api/public/weather/widgets/:widgetId', publicRoute, (request, reply) => {
+    const widgetId = widgetIdOf(request.params);
+    return sendPublicWeather(
+      reply,
+      widgetId ? resolvePublicWeatherWidget(detectDeviceContext(request), widgetId) : null,
+    );
+  });
+
+  app.get('/api/public/weather/screensaver', publicRoute, (_request, reply) =>
+    sendPublicWeather(reply, resolvePublicScreensaverWeather()),
+  );
+
+  const photoSource = (request: FastifyRequest, scope: 'widget' | 'screensaver') => {
+    if (scope === 'screensaver') return resolvePublicScreensaverPhotoSource();
+    const widgetId = widgetIdOf(request.params);
+    return widgetId ? resolvePublicPhotoWidget(detectDeviceContext(request), widgetId) : null;
+  };
+  for (const [scope, prefix] of [
+    ['widget', '/api/public/photos/widgets/:widgetId'],
+    ['screensaver', '/api/public/photos/screensaver'],
+  ] as const) {
+    app.get(`${prefix}/manifest`, publicRoute, (request, reply) => {
+      const sourceId = photoSource(request, scope);
+      if (!sourceId) return reply.status(404).send(PUBLIC_NOT_FOUND);
+      return sendPhotoManifest(reply, sourceId);
+    });
+    app.get(`${prefix}/image`, publicRoute, (request, reply) => {
+      const sourceId = photoSource(request, scope);
+      const query = photoKeyQuerySchema.safeParse(request.query);
+      if (!sourceId || !query.success) return reply.status(404).send(PUBLIC_NOT_FOUND);
+      return sendPhotoImage(reply, sourceId, query.data.key);
+    });
+  }
+
   app.get('/api/public/calendar/widgets/:widgetId/collections',
     { config: { rateLimit: publicWidgetRateLimit } },
     (request, reply) => {

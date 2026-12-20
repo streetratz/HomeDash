@@ -5,12 +5,14 @@
  */
 
 import crypto from 'node:crypto';
-import { Agent, fetch as undiFetch } from 'undici';
-import { eq } from 'drizzle-orm';
+import { TLSSocket } from 'node:tls';
+import { Agent, buildConnector, fetch as undiFetch } from 'undici';
+import { and, eq, isNull } from 'drizzle-orm';
 import { getDb } from '../db/drizzle.js';
 import { unifiInstances, widgetConnections } from '../db/schema/index.js';
 import { encryptToken, decryptToken } from '../lib/token-encryption.js';
-import { Errors } from '../lib/errors.js';
+import { AppError, ErrorCode, Errors } from '../lib/errors.js';
+import { trimTrailingSlashes } from '../lib/url-validator.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -21,6 +23,8 @@ export interface UnifiConfigPublic {
   siteName: string;
   pollIntervalSec: number;
   hasCredentials: boolean;
+  /** SHA-256 fingerprint pinned on first successful login; null until then. */
+  certificateFingerprint: string | null;
 }
 
 export interface UnifiStats {
@@ -106,29 +110,108 @@ export interface UnifiConnectionTestResult {
   success: boolean;
   version?: string;
   message: string;
+  certificateFingerprint?: string | null;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 const FETCH_TIMEOUT_MS = 10000;
 
-// Allow self-signed certs (UniFi uses self-signed by default)
-const dispatcher = new Agent({ connect: { rejectUnauthorized: false } });
+export const CERTIFICATE_CHANGED_MESSAGE =
+  "The UniFi controller's certificate has changed since it was first trusted. " +
+  "If you replaced it, choose 'Trust new certificate' in the widget settings.";
 
-// Session cache: instanceId → { cookie, baseUrl, expiresAt }
-const sessionCache = new Map<
-  string,
-  { cookie: string; baseUrl: string; siteName: string; expiresAt: number }
->();
+export class UnifiCertificateChangedError extends Error {
+  constructor() {
+    super(CERTIFICATE_CHANGED_MESSAGE);
+    this.name = 'UnifiCertificateChangedError';
+  }
+}
+
+/**
+ * UniFi controllers usually present self-signed certificates, so chain
+ * validation is skipped. Instead the leaf certificate's SHA-256 fingerprint is
+ * pinned on first use and every later TLS connection must match it.
+ */
+interface PinnedDispatcher {
+  pin: string | null;
+  agent: Agent;
+  /** Fingerprint of the most recent TLS peer, used to record the first pin. */
+  seen: { fingerprint: string | null };
+}
+
+function createPinnedDispatcher(pin: string | null): PinnedDispatcher {
+  const seen: PinnedDispatcher['seen'] = { fingerprint: null };
+  // Resumed TLS sessions report no peer certificate, so every connection must
+  // complete a full handshake for the pin to be checked.
+  const unverifiedConnector = buildConnector({ rejectUnauthorized: false, maxCachedSessions: 0 });
+  const agent = new Agent({
+    connect: (opts, callback) => {
+      unverifiedConnector(opts, (err, socket) => {
+        if (err || !socket) {
+          callback(err ?? new Error('UniFi connection failed'), null);
+          return;
+        }
+        if (socket instanceof TLSSocket) {
+          const fingerprint = socket.getPeerCertificate().fingerprint256 || null;
+          seen.fingerprint = fingerprint;
+          if (pin && fingerprint !== pin) {
+            socket.destroy();
+            callback(new UnifiCertificateChangedError(), null);
+            return;
+          }
+        }
+        callback(null, socket);
+      });
+    },
+  });
+  return { pin, agent, seen };
+}
+
+const instanceDispatchers = new Map<string, PinnedDispatcher>();
+
+function dispatcherFor(instanceId: string, pin: string | null): PinnedDispatcher {
+  const existing = instanceDispatchers.get(instanceId);
+  if (existing && existing.pin === pin) return existing;
+  if (existing) void existing.agent.close();
+  const created = createPinnedDispatcher(pin);
+  instanceDispatchers.set(instanceId, created);
+  return created;
+}
+
+function dropDispatcher(instanceId: string): void {
+  const existing = instanceDispatchers.get(instanceId);
+  if (existing) void existing.agent.close();
+  instanceDispatchers.delete(instanceId);
+}
+
+/** undici wraps connector errors; surface the pin failure itself. */
+function certificateChangedCause(err: unknown): UnifiCertificateChangedError | null {
+  for (let e: unknown = err; e instanceof Error; e = e.cause) {
+    if (e instanceof UnifiCertificateChangedError) return e;
+  }
+  return null;
+}
+
+interface UnifiSession {
+  cookie: string;
+  baseUrl: string;
+  siteName: string;
+  agent: Agent;
+}
+
+// Session cache: instanceId → session + expiry
+const sessionCache = new Map<string, UnifiSession & { expiresAt: number }>();
 const SESSION_TTL_MS = 3 * 60 * 60 * 1000; // 3 hours
 
 // Dedup concurrent login attempts per instanceId
-const loginInflight = new Map<
-  string,
-  Promise<{ cookie: string; baseUrl: string; siteName: string }>
->();
+const loginInflight = new Map<string, Promise<UnifiSession>>();
 
-async function uniFetch(baseUrl: string, path: string, cookie: string) {
+// Bumped whenever an instance's config or trust changes, so a login that was
+// already running cannot cache a session or pin a certificate afterwards.
+const instanceGeneration = new Map<string, number>();
+
+async function uniFetch({ baseUrl, cookie, agent }: UnifiSession, path: string) {
   const url = `${baseUrl}${path}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -136,7 +219,9 @@ async function uniFetch(baseUrl: string, path: string, cookie: string) {
     const resp = await undiFetch(url, {
       headers: { Cookie: cookie },
       signal: controller.signal,
-      dispatcher,
+      dispatcher: agent,
+    }).catch((err: unknown) => {
+      throw certificateChangedCause(err) ?? err;
     });
     return resp;
   } finally {
@@ -144,7 +229,7 @@ async function uniFetch(baseUrl: string, path: string, cookie: string) {
   }
 }
 
-async function uniFetchPost(baseUrl: string, path: string, cookie: string, body: unknown) {
+async function uniFetchPost({ baseUrl, cookie, agent }: UnifiSession, path: string, body: unknown) {
   const url = `${baseUrl}${path}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -154,7 +239,9 @@ async function uniFetchPost(baseUrl: string, path: string, cookie: string, body:
       headers: { Cookie: cookie, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal: controller.signal,
-      dispatcher,
+      dispatcher: agent,
+    }).catch((err: unknown) => {
+      throw certificateChangedCause(err) ?? err;
     });
     return resp;
   } finally {
@@ -162,7 +249,12 @@ async function uniFetchPost(baseUrl: string, path: string, cookie: string, body:
   }
 }
 
-async function login(baseUrl: string, username: string, password: string): Promise<string> {
+async function login(
+  baseUrl: string,
+  username: string,
+  password: string,
+  agent: Agent,
+): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -171,7 +263,9 @@ async function login(baseUrl: string, username: string, password: string): Promi
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password }),
       signal: controller.signal,
-      dispatcher,
+      dispatcher: agent,
+    }).catch((err: unknown) => {
+      throw certificateChangedCause(err) ?? err;
     });
     if (!resp.ok) {
       throw new Error(`Auth failed: ${resp.status} ${resp.statusText}`);
@@ -190,9 +284,7 @@ async function login(baseUrl: string, username: string, password: string): Promi
   }
 }
 
-async function getSession(
-  instanceId: string,
-): Promise<{ cookie: string; baseUrl: string; siteName: string }> {
+async function getSession(instanceId: string): Promise<UnifiSession> {
   const cached = sessionCache.get(instanceId);
   if (cached && cached.expiresAt > Date.now()) return cached;
 
@@ -201,14 +293,38 @@ async function getSession(
   if (inflight) return inflight;
 
   const promise = (async () => {
+    const generation = instanceGeneration.get(instanceId) ?? 0;
     const db = getDb();
     const row = db.select().from(unifiInstances).where(eq(unifiInstances.id, instanceId)).get();
     if (!row) throw Errors.notFound('UniFi instance not found');
 
     const username = decryptToken(row.usernameEncrypted);
     const password = decryptToken(row.passwordEncrypted);
-    const cookie = await login(row.baseUrl, username, password);
-    const session = { cookie, baseUrl: row.baseUrl, siteName: row.siteName };
+    let pinned = dispatcherFor(instanceId, row.certFingerprint ?? null);
+    const cookie = await login(row.baseUrl, username, password, pinned.agent);
+    if ((instanceGeneration.get(instanceId) ?? 0) !== generation) {
+      throw new AppError(
+        ErrorCode.INTERNAL,
+        'UniFi configuration changed during sign-in; try again',
+        502,
+      );
+    }
+    if (!pinned.pin && pinned.seen.fingerprint) {
+      // Trust on first use: pin the certificate that just authenticated, but
+      // only if the row still points at the controller that presented it.
+      db.update(unifiInstances)
+        .set({ certFingerprint: pinned.seen.fingerprint })
+        .where(
+          and(
+            eq(unifiInstances.id, instanceId),
+            eq(unifiInstances.baseUrl, row.baseUrl),
+            isNull(unifiInstances.certFingerprint),
+          ),
+        )
+        .run();
+      pinned = dispatcherFor(instanceId, pinned.seen.fingerprint);
+    }
+    const session = { cookie, baseUrl: row.baseUrl, siteName: row.siteName, agent: pinned.agent };
     sessionCache.set(instanceId, { ...session, expiresAt: Date.now() + SESSION_TTL_MS });
     return session;
   })();
@@ -217,12 +333,15 @@ async function getSession(
   try {
     return await promise;
   } finally {
-    loginInflight.delete(instanceId);
+    if (loginInflight.get(instanceId) === promise) loginInflight.delete(instanceId);
   }
 }
 
 function invalidateSession(instanceId: string) {
+  instanceGeneration.set(instanceId, (instanceGeneration.get(instanceId) ?? 0) + 1);
   sessionCache.delete(instanceId);
+  loginInflight.delete(instanceId);
+  dropDispatcher(instanceId);
 }
 
 // ─── Config CRUD ────────────────────────────────────────────────────────────
@@ -253,6 +372,7 @@ export function getUnifiConfig(widgetInstanceId: string): UnifiConfigPublic | nu
     siteName: row.siteName,
     pollIntervalSec: row.pollIntervalSec,
     hasCredentials: true,
+    certificateFingerprint: row.certFingerprint ?? null,
   };
 }
 
@@ -265,7 +385,7 @@ export function saveUnifiConfig(
   pollIntervalSec: number,
 ): UnifiConfigPublic {
   const db = getDb();
-  const normalizedUrl = baseUrl.replace(/\/+$/, '');
+  const normalizedUrl = trimTrailingSlashes(baseUrl);
   const now = new Date().toISOString();
 
   // Check for existing connection
@@ -277,10 +397,18 @@ export function saveUnifiConfig(
     .find((c) => c.connectionType === 'unifi');
 
   let instanceId: string;
+  let certificateFingerprint: string | null = null;
 
   if (existingConn) {
     instanceId = existingConn.connectionId;
-    // Update existing
+    const previous = db
+      .select({ baseUrl: unifiInstances.baseUrl, certFingerprint: unifiInstances.certFingerprint })
+      .from(unifiInstances)
+      .where(eq(unifiInstances.id, instanceId))
+      .get();
+    // A pin belongs to one controller; pointing at another one re-pins.
+    certificateFingerprint =
+      previous?.baseUrl === normalizedUrl ? (previous.certFingerprint ?? null) : null;
     db.update(unifiInstances)
       .set({
         baseUrl: normalizedUrl,
@@ -288,6 +416,7 @@ export function saveUnifiConfig(
         passwordEncrypted: encryptToken(password),
         siteName,
         pollIntervalSec,
+        certFingerprint: certificateFingerprint,
         updatedAt: now,
       })
       .where(eq(unifiInstances.id, instanceId))
@@ -324,7 +453,21 @@ export function saveUnifiConfig(
     siteName,
     pollIntervalSec,
     hasCredentials: true,
+    certificateFingerprint,
   };
+}
+
+/** Forget the pinned certificate; the next successful login pins the new one. */
+export function resetUnifiCertificateTrust(widgetInstanceId: string): UnifiConfigPublic {
+  const config = getUnifiConfig(widgetInstanceId);
+  if (!config) throw Errors.notFound('UniFi not configured for this widget');
+  getDb()
+    .update(unifiInstances)
+    .set({ certFingerprint: null, updatedAt: new Date().toISOString() })
+    .where(eq(unifiInstances.id, config.id))
+    .run();
+  invalidateSession(config.id);
+  return { ...config, certificateFingerprint: null };
 }
 
 export function deleteUnifiConfig(widgetInstanceId: string): void {
@@ -348,19 +491,28 @@ export function deleteUnifiConfig(widgetInstanceId: string): void {
 
 // ─── Connection Test ────────────────────────────────────────────────────────
 
+/**
+ * Tests credentials against `baseUrl`. When the widget already trusts a
+ * certificate for the same URL, the test enforces that pin too.
+ */
 export async function testUnifiConnection(
+  widgetInstanceId: string,
   baseUrl: string,
   username: string,
   password: string,
 ): Promise<UnifiConnectionTestResult> {
+  const normalizedUrl = trimTrailingSlashes(baseUrl);
+  const saved = getUnifiConfig(widgetInstanceId);
+  const pin = saved?.baseUrl === normalizedUrl ? saved.certificateFingerprint : null;
+  const probe = createPinnedDispatcher(pin);
   try {
-    const normalizedUrl = baseUrl.replace(/\/+$/, '');
-    const cookie = await login(normalizedUrl, username, password);
+    const cookie = await login(normalizedUrl, username, password, probe.agent);
     if (!cookie) {
       return { success: false, message: 'Login succeeded but no session cookie received' };
     }
+    const session = { cookie, baseUrl: normalizedUrl, siteName: 'default', agent: probe.agent };
     // Try fetching site health to verify
-    const resp = await uniFetch(normalizedUrl, '/proxy/network/api/s/default/stat/health', cookie);
+    const resp = await uniFetch(session, '/proxy/network/api/s/default/stat/health');
     if (!resp.ok) {
       return { success: false, message: `Connected but health check failed: ${resp.status}` };
     }
@@ -372,10 +524,17 @@ export async function testUnifiConnection(
       (s: Record<string, unknown>) => s['subsystem'] === 'www' || s['gw_version'],
     );
     const version = gwSub?.gw_version ?? 'unknown';
-    return { success: true, version, message: `Connected successfully (v${version})` };
+    return {
+      success: true,
+      version,
+      message: `Connected successfully (v${version})`,
+      certificateFingerprint: probe.seen.fingerprint,
+    };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Unknown error';
     return { success: false, message: msg };
+  } finally {
+    void probe.agent.close();
   }
 }
 
@@ -386,8 +545,7 @@ export async function fetchUnifiStats(widgetInstanceId: string): Promise<UnifiSt
   if (!config) throw Errors.notFound('UniFi not configured for this widget');
 
   const session = await getSession(config.id);
-  const { cookie, baseUrl, siteName } = session;
-  const siteBase = `/proxy/network/api/s/${siteName}`;
+  const siteBase = `/proxy/network/api/s/${session.siteName}`;
 
   try {
     // Fetch all data in parallel
@@ -397,16 +555,16 @@ export async function fetchUnifiStats(widgetInstanceId: string): Promise<UnifiSt
 
     const [clientsResp, devicesResp, healthResp, wlanResp, monthlyResp, networkResp] =
       await Promise.all([
-        uniFetch(baseUrl, `${siteBase}/stat/sta`, cookie),
-        uniFetch(baseUrl, `${siteBase}/stat/device`, cookie),
-        uniFetch(baseUrl, `${siteBase}/stat/health`, cookie),
-        uniFetch(baseUrl, `${siteBase}/rest/wlanconf`, cookie),
-        uniFetchPost(baseUrl, `${siteBase}/stat/report/monthly.wan`, cookie, {
+        uniFetch(session, `${siteBase}/stat/sta`),
+        uniFetch(session, `${siteBase}/stat/device`),
+        uniFetch(session, `${siteBase}/stat/health`),
+        uniFetch(session, `${siteBase}/rest/wlanconf`),
+        uniFetchPost(session, `${siteBase}/stat/report/monthly.wan`, {
           attrs: ['rx_bytes', 'tx_bytes', 'wan-rx_bytes', 'wan-tx_bytes'],
           start: startOfMonth.getTime(),
           end: Date.now(),
         }),
-        uniFetch(baseUrl, `${siteBase}/rest/networkconf`, cookie),
+        uniFetch(session, `${siteBase}/rest/networkconf`),
       ]);
 
     // Check for 401 — invalidate session and retry once
@@ -493,15 +651,14 @@ export async function fetchRawData(widgetInstanceId: string): Promise<Record<str
   if (!config) throw Errors.notFound('UniFi not configured');
 
   const session = await getSession(config.id);
-  const { cookie, baseUrl, siteName } = session;
-  const siteBase = `/proxy/network/api/s/${siteName}`;
+  const siteBase = `/proxy/network/api/s/${session.siteName}`;
 
   const [healthResp, devicesResp, monthlyResp, wlanResp, networkResp] = await Promise.all([
-    uniFetch(baseUrl, `${siteBase}/stat/health`, cookie),
-    uniFetch(baseUrl, `${siteBase}/stat/device`, cookie),
-    uniFetch(baseUrl, `${siteBase}/stat/report/monthly.wan`, cookie),
-    uniFetch(baseUrl, `${siteBase}/rest/wlanconf`, cookie),
-    uniFetch(baseUrl, `${siteBase}/rest/networkconf`, cookie),
+    uniFetch(session, `${siteBase}/stat/health`),
+    uniFetch(session, `${siteBase}/stat/device`),
+    uniFetch(session, `${siteBase}/stat/report/monthly.wan`),
+    uniFetch(session, `${siteBase}/rest/wlanconf`),
+    uniFetch(session, `${siteBase}/rest/networkconf`),
   ]);
 
   const health = healthResp.ok ? await healthResp.json() : { error: healthResp.status };

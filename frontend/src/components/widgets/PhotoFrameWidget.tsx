@@ -33,6 +33,7 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
     isLoading,
   } = usePhotoRotation({
     sourceId: config.sourceId,
+    scope: { kind: 'widget', widgetId: widget.id },
     intervalSeconds: config.intervalSeconds ?? 30,
     shuffle: config.shuffle ?? true,
     paused: isPaused,

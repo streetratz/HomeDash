@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   isAllowedArtUrl,
   isAllowedDockerEndpoint,
+  trimTrailingSlashes,
   validateArtRequest,
 } from '../../src/lib/url-validator.js';
 import { parseDockerEndpointOrThrow } from '../../src/lib/validation.js';
@@ -100,5 +101,20 @@ describe('isAllowedDockerEndpoint', () => {
 
   it('still denies an ssh endpoint pointed at a link-local literal', async () => {
     await expect(allow('ssh://user@[fe80::1]:22')).resolves.toBe(false);
+  });
+});
+
+describe('trimTrailingSlashes', () => {
+  it('removes only trailing slashes', () => {
+    expect(trimTrailingSlashes('https://unifi.lan:8443///')).toBe('https://unifi.lan:8443');
+    expect(trimTrailingSlashes('http://h/a//b')).toBe('http://h/a//b');
+    expect(trimTrailingSlashes('///')).toBe('');
+  });
+
+  it('stays linear on long runs of interior slashes', () => {
+    const input = `${'/'.repeat(200_000)}x`;
+    const started = performance.now();
+    expect(trimTrailingSlashes(input)).toBe(input);
+    expect(performance.now() - started).toBeLessThan(100);
   });
 });
