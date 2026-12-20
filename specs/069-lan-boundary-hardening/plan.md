@@ -20,7 +20,7 @@
    layout save, create, and update. Add schemas for docker, photo_frame, and
    spotify.
 3. **Build, CSP, and icons (#39–#41)**:
-   - Build sourcemaps as `hidden` and never serve `*.map`.
+   - Do not emit production sourcemaps, and never serve `*.map` from the static root.
    - Add a backend icon proxy with an on-disk cache (pinned upstream commit) and
      point `IconPicker` at it.
    - Move the inline theme script to a file and drop `'unsafe-inline'` scripts

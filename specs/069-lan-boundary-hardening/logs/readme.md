@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | 01 | Default-Deny Data Routes | ✅ Complete | [01-phase-authz.md](01-phase-authz.md) |
 | 02 | Widget Config Validation | ✅ Complete | [02-phase-widget-validation.md](02-phase-widget-validation.md) |
+| 03 | No Published Sourcemaps | ✅ Complete | [03-phase-sourcemaps.md](03-phase-sourcemaps.md) |
 
 ## Overall Status
 

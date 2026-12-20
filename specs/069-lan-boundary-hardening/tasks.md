@@ -5,7 +5,7 @@
 - [x] T003 Frontend calendar, weather, and photo hooks select public or authenticated routes (#37).
 - [x] T004 Route-table authz test plus positive and negative integration tests (#37).
 - [x] T005 Single widget-config validator on every write path, with new schemas (#38).
-- [ ] T006 Hidden sourcemaps, never served (#39).
+- [x] T006 No production sourcemaps, never served (#39).
 - [ ] T007 Backend icon proxy and cache; IconPicker uses it (#41).
 - [ ] T008 CSP: no inline scripts, no CDN `connect-src` (#40).
 - [ ] T009 UniFi certificate pinning with re-trust (#42).

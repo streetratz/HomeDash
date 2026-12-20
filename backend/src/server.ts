@@ -101,6 +101,8 @@ export async function buildServer() {
     await app.register(fastifyStatic, {
       root: frontendDistPath,
       prefix: '/',
+      // Never publish source maps, even if a custom build emits them.
+      allowedPath: (pathName) => !pathName.endsWith('.map'),
       // decorateReply must be true (default) so reply.sendFile is available
       // in the SPA notFound fallback below.
     });
