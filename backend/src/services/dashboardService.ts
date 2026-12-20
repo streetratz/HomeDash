@@ -16,6 +16,9 @@ import {
   linksListItems,
   uploadedAssets,
   appShellSettings,
+  shortcutGroups,
+  appShortcuts,
+  widgetConnections,
 } from '../db/schema/index.js';
 import { getSqliteDb } from '../db/sqlite.js';
 import { Errors } from '../lib/errors.js';
@@ -763,7 +766,8 @@ function truncateForSuffix(base: string, suffix: string, maxLen: number): string
 }
 
 /**
- * Duplicate a dashboard with all its placeholders, widgets, and links.
+ * Duplicate a dashboard with all its placeholders, breakpoint layouts, widgets,
+ * links, App Shortcuts groups/shortcuts, and widget connections.
  * Preserves backgroundAssetId (unlike export which drops it).
  */
 export function duplicateDashboard(sourceId: string): DashboardRow {
@@ -782,11 +786,56 @@ export function duplicateDashboard(sourceId: string): DashboardRow {
     .map((r) => r.name);
   const copyName = generateCopyName(source.name, allNames);
 
-  // Load full tree
-  const exported = exportDashboard(sourceId);
+  // Copy straight from source rows so every child table can be re-keyed (#44).
+  const phRows = db
+    .select()
+    .from(placeholderWidgets)
+    .where(eq(placeholderWidgets.dashboardId, sourceId))
+    .all();
+  const phIds = phRows.map((p) => p.id);
+  const layoutRows =
+    phIds.length > 0
+      ? db
+          .select()
+          .from(placeholderBreakpointLayouts)
+          .where(inArray(placeholderBreakpointLayouts.placeholderId, phIds))
+          .all()
+      : [];
+  const widgetRows =
+    phIds.length > 0
+      ? db
+          .select()
+          .from(appWidgetInstances)
+          .where(inArray(appWidgetInstances.placeholderId, phIds))
+          .all()
+      : [];
+  const widgetIds = widgetRows.map((w) => w.id);
+  const linkRows =
+    widgetIds.length > 0
+      ? db.select().from(linksListItems).where(inArray(linksListItems.widgetInstanceId, widgetIds)).all()
+      : [];
+  const groupRows =
+    widgetIds.length > 0
+      ? db.select().from(shortcutGroups).where(inArray(shortcutGroups.widgetInstanceId, widgetIds)).all()
+      : [];
+  const shortcutRows =
+    widgetIds.length > 0
+      ? db.select().from(appShortcuts).where(inArray(appShortcuts.widgetInstanceId, widgetIds)).all()
+      : [];
+  const connectionRows =
+    widgetIds.length > 0
+      ? db
+          .select()
+          .from(widgetConnections)
+          .where(inArray(widgetConnections.widgetInstanceId, widgetIds))
+          .all()
+      : [];
 
   const now = new Date().toISOString();
   const newId = crypto.randomUUID();
+  const phIdMap = new Map<string, string>();
+  const widgetIdMap = new Map<string, string>();
+  const groupIdMap = new Map<string, string>();
 
   sqlite.transaction(() => {
     db.insert(dashboards)
@@ -803,103 +852,81 @@ export function duplicateDashboard(sourceId: string): DashboardRow {
       })
       .run();
 
-    for (const ph of exported.placeholders) {
+    for (const ph of phRows) {
       const phId = crypto.randomUUID();
+      phIdMap.set(ph.id, phId);
       db.insert(placeholderWidgets)
+        .values({ ...ph, id: phId, dashboardId: newId, stableKey: crypto.randomUUID(), createdAt: now, updatedAt: now })
+        .run();
+    }
+
+    for (const layout of layoutRows) {
+      db.insert(placeholderBreakpointLayouts)
         .values({
-          id: phId,
-          dashboardId: newId,
-          stableKey: crypto.randomUUID(),
-          x: ph.x,
-          y: ph.y,
-          w: ph.w,
-          h: ph.h,
-          borderColor: ph.borderColor,
-          borderSize: ph.borderSize ?? 2,
-          showBorder: ph.showBorder,
-          title: ph.title,
-          showTitle: ph.showTitle ?? false,
-          titleStyle: ph.titleStyle ?? 'header',
-          childLayout: ph.childLayout ?? 'stacked',
-          opacity: ph.opacity,
-          backgroundStyle: ph.backgroundStyle ?? 'solid',
-          backgroundColor: ph.backgroundColor ?? null,
+          ...layout,
+          id: crypto.randomUUID(),
+          placeholderId: phIdMap.get(layout.placeholderId)!,
           createdAt: now,
           updatedAt: now,
         })
         .run();
+    }
 
-      let linksTargetWidgetId: string | null = null;
+    // Public visibility and its source principal are deliberately not copied:
+    // duplicates start hidden until an admin publishes them.
+    for (const w of widgetRows) {
+      const wId = crypto.randomUUID();
+      widgetIdMap.set(w.id, wId);
+      db.insert(appWidgetInstances)
+        .values({
+          id: wId,
+          placeholderId: phIdMap.get(w.placeholderId)!,
+          type: w.type,
+          orderIndex: w.orderIndex,
+          configJson: w.configJson,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+    }
 
-      for (const w of ph.widgets) {
-        const wId = crypto.randomUUID();
-        db.insert(appWidgetInstances)
-          .values({
-            id: wId,
-            placeholderId: phId,
-            type: w.type,
-            orderIndex: w.orderIndex,
-            configJson: w.configJson,
-            createdAt: now,
-            updatedAt: now,
-          })
-          .run();
+    for (const link of linkRows) {
+      db.insert(linksListItems)
+        .values({ ...link, id: crypto.randomUUID(), widgetInstanceId: widgetIdMap.get(link.widgetInstanceId)! })
+        .run();
+    }
 
-        // v2: per-widget links
-        if (w.links && w.links.length > 0) {
-          for (const link of w.links) {
-            db.insert(linksListItems)
-              .values({
-                id: crypto.randomUUID(),
-                widgetInstanceId: wId,
-                orderIndex: link.orderIndex,
-                title: link.title,
-                url: link.url,
-                iconKey: link.iconKey,
-                iconOverrideKey: link.iconOverrideKey ?? null,
-              })
-              .run();
-          }
-        }
+    for (const group of groupRows) {
+      const groupId = crypto.randomUUID();
+      groupIdMap.set(group.id, groupId);
+      db.insert(shortcutGroups)
+        .values({
+          ...group,
+          id: groupId,
+          widgetInstanceId: widgetIdMap.get(group.widgetInstanceId)!,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+    }
 
-        if (w.type === 'links_list' && !linksTargetWidgetId) {
-          linksTargetWidgetId = wId;
-        }
-      }
+    for (const shortcut of shortcutRows) {
+      db.insert(appShortcuts)
+        .values({
+          ...shortcut,
+          id: crypto.randomUUID(),
+          widgetInstanceId: widgetIdMap.get(shortcut.widgetInstanceId)!,
+          groupId: shortcut.groupId ? (groupIdMap.get(shortcut.groupId) ?? null) : null,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+    }
 
-      // v1 fallback: placeholder-level links
-      const phLinks = ph.links ?? [];
-      if (phLinks.length > 0) {
-        if (!linksTargetWidgetId) {
-          const wId = crypto.randomUUID();
-          db.insert(appWidgetInstances)
-            .values({
-              id: wId,
-              placeholderId: phId,
-              type: 'links_list',
-              orderIndex: ph.widgets.length,
-              configJson: '{}',
-              createdAt: now,
-              updatedAt: now,
-            })
-            .run();
-          linksTargetWidgetId = wId;
-        }
-
-        for (const link of phLinks) {
-          db.insert(linksListItems)
-            .values({
-              id: crypto.randomUUID(),
-              widgetInstanceId: linksTargetWidgetId,
-              orderIndex: link.orderIndex,
-              title: link.title,
-              url: link.url,
-              iconKey: link.iconKey,
-              iconOverrideKey: link.iconOverrideKey ?? null,
-            })
-            .run();
-        }
-      }
+    for (const connection of connectionRows) {
+      db.insert(widgetConnections)
+        .values({ ...connection, widgetInstanceId: widgetIdMap.get(connection.widgetInstanceId)! })
+        .run();
     }
   })();
 

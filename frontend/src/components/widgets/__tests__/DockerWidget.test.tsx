@@ -95,4 +95,28 @@ describe('DockerWidget multi-host rendering', () => {
     expect(screen.getByText('Docker host unreachable')).toBeTruthy();
     expect(screen.getByText('connection refused')).toBeTruthy();
   });
+
+  it('sorts running containers first before applying the item limit (#45)', () => {
+    mocks.useDockerHosts.mockReturnValue({
+      data: { hosts: [{ connectionId: 'host-a', name: 'Primary host' }] },
+      isLoading: false,
+      error: null,
+    });
+    mocks.useDockerContainers.mockReturnValue({
+      data: {
+        containers: [
+          { ...container, id: 'c1', name: 'aaa-stopped', state: 'exited' as const },
+          { ...container, id: 'c2', name: 'bbb-stopped', state: 'exited' as const },
+          { ...container, id: 'c3', name: 'zzz-running' },
+        ],
+      },
+      isLoading: false,
+      error: null,
+    });
+
+    render(<DockerWidget widget={{ ...widget, config: { maxContainers: 1 } }} />);
+
+    expect(screen.getByText('zzz-running')).toBeTruthy();
+    expect(screen.queryByText('aaa-stopped')).toBeNull();
+  });
 });

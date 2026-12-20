@@ -201,24 +201,6 @@ export function StocksConfigForm({ config, onChange }: WidgetConfigFormProps) {
         </div>
 
         <div className="flex items-center justify-between">
-          <Label htmlFor="sparkline-toggle">Show Sparklines</Label>
-          <Switch
-            id="sparkline-toggle"
-            checked={cfg.showSparkline}
-            onCheckedChange={(v) => update({ showSparkline: v })}
-          />
-        </div>
-
-        <div className="flex items-center justify-between">
-          <Label htmlFor="offhours-toggle">Reduce polling off-hours</Label>
-          <Switch
-            id="offhours-toggle"
-            checked={cfg.reduceOffHours}
-            onCheckedChange={(v) => update({ reduceOffHours: v })}
-          />
-        </div>
-
-        <div className="flex items-center justify-between">
           <Label htmlFor="hide-zero-toggle">Hide zero-unit holdings</Label>
           <Switch
             id="hide-zero-toggle"

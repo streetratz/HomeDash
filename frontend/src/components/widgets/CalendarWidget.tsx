@@ -22,6 +22,7 @@ import { useClockFormat } from '../../state/bootstrap.js';
 import { toCalendarDateKey, toLocalDateKey } from '../../lib/calendarDates.js';
 import { useCollectionDisplay } from '../../state/collectionHooks.js';
 import { useWidgetVisibility } from '../../hooks/useWidgetVisibility.js';
+import { useLocalDay } from '../../hooks/useLocalDay.js';
 
 interface CalendarConfig {
   sourceIds: string[];
@@ -104,11 +105,13 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
     }
   }, [config.sourceIds, syncMutation]);
 
+  const today = useLocalDay();
+
   // Stable date range — start of today to daysAhead days out.
   // Uses start-of-day so past events today still appear in the agenda.
   const { from, to, visibleFrom, visibleTo } = useMemo(() => {
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const [year, month, day] = today.split('-').map(Number) as [number, number, number];
+    const start = new Date(year, month - 1, day);
     const end = new Date(start);
     end.setDate(end.getDate() + config.daysAhead);
     const queryStart = new Date(start);
@@ -121,7 +124,7 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
       visibleFrom: toLocalDateKey(start),
       visibleTo: toLocalDateKey(end),
     };
-  }, [config.daysAhead]);
+  }, [config.daysAhead, today]);
 
   const eventsQuery = useWidgetCalendarEvents(widget.id, from, to, config.sourceIds.length > 0);
 

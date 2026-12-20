@@ -11,10 +11,10 @@
  * - Unauthenticated users ONLY see dashboards explicitly configured as defaults by admin.
  *   If no default is set, no dashboard is selected (null).
  * - Authenticated users see their personal preference, falling back to admin defaults,
- *   falling back to null.
+ *   then to the first dashboard that applies to their device (#46), then null.
  */
 
-import { eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { getDb } from '../db/drizzle.js';
 import { appShellSettings, userPreferences, dashboards } from '../db/schema/index.js';
 import type { DeviceContext } from '../lib/deviceContext.js';
@@ -47,7 +47,7 @@ export function selectUnauthDashboard(device: DeviceContext): SelectedDashboard 
 
 /**
  * Select the appropriate dashboard for an authenticated user.
- * Falls back: user preference → admin unauth default → null.
+ * Falls back: user preference → admin unauth default → first applicable → null.
  */
 export function selectUserDashboard(
   userId: string,
@@ -63,8 +63,27 @@ export function selectUserDashboard(
     if (dashboard) return dashboard;
   }
 
-  // Fall back to unauth defaults
-  return selectUnauthDashboard(device);
+  return selectUnauthDashboard(device) ?? selectFirstApplicableDashboard(device);
+}
+
+/**
+ * The dashboard a signed-in user without a preference should land on (#46):
+ * the admin default for the device, else the oldest dashboard that applies.
+ */
+export function selectFallbackDashboardId(device: DeviceContext): string | null {
+  return (selectUnauthDashboard(device) ?? selectFirstApplicableDashboard(device))?.id ?? null;
+}
+
+function selectFirstApplicableDashboard(device: DeviceContext): SelectedDashboard | null {
+  const db = getDb();
+  const row = db
+    .select({ id: dashboards.id })
+    .from(dashboards)
+    .where(inArray(dashboards.applicability, [device, 'both']))
+    .orderBy(asc(dashboards.createdAt), asc(dashboards.name))
+    .limit(1)
+    .get();
+  return row ? fetchDashboard(row.id) : null;
 }
 
 // ─── Internal ─────────────────────────────────────────────────────────────────

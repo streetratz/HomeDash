@@ -38,3 +38,13 @@ describe('widget picker organization', () => {
     expect(buildWidgetPickerSections([...widgetRegistry.values()], 'not-a-widget')).toEqual([]);
   });
 });
+
+describe('widget picker — hidden widgets (#33)', () => {
+  it('does not offer the iframe widget, which the CSP cannot render', () => {
+    const offered = buildWidgetPickerSections([...widgetRegistry.values()], '')
+      .flatMap((section) => section.widgets)
+      .map((widget) => widget.type);
+    expect(offered).not.toContain('iframe');
+    expect(widgetRegistry.has('iframe')).toBe(true);
+  });
+});

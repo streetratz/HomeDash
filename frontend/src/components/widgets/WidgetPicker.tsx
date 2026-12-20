@@ -53,7 +53,7 @@ export function buildWidgetPickerSections(
     category,
     widgets: definitions
       .filter((definition) => {
-        if (definition.category !== category) return false;
+        if (definition.hiddenFromPicker || definition.category !== category) return false;
         if (!normalizedQuery) return true;
         return [
           definition.displayName,

@@ -47,8 +47,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **New optional env var**: `PHOTOS_DIR` (default `/photos`) is now documented.
   The undocumented `APP_VERSION` override was removed: backups now record the
   real HomeDash version.
+- **Iframe widget** (#33) — Most sites block embedding, so the Iframe widget
+  now shows a card that opens the page in a new tab. It is hidden from the
+  widget picker; existing Iframe widgets keep working. Use **Single Link** for
+  new links.
+- **API**: `GET /api/user/preferences` adds `fallbackDashboardId`, the dashboard
+  shown when no preference is set for the current device.
+- **Stocks** (#47) — Removed the Show Sparklines and Reduce polling off-hours
+  toggles, which had no effect. Stored values are kept.
 
 ### Fixed
+
+- **Widget correctness** (#30):
+  - A widget that fails to render now shows a Retry card instead of breaking
+    the whole dashboard, and route errors show a themed page (#86).
+  - System Status checks send the correct request body and show an error with
+    Retry when a check fails (#31).
+  - Calendar moves to the new day at local midnight and when the tab regains
+    focus (#34).
+  - Photo Frame shows photos from URL-list sources and files whose names
+    contain `%` or non-ASCII characters (#35).
+  - Duplicating a dashboard copies its App Shortcuts, shortcut groups,
+    breakpoint layouts and widget connections. Copied widgets are hidden from
+    public dashboards until an admin shares them (#44).
+  - Docker sorts all containers before applying the display limit; Weather and
+    the screensaver accept a latitude or longitude of 0; the minute clock ticks
+    on the minute (#45).
+  - Signed-in users with no dashboard preference see the first dashboard that
+    applies to their device, including a newly created first dashboard (#46).
 
 - **Calendar agenda layout and Today highlight** (#25) — Today now stands out with
   a larger date number and a "Today" label, marked `aria-current="date"`. Bin

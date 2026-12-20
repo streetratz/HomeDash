@@ -154,7 +154,7 @@ export function ScreensaverOverlay({
     weatherConfig?.temperatureUnit ?? 'C',
     SCREENSAVER_SCOPE,
     15,
-    !!weatherConfig?.latitude,
+    weatherConfig?.latitude != null && weatherConfig?.longitude != null,
   );
 
   // Now-playing: prefer Spotify, fall back to Sonos

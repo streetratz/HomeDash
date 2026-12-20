@@ -76,6 +76,8 @@ export interface WidgetTypeDefinition {
   minW?: number;
   /** Minimum grid rows (default 1). */
   minH?: number;
+  /** Keeps existing tiles rendering but stops new ones being added. */
+  hiddenFromPicker?: boolean;
 }
 
 // ── Registry ──────────────────────────────────────────────────────────────────
@@ -133,8 +135,8 @@ widgetRegistry.set('markdown', {
 
 widgetRegistry.set('iframe', {
   type: 'iframe',
-  displayName: 'Iframe Embed',
-  description: 'Embed any web page or dashboard',
+  displayName: 'Iframe (opens in new tab)',
+  description: 'Open a web page in a new tab (embedding is blocked by the security policy)',
   category: 'content',
   icon: Globe,
   defaultConfig: { url: '', aspectRatio: 'auto' },
@@ -142,6 +144,7 @@ widgetRegistry.set('iframe', {
   ConfigFormComponent: IframeConfigForm,
   minW: 1,
   minH: 1,
+  hiddenFromPicker: true,
 });
 
 widgetRegistry.set('system_status', {
