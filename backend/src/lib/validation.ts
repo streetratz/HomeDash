@@ -324,7 +324,11 @@ const CollectionSelectionSchema = z
 export const CalendarConfigSchema = z
   .object({
     sourceIds: z.array(z.string().uuid()).min(0).max(20).default([]),
-    viewMode: z.enum(['compact', 'expanded']).default('expanded'),
+    // Early registry defaults stored 'agenda', which always rendered as expanded.
+    viewMode: z.preprocess(
+      (v) => (v === 'agenda' ? 'expanded' : v),
+      z.enum(['compact', 'expanded']).default('expanded'),
+    ),
     daysAhead: z.number().int().min(1).max(90).default(7),
     maxEvents: z.number().int().min(5).max(100).default(25),
     showLocation: z.boolean().default(true),
@@ -362,7 +366,8 @@ export const DockerDisplayConfigSchema = z.object({
 widgetConfigSchemas['docker'] = DockerDisplayConfigSchema;
 
 export const PhotoFrameConfigSchema = z.object({
-  sourceId: z.string().min(1).max(128).optional(),
+  // The editor stores '' until a source is picked.
+  sourceId: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).max(128).optional()),
   intervalSeconds: z.number().int().min(5).max(3600).optional(),
   transition: z.enum(['crossfade', 'none']).optional(),
   fitMode: z.enum(['cover', 'contain', 'fill']).optional(),

@@ -10,6 +10,7 @@
 | 04 | Self-Hosted Icons and CSP | ✅ Complete | [04-phase-icons-csp.md](04-phase-icons-csp.md) |
 | 05 | UniFi Certificate Pinning | ✅ Complete | [05-phase-unifi-pinning.md](05-phase-unifi-pinning.md) |
 | 06 | Central Configuration and Logging | ✅ Complete | [06-phase-config-logging.md](06-phase-config-logging.md) |
+| 07 | PR Gate Review Fixes | ✅ Complete | [07-phase-review-fixes.md](07-phase-review-fixes.md) |
 
 ## Overall Status
 

@@ -1,0 +1,108 @@
+$ vitest run
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 <repo>/backend
+
+ ✓ tests/integration/dashboardImport.test.ts  (22 tests) 612ms
+ ✓ tests/integration/dashboards.test.ts  (38 tests) 1024ms
+ ✓ tests/integration/ical-parser.test.ts  (26 tests) 417ms
+ ✓ tests/integration/todoSyncMicrosoft.test.ts  (16 tests) 471ms
+ ✓ tests/integration/calendar-phase7.test.ts  (17 tests) 519ms
+ ❯ tests/integration/appShortcuts.test.ts  (24 tests | 1 failed) 632ms
+   ❯ tests/integration/appShortcuts.test.ts > App Shortcut Reorder > POST reorder shortcuts swaps order
+     → socket hang up
+ ✓ tests/integration/restore.test.ts  (7 tests) 969ms
+ ✓ tests/integration/rbac.test.ts  (23 tests) 278ms
+ ✓ tests/integration/oauth-flow.test.ts  (15 tests) 924ms
+ ✓ tests/unit/collectionService.test.ts  (7 tests) 211ms
+ ✓ tests/integration/lanBoundary.test.ts  (9 tests) 695ms
+ ✓ tests/unit/dockerSshTransport.test.ts  (36 tests) 16587ms
+ ✓ tests/integration/dashboardExport.test.ts  (8 tests) 266ms
+ ✓ tests/integration/collectionCustomEvents.test.ts  (11 tests) 142ms
+ ✓ tests/integration/todoItems.test.ts  (17 tests) 269ms
+ ✓ tests/integration/microsoft-calendar.test.ts  (8 tests) 123ms
+ ✓ tests/integration/widgetDataPermissions.test.ts  (65 tests) 519ms
+ ✓ tests/integration/collectionMigration.test.ts  (4 tests) 207ms
+ ✓ tests/integration/logoUpload.test.ts  (9 tests) 997ms
+ ✓ tests/unit/sonosDiscovery.test.ts  (14 tests) 2ms
+ ✓ tests/integration/todoSecurity.test.ts  (24 tests) 390ms
+ ✓ tests/unit/dockerApiVersion.test.ts  (16 tests) 14ms
+ ✓ tests/integration/backup.test.ts  (8 tests) 246ms
+ ✓ tests/integration/adminShell.test.ts  (14 tests) 1349ms
+ ✓ tests/unit/dockerEndpoint.test.ts  (44 tests) 2ms
+ ✓ tests/integration/google-calendar.test.ts  (5 tests) 135ms
+ ✓ tests/integration/collectionExceptions.test.ts  (4 tests) 44ms
+ ✓ tests/contract/collections.test.ts  (4 tests) 369ms
+ ✓ tests/contract/openapi.test.ts  (28 tests) 64ms
+ ✓ tests/integration/publicBootstrapProjection.test.ts  (4 tests) 261ms
+ ✓ tests/integration/dockerAuth.test.ts  (15 tests) 447ms
+ ✓ tests/integration/birthdayCalendar.test.ts  (5 tests) 244ms
+ ✓ tests/integration/collectionBackup.test.ts  (4 tests) 156ms
+ ✓ tests/integration/dockerMultiHost.test.ts  (7 tests) 436ms
+ ✓ tests/integration/todoLists.test.ts  (12 tests) 259ms
+ ✓ tests/integration/migrationIntegrity.test.ts  (11 tests) 9ms
+ ✓ tests/unit/detectService.test.ts  (22 tests) 1ms
+ ✓ tests/integration/collectionCustom.test.ts  (4 tests) 134ms
+ ✓ tests/integration/userPreferences.test.ts  (11 tests) 1051ms
+ ✓ tests/integration/unifiCertificatePinning.test.ts  (4 tests) 551ms
+ ✓ tests/integration/auth.test.ts  (13 tests) 876ms
+ ✓ tests/integration/collectionPublic.test.ts  (5 tests) 204ms
+ ✓ tests/unit/sonosServices.test.ts  (7 tests) 2ms
+ ✓ tests/integration/statusCheck.test.ts  (7 tests) 241ms
+ ✓ tests/integration/publicWidgets.test.ts  (3 tests) 348ms
+ ✓ tests/integration/dockerAdoption.test.ts  (7 tests) 25ms
+ ✓ tests/integration/scheduledJobs.test.ts  (8 tests) 242ms
+ ✓ tests/integration/dockerContainers.test.ts  (9 tests) 241ms
+ ✓ tests/integration/publicVisibility.test.ts  (4 tests) 236ms
+ ✓ tests/unit/sonosLibrary.test.ts  (9 tests) 1ms
+ ✓ tests/unit/artCacheService.test.ts  (9 tests) 43ms
+ ✓ tests/unit/url-validator.test.ts  (17 tests) 3ms
+ ✓ tests/integration/dockerAction.test.ts  (8 tests) 438ms
+ ✓ tests/integration/widgetConfigValidation.test.ts  (2 tests) 242ms
+ ✓ tests/integration/dashboardIcons.test.ts  (4 tests) 241ms
+ ✓ tests/unit/env.test.ts  (8 tests) 4ms
+ ✓ tests/integration/sonosArtProxy.test.ts  (5 tests) 237ms
+ ✓ tests/unit/birthdayCalendar.test.ts  (8 tests) 1ms
+Collection display service: warm 90-day p95=10.13ms; 32-stream/731-day=71.93ms; 30 samples; HTTP/browser overhead excluded
+ ✓ tests/integration/collectionPerformance.test.ts  (2 tests) 380ms
+ ✓ tests/unit/sonosLabels.test.ts  (11 tests)
+ ✓ tests/integration/firstRun.test.ts  (5 tests) 139ms
+ ✓ tests/integration/rememberMe.test.ts  (4 tests) 525ms
+ ✓ tests/integration/publicBootstrap.test.ts  (8 tests) 145ms
+ ✓ tests/integration/restorePreview.test.ts  (4 tests) 233ms
+ ✓ tests/integration/dockerConnectionUpgrade.test.ts  (7 tests) 24ms
+ ✓ tests/integration/scheduledJobService.test.ts  (6 tests) 24ms
+ ✓ tests/integration/collectionPreset.test.ts  (1 test) 134ms
+ ✓ tests/unit/collectionDates.test.ts  (7 tests) 24ms
+ ✓ tests/unit/publicWidgetSnapshotCache.test.ts  (3 tests) 1ms
+ ✓ tests/integration/routeAuthz.test.ts  (1 test) 137ms
+ ✓ tests/integration/rateLimit.test.ts  (2 tests) 1136ms
+ ✓ tests/unit/widgetDefaultConfigs.test.ts  (19 tests) 1ms
+ ✓ tests/integration/timezone.test.ts  (4 tests) 235ms
+ ✓ tests/integration/tokenEncryption.test.ts  (6 tests) 1ms
+ ✓ tests/integration/staticAssets.test.ts  (5 tests) 41ms
+ ✓ tests/unit/collectionWidgetConfig.test.ts  (2 tests)
+ ✓ tests/integration/securityHeaders.test.ts  (1 test) 24ms
+ ✓ tests/unit/timezone-validation.test.ts  (4 tests) 1ms
+ ✓ tests/unit/stocksValidation.test.ts  (7 tests) 1ms
+ ✓ tests/unit/spotifySearch.test.ts  (1 test)
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/appShortcuts.test.ts > App Shortcut Reorder > POST reorder shortcuts swaps order
+Error: socket hang up
+ ❯ Socket.socketOnEnd node:_http_client:617:25
+ ❯ Socket.emit node:events:521:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'ECONNRESET', response: undefined }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 79 passed (80)
+      Tests  1 failed | 864 passed (865)
+   Start at  08:20:25
+   Duration  41.74s (transform 496ms, setup 411ms, collect 2.27s, tests 38.86s, environment 0ms, prepare 28ms)
+
+<repo>/backend:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] backend@0.1.0 test: `vitest run`
+Exit status 1

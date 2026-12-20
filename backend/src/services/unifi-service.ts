@@ -7,11 +7,11 @@
 import crypto from 'node:crypto';
 import { TLSSocket } from 'node:tls';
 import { Agent, buildConnector, fetch as undiFetch } from 'undici';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { getDb } from '../db/drizzle.js';
 import { unifiInstances, widgetConnections } from '../db/schema/index.js';
 import { encryptToken, decryptToken } from '../lib/token-encryption.js';
-import { Errors } from '../lib/errors.js';
+import { AppError, ErrorCode, Errors } from '../lib/errors.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -206,6 +206,10 @@ const SESSION_TTL_MS = 3 * 60 * 60 * 1000; // 3 hours
 // Dedup concurrent login attempts per instanceId
 const loginInflight = new Map<string, Promise<UnifiSession>>();
 
+// Bumped whenever an instance's config or trust changes, so a login that was
+// already running cannot cache a session or pin a certificate afterwards.
+const instanceGeneration = new Map<string, number>();
+
 async function uniFetch({ baseUrl, cookie, agent }: UnifiSession, path: string) {
   const url = `${baseUrl}${path}`;
   const controller = new AbortController();
@@ -288,6 +292,7 @@ async function getSession(instanceId: string): Promise<UnifiSession> {
   if (inflight) return inflight;
 
   const promise = (async () => {
+    const generation = instanceGeneration.get(instanceId) ?? 0;
     const db = getDb();
     const row = db.select().from(unifiInstances).where(eq(unifiInstances.id, instanceId)).get();
     if (!row) throw Errors.notFound('UniFi instance not found');
@@ -296,11 +301,25 @@ async function getSession(instanceId: string): Promise<UnifiSession> {
     const password = decryptToken(row.passwordEncrypted);
     let pinned = dispatcherFor(instanceId, row.certFingerprint ?? null);
     const cookie = await login(row.baseUrl, username, password, pinned.agent);
+    if ((instanceGeneration.get(instanceId) ?? 0) !== generation) {
+      throw new AppError(
+        ErrorCode.INTERNAL,
+        'UniFi configuration changed during sign-in; try again',
+        502,
+      );
+    }
     if (!pinned.pin && pinned.seen.fingerprint) {
-      // Trust on first use: pin the certificate that just authenticated.
+      // Trust on first use: pin the certificate that just authenticated, but
+      // only if the row still points at the controller that presented it.
       db.update(unifiInstances)
         .set({ certFingerprint: pinned.seen.fingerprint })
-        .where(eq(unifiInstances.id, instanceId))
+        .where(
+          and(
+            eq(unifiInstances.id, instanceId),
+            eq(unifiInstances.baseUrl, row.baseUrl),
+            isNull(unifiInstances.certFingerprint),
+          ),
+        )
         .run();
       pinned = dispatcherFor(instanceId, pinned.seen.fingerprint);
     }
@@ -313,12 +332,14 @@ async function getSession(instanceId: string): Promise<UnifiSession> {
   try {
     return await promise;
   } finally {
-    loginInflight.delete(instanceId);
+    if (loginInflight.get(instanceId) === promise) loginInflight.delete(instanceId);
   }
 }
 
 function invalidateSession(instanceId: string) {
+  instanceGeneration.set(instanceId, (instanceGeneration.get(instanceId) ?? 0) + 1);
   sessionCache.delete(instanceId);
+  loginInflight.delete(instanceId);
   dropDispatcher(instanceId);
 }
 
