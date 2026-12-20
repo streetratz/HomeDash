@@ -17,10 +17,14 @@ COOKIE_FILE="${WORK_DIR}/cookies.txt"
 WRAPPER_FILE="${WORK_DIR}/restore.json"
 ADMIN_USERNAME="upgradegate"
 ADMIN_PASSWORD="UpgradeGateOnly-046!"
+RUNTIME="${CONTAINER_RUNTIME:-docker}"
+BUILD_FLAGS=()
 
 usage() {
   cat <<'EOF'
-Usage: run.sh [--base-ref REF] [--backup /absolute/path/to/backup.json]
+Usage: run.sh [--runtime docker|podman] [--base-ref REF] [--backup /absolute/path/to/backup.json]
+
+Set CONTAINER_RUNTIME=podman to use Podman instead of Docker (default: docker).
 EOF
 }
 
@@ -32,6 +36,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --backup)
       BACKUP_PATH="${2:?--backup requires a value}"
+      shift 2
+      ;;
+    --runtime)
+      RUNTIME="${2:?--runtime requires a value}"
       shift 2
       ;;
     -h|--help)
@@ -55,16 +63,28 @@ if [[ -n "$BACKUP_PATH" ]]; then
   jq -e '.format == "homedash-backup"' "$BACKUP_PATH" >/dev/null
 fi
 
+case "$RUNTIME" in
+  docker) ;;
+  podman)
+    # Podman's default OCI image format drops HEALTHCHECK, which the gate relies on.
+    BUILD_FLAGS=(--format docker)
+    ;;
+  *)
+    echo "Unsupported container runtime: $RUNTIME (expected docker or podman)" >&2
+    exit 2
+    ;;
+esac
+
 cleanup() {
-  docker rm -f "$BASE_CONTAINER" "$CANDIDATE_CONTAINER" >/dev/null 2>&1 || true
-  docker volume rm "$VOLUME_NAME" >/dev/null 2>&1 || true
-  docker image rm "$BASE_IMAGE" "$CANDIDATE_IMAGE" >/dev/null 2>&1 || true
+  "$RUNTIME" rm -f "$BASE_CONTAINER" "$CANDIDATE_CONTAINER" >/dev/null 2>&1 || true
+  "$RUNTIME" volume rm "$VOLUME_NAME" >/dev/null 2>&1 || true
+  "$RUNTIME" image rm "$BASE_IMAGE" "$CANDIDATE_IMAGE" >/dev/null 2>&1 || true
   rm -f "$BEFORE_FILE" "$AFTER_FILE" "$COOKIE_FILE" "$WRAPPER_FILE"
   rmdir "$WORK_DIR" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
-for command in docker git curl jq; do
+for command in "$RUNTIME" git curl jq; do
   command -v "$command" >/dev/null || {
     echo "Required command is missing: $command" >&2
     exit 2
@@ -75,29 +95,29 @@ wait_for_health() {
   local container="$1"
   local status=""
   for _ in $(seq 1 45); do
-    status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$container" 2>/dev/null || true)"
+    status="$("$RUNTIME" inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$container" 2>/dev/null || true)"
     if [[ "$status" == "healthy" ]]; then
       return 0
     fi
     if [[ "$status" == "unhealthy" || "$status" == "exited" ]]; then
-      docker logs --tail 150 "$container" >&2 || true
+      "$RUNTIME" logs --tail 150 "$container" >&2 || true
       return 1
     fi
     sleep 2
   done
-  docker logs --tail 150 "$container" >&2 || true
+  "$RUNTIME" logs --tail 150 "$container" >&2 || true
   echo "Timed out waiting for $container to become healthy" >&2
   return 1
 }
 
 container_port() {
-  docker port "$1" 3000/tcp | head -1 | awk -F: '{print $NF}'
+  "$RUNTIME" port "$1" 3000/tcp | head -1 | awk -F: '{print $NF}'
 }
 
 snapshot_database() {
   local container="$1"
   local output="$2"
-  docker exec -i -w /app/backend "$container" node >"$output" <<'NODE'
+  "$RUNTIME" exec -i -w /app/backend "$container" node >"$output" <<'NODE'
 const crypto = require('node:crypto');
 const Database = require('better-sqlite3');
 const db = new Database('/data/db/homedash.sqlite', { readonly: true });
@@ -123,7 +143,10 @@ for (const table of tableNames) {
   const rows = db.prepare(`select * from "${table}"`).all().map((row) => {
     const normalized = { ...row };
     for (const key of Object.keys(normalized)) {
-      if (/^(last_|next_)/.test(key)) delete normalized[key];
+      // Job runs (one fires every minute) also bump scheduled_jobs.updated_at.
+      if (/^(last_|next_)/.test(key) || (table === 'scheduled_jobs' && key === 'updated_at')) {
+        delete normalized[key];
+      }
     }
     return normalized;
   });
@@ -143,8 +166,8 @@ snapshot_candidate_against_baseline() {
   local container="$1"
   local baseline="$2"
   local output="$3"
-  docker cp "$baseline" "${container}:/tmp/homedash-upgrade-before.json"
-  docker exec -i -w /app/backend "$container" node >"$output" <<'NODE'
+  "$RUNTIME" cp "$baseline" "${container}:/tmp/homedash-upgrade-before.json"
+  "$RUNTIME" exec -i -w /app/backend "$container" node >"$output" <<'NODE'
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const Database = require('better-sqlite3');
@@ -167,7 +190,10 @@ for (const [table, baseline] of Object.entries(before.tables)) {
   const rows = db.prepare(`select ${selectedColumns} from "${table}"`).all().map((row) => {
     const normalized = { ...row };
     for (const key of Object.keys(normalized)) {
-      if (/^(last_|next_)/.test(key)) delete normalized[key];
+      // Job runs (one fires every minute) also bump scheduled_jobs.updated_at.
+      if (/^(last_|next_)/.test(key) || (table === 'scheduled_jobs' && key === 'updated_at')) {
+        delete normalized[key];
+      }
     }
     return normalized;
   });
@@ -186,11 +212,11 @@ NODE
 cd "$ROOT_DIR"
 
 echo "Building baseline image from ${BASE_REF}..."
-git archive --format=tar "$BASE_REF" | docker build -q -t "$BASE_IMAGE" - >/dev/null
+git archive --format=tar "$BASE_REF" | "$RUNTIME" build "${BUILD_FLAGS[@]}" -q -t "$BASE_IMAGE" - >/dev/null
 echo "Building candidate image from current worktree..."
-docker build -q -t "$CANDIDATE_IMAGE" . >/dev/null
+"$RUNTIME" build "${BUILD_FLAGS[@]}" -q -t "$CANDIDATE_IMAGE" . >/dev/null
 
-docker run -d --name "$BASE_CONTAINER" -p 127.0.0.1::3000 \
+"$RUNTIME" run -d --name "$BASE_CONTAINER" -p 127.0.0.1::3000 \
   -v "${VOLUME_NAME}:/data" \
   -e HOMEDASH_SESSION_SECRET=upgrade-gate-session-secret-only \
   "$BASE_IMAGE" >/dev/null
@@ -214,10 +240,10 @@ if [[ -n "$BACKUP_PATH" ]]; then
 fi
 
 snapshot_database "$BASE_CONTAINER" "$BEFORE_FILE"
-docker stop "$BASE_CONTAINER" >/dev/null
-docker rm "$BASE_CONTAINER" >/dev/null
+"$RUNTIME" stop "$BASE_CONTAINER" >/dev/null
+"$RUNTIME" rm "$BASE_CONTAINER" >/dev/null
 
-docker run -d --name "$CANDIDATE_CONTAINER" -p 127.0.0.1::3000 \
+"$RUNTIME" run -d --name "$CANDIDATE_CONTAINER" -p 127.0.0.1::3000 \
   -v "${VOLUME_NAME}:/data" \
   -e HOMEDASH_SESSION_SECRET=upgrade-gate-session-secret-only \
   "$CANDIDATE_IMAGE" >/dev/null

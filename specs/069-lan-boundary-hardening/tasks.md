@@ -10,4 +10,4 @@
 - [x] T008 CSP: no inline scripts, no CDN `connect-src` (#40).
 - [x] T009 UniFi certificate pinning with re-trust (#42).
 - [x] T010 Central env access, docs, and pino-only logging (#43).
-- [ ] T011 CHANGELOG, Main Version bump, mandatory PR gates, and PR.
+- [x] T011 CHANGELOG, Main Version bump, mandatory PR gates, and PR.
