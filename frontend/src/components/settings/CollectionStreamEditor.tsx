@@ -163,12 +163,12 @@ export function CollectionStreamEditor({
         </div>
       </div>
       {!nameValid && (
-        <p id={`${id}-name`} role="alert" className="text-sm text-destructive">
+        <p id={`${id}-name`} role="alert" className="text-sm text-status-danger">
           Enter a title of 1–80 characters without control characters.
         </p>
       )}
       {!colorValid && (
-        <p id={`${id}-color`} role="alert" className="text-sm text-destructive">
+        <p id={`${id}-color`} role="alert" className="text-sm text-status-danger">
           Use a six-digit hex colour such as #DC2626.
         </p>
       )}
@@ -291,7 +291,7 @@ export function CollectionStreamEditor({
             ))}
           </div>
           {!regular.weekdays.length && (
-            <p id={`${id}-weekdays`} role="alert" className="text-sm text-destructive">
+            <p id={`${id}-weekdays`} role="alert" className="text-sm text-status-danger">
               Choose at least one weekday.
             </p>
           )}
@@ -340,7 +340,7 @@ export function CollectionStreamEditor({
               />
               <p
                 id={`${id}-anchor`}
-                className={`mt-1 text-xs ${anchorValid ? 'text-muted-foreground' : 'text-destructive'}`}
+                className={`mt-1 text-xs ${anchorValid ? 'text-muted-foreground' : 'text-status-danger'}`}
               >
                 {anchorValid
                   ? 'Sets the repeat cycle, not the start date.'
@@ -412,12 +412,12 @@ export function CollectionStreamEditor({
             </div>
           </div>
           {!intervalValid && (
-            <p id={`${id}-interval`} role="alert" className="text-sm text-destructive">
+            <p id={`${id}-interval`} role="alert" className="text-sm text-status-danger">
               Choose an integer interval from 1 to 52 weeks.
             </p>
           )}
           {!boundsValid && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-status-danger">
               The end date must be on or after the first date.
             </p>
           )}

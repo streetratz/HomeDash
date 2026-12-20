@@ -24,7 +24,7 @@ export function CollectionExplicitDatesEditor({
       </p>
       <p className="text-sm">{dates.length} / 2048 dates · 8192 household total</p>
       {!dates.length && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-status-danger">
           Enter at least one explicit date.
         </p>
       )}
@@ -58,7 +58,7 @@ export function CollectionExplicitDatesEditor({
                 </Button>
               </div>
               {!valid && (
-                <p id={`${id}-${index}`} role="alert" className="text-sm text-destructive">
+                <p id={`${id}-${index}`} role="alert" className="text-sm text-status-danger">
                   Enter a unique valid date from 1900-01-01 to 2199-12-31.
                 </p>
               )}

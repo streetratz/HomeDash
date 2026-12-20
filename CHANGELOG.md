@@ -58,6 +58,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Theme readability** (#77, #78):
+  - Error and destructive text uses a dedicated text colour that is readable
+    in both themes (Docker errors, delete actions, the mobile menu Logout).
+    Destructive buttons in light mode use a darker red so their text passes
+    contrast.
+  - Spotify's "connect your account" message is visible in light mode.
+  - Clock strip captions are larger and higher contrast.
+  - A signed-in user's theme is cached in the browser, so the next load opens
+    in that theme without a dark flash.
 - **Widget correctness** (#30):
   - A widget that fails to render now shows a Retry card instead of breaking
     the whole dashboard, and route errors show a themed page (#86).

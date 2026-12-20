@@ -202,7 +202,8 @@ export function useUpdateUserPreferences() {
 /**
  * Hook that initialises the document theme on mount.
  *
- * For authenticated users: applies the server-persisted theme mode.
+ * For authenticated users: applies the server-persisted theme mode and caches
+ * it in localStorage.
  * For unauthenticated users: applies the localStorage theme.
  *
  * Should be called once near the root of the app.
@@ -211,8 +212,10 @@ export function useUpdateUserPreferences() {
  */
 export function useInitTheme(themeMode: ThemeMode | null | undefined) {
   useEffect(() => {
-    const effective = themeMode ?? getStoredTheme();
-    applyTheme(effective);
+    // Write the server preference through so theme-init.js paints the right
+    // theme on the next load of this browser (#78).
+    if (themeMode) storeTheme(themeMode);
+    applyTheme(themeMode ?? getStoredTheme());
   }, [themeMode]);
 }
 

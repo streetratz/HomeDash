@@ -142,7 +142,7 @@ function ClockItemRow({
       <div className="flex items-center gap-1.5">
         {isHome && homeIconSide === 'left' && HomeIcon}
         {dayNightSide === 'left' && DayNightIcon}
-        {!isHome && <span className="text-[10px] leading-none text-gray-500 dark:text-gray-400 whitespace-nowrap">{clock.label}</span>}
+        {!isHome && <span className="text-xs leading-none text-muted-foreground whitespace-nowrap">{clock.label}</span>}
         <span className="font-mono text-sm font-semibold tabular-nums text-gray-800 dark:text-gray-100 leading-none whitespace-nowrap">
           {time}
         </span>
@@ -151,7 +151,7 @@ function ClockItemRow({
       </div>
       {/* UTC offset — centered */}
       {cfg.showOffset && utcOffset && (
-        <span className="text-[9px] leading-none text-gray-400 dark:text-gray-500 mt-0.5 text-center w-full">{utcOffset}</span>
+        <span className="text-xs leading-none text-muted-foreground mt-0.5 text-center w-full">{utcOffset}</span>
       )}
     </div>
   );
@@ -201,7 +201,7 @@ function ClockItemColumn({
         {time}
       </span>
       {/* Label — hidden for home clock (icon is sufficient); shown for extra clocks */}
-      <span className="mt-0.5 flex items-center gap-1 text-[10px] leading-none text-gray-500 dark:text-gray-400">
+      <span className="mt-0.5 flex items-center gap-1 text-xs leading-none text-muted-foreground">
         {isHome ? (
           <Home className="w-2 h-2 text-indigo-500 dark:text-indigo-400" aria-label="Home timezone" />
         ) : (
@@ -209,7 +209,7 @@ function ClockItemColumn({
         )}
       </span>
       {/* TZ abbreviation or UTC offset — centered */}
-      <span className="text-[9px] leading-none text-gray-400 dark:text-gray-500 mt-0.5 text-center">
+      <span className="text-xs leading-none text-muted-foreground mt-0.5 text-center">
         {cfg.showOffset && utcOffset ? utcOffset : tzAbbr}
       </span>
     </div>

@@ -49,7 +49,7 @@ export function SingleLinkConfigForm({ config, onChange }: WidgetConfigFormProps
           onChange={(e) => update({ url: e.target.value })}
         />
         {urlError && (
-          <p className="text-xs text-destructive">Please enter a valid URL</p>
+          <p className="text-xs text-status-danger">Please enter a valid URL</p>
         )}
       </div>
 

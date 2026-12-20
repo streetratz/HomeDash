@@ -104,6 +104,7 @@ export function SettingsPage() {
   if (serverThemeMode && currentTheme !== serverThemeMode) {
     setCurrentTheme(serverThemeMode);
     applyTheme(serverThemeMode);
+    storeTheme(serverThemeMode);
   }
 
   function handleThemeToggle(newMode: ThemeMode) {

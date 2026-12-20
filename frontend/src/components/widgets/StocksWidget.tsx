@@ -107,7 +107,7 @@ export function StocksWidget({ widget }: WidgetDisplayProps) {
 
   if (error && !data) {
     return (
-      <div className="flex items-center justify-center h-full text-destructive text-sm">
+      <div className="flex items-center justify-center h-full text-status-danger text-sm">
         <p>Failed to load stock data</p>
       </div>
     );

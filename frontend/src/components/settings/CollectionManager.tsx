@@ -436,7 +436,7 @@ export function CollectionManager() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="min-h-10 text-destructive hover:text-destructive"
+                      className="min-h-10 text-status-danger hover:text-status-danger"
                       onClick={() => setRemoveId(s.id)}
                       aria-label={`Delete ${s.name || `event ${index + 1}`}`}
                     >
@@ -644,7 +644,7 @@ export function CollectionManager() {
           {preview && (
             <div className="space-y-2">
               {preview.blockers.map((b, i) => (
-                <p role="alert" key={i} className="text-sm text-destructive">
+                <p role="alert" key={i} className="text-sm text-status-danger">
                   {b.message}
                 </p>
               ))}
@@ -662,7 +662,7 @@ export function CollectionManager() {
         </fieldset>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-status-danger">
           {error}
         </p>
       )}

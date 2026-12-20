@@ -385,7 +385,7 @@ function BirthdayEditor({
               <p className="text-sm text-muted-foreground">Loading birthdays…</p>
             )}
             {birthdaysQuery.isError && (
-              <p className="text-sm text-destructive">Birthdays could not be loaded.</p>
+              <p className="text-sm text-status-danger">Birthdays could not be loaded.</p>
             )}
             {!birthdaysQuery.isLoading && birthdays.length === 0 && (
               <div className="rounded-md border border-dashed border-border p-5 text-center">
@@ -429,7 +429,7 @@ function BirthdayEditor({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-10 w-10 text-destructive hover:text-destructive"
+                        className="h-10 w-10 text-status-danger hover:text-status-danger"
                         aria-label={`Delete ${[birthday.firstName, birthday.lastName]
                           .filter(Boolean)
                           .join(' ')}`}

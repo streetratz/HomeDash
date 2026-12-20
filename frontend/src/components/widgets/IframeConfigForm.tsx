@@ -23,7 +23,7 @@ export function IframeConfigForm({ config, onChange }: WidgetConfigFormProps) {
           placeholder="https://example.com"
         />
         {!isValidUrl && (
-          <p className="text-xs text-destructive">URL must start with http:// or https://</p>
+          <p className="text-xs text-status-danger">URL must start with http:// or https://</p>
         )}
       </div>
 

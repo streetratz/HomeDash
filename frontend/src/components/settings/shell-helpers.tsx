@@ -231,7 +231,7 @@ export function ExtraTimezoneRow({
         size="icon"
         onClick={onRemove}
         aria-label="Remove clock"
-        className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+        className="h-7 w-7 shrink-0 text-muted-foreground hover:text-status-danger"
       >
         <X className="h-3.5 w-3.5" />
       </Button>

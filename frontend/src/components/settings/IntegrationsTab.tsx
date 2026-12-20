@@ -1489,7 +1489,7 @@ function PhotoSourcesPanel() {
                 disabled={deleteSource.isPending}
                 aria-label={`Delete ${source.name}`}
               >
-                <Trash2 className="h-4 w-4 text-destructive" />
+                <Trash2 className="h-4 w-4 text-status-danger" />
               </Button>
             </div>
           ))}

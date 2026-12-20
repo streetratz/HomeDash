@@ -127,7 +127,7 @@ export function WidgetListEditor({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="no-drag h-7 w-7 text-destructive hover:text-destructive"
+                          className="no-drag h-7 w-7 text-status-danger hover:text-status-danger"
                           onClick={() => setDeleteTarget(widget)}
                           aria-label={`Delete ${name}`}
                         >

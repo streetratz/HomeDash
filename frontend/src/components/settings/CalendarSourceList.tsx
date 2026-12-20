@@ -257,7 +257,7 @@ export function CalendarSourceList() {
                     <Clock3 className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>Synced {formatSyncTime(source.lastSyncAt)}</span>
                     {source.lastSyncError && (
-                      <span className="font-medium text-destructive" title={source.lastSyncError}>
+                      <span className="font-medium text-status-danger" title={source.lastSyncError}>
                         · Error
                       </span>
                     )}
@@ -313,7 +313,7 @@ export function CalendarSourceList() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className={`${canEdit ? 'col-span-2' : ''} min-h-10 text-destructive hover:text-destructive sm:col-span-1 sm:ml-auto sm:min-h-9`}
+                      className={`${canEdit ? 'col-span-2' : ''} min-h-10 text-status-danger hover:text-status-danger sm:col-span-1 sm:ml-auto sm:min-h-9`}
                       aria-label={`Delete ${source.name}`}
                     >
                       <Trash2 className="mr-2 h-3.5 w-3.5" />

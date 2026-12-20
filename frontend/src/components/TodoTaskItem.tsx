@@ -106,7 +106,7 @@ export function TodoTaskItem({ item, listColor, onToggleComplete, onDelete }: To
       {/* Delete button */}
       <button
         type="button"
-        className="shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100 focus:opacity-100"
+        className="shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-status-danger group-hover:opacity-100 focus:opacity-100"
         onClick={() => onDelete(item.id)}
         aria-label="Delete task"
       >

@@ -112,7 +112,7 @@ function ServerInfoSection() {
           <p className="py-2 text-sm text-muted-foreground">Loading…</p>
         )}
         {isError && (
-          <p className="py-2 text-sm text-destructive">Failed to load server info</p>
+          <p className="py-2 text-sm text-status-danger">Failed to load server info</p>
         )}
         {data && !data.nodeVersion && (
           <p className="py-2 text-sm text-muted-foreground">
