@@ -5,6 +5,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
 import YahooFinance from 'yahoo-finance2';
+import { getAppLogger } from '../lib/logger.js';
 
 const yahooFinance = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
@@ -126,7 +127,7 @@ export async function getQuotes(symbols: string[]): Promise<StockQuote[]> {
         results.push(quote);
       }
     } catch (err) {
-      console.error('[stock-service] quote fetch error:', err);
+      getAppLogger().error({ component: 'stocks', err }, 'Stock quote fetch failed');
       // Return whatever we got from cache for the failed ones
     }
   }
@@ -153,7 +154,7 @@ export async function searchSymbol(query: string): Promise<SymbolSearchResult[]>
         typeDisp: (q['typeDisp'] as string) || (q['quoteType'] as string) || '',
       }));
   } catch (err) {
-    console.error('[stock-service] search error:', err);
+    getAppLogger().error({ component: 'stocks', err }, 'Stock symbol search failed');
     return [];
   }
 }
@@ -187,7 +188,7 @@ export async function getCandles(symbol: string, days: number = 5): Promise<Cand
     setCache(candleCache, cacheKey, candles, CANDLE_TTL);
     return candles;
   } catch (err) {
-    console.error('[stock-service] candles error:', err);
+    getAppLogger().error({ component: 'stocks', err }, 'Stock candle fetch failed');
     return [];
   }
 }
@@ -212,7 +213,7 @@ export async function getFxRate(from: string, to: string): Promise<number> {
     setCache(fxCache, pair, rate, FX_TTL);
     return rate;
   } catch (err) {
-    console.error('[stock-service] FX rate error:', err);
+    getAppLogger().error({ component: 'stocks', err }, 'FX rate fetch failed');
     // Try inverse
     const inversePair = `${to}${from}=X`;
     try {

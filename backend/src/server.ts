@@ -164,7 +164,7 @@ async function shutdown(app: Awaited<ReturnType<typeof buildServer>>, signal: st
   process.exit(0);
 }
 
-if (process.env['NODE_ENV'] !== 'test') {
+if (getEnv().NODE_ENV !== 'test') {
   void (async () => {
     const app = await buildServer();
     process.on('SIGTERM', () => void shutdown(app, 'SIGTERM'));

@@ -760,7 +760,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
       const result = await runDiagnostics();
       return reply.send(result);
     } catch (err) {
-      console.error('[sonos] diagnostics failed:', err);
+      request.log.error({ err }, 'Sonos diagnostics failed');
       return reply.status(500).send({ error: 'Diagnostics failed', detail: String(err) });
     }
   });

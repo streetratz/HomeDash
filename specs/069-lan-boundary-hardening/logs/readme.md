@@ -9,6 +9,7 @@
 | 03 | No Published Sourcemaps | ✅ Complete | [03-phase-sourcemaps.md](03-phase-sourcemaps.md) |
 | 04 | Self-Hosted Icons and CSP | ✅ Complete | [04-phase-icons-csp.md](04-phase-icons-csp.md) |
 | 05 | UniFi Certificate Pinning | ✅ Complete | [05-phase-unifi-pinning.md](05-phase-unifi-pinning.md) |
+| 06 | Central Configuration and Logging | ✅ Complete | [06-phase-config-logging.md](06-phase-config-logging.md) |
 
 ## Overall Status
 

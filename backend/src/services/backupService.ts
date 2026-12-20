@@ -19,6 +19,7 @@ import {
 import { AppError, ErrorCode, Errors } from '../lib/errors.js';
 import { invalidateCollectionEpoch, validateCollectionBackup } from './collectionService.js';
 import { getAppLogger } from '../lib/logger.js';
+import { getAppVersion } from '../lib/appVersion.js';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { eq } from 'drizzle-orm';
 import crypto from 'node:crypto';
@@ -280,12 +281,6 @@ function prepareRestoreData(
 }
 
 // ── Export ────────────────────────────────────────────────────────────────────
-
-/** Read package.json version at import time. */
-function getAppVersion(): string {
-  // Fallback; overridden in tests if needed
-  return process.env['APP_VERSION'] ?? '1.0.0';
-}
 
 export function exportBackup(): BackupFile {
   const log = getAppLogger();

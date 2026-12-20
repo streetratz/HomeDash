@@ -36,8 +36,21 @@ function selfSigned(dir: string, name: string): Pem {
   const cert = path.join(dir, `${name}.crt`);
   execFileSync(
     'openssl',
-    ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', cert,
-      '-days', '1', '-subj', `/CN=${name}`],
+    [
+      'req',
+      '-x509',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-keyout',
+      key,
+      '-out',
+      cert,
+      '-days',
+      '1',
+      '-subj',
+      `/CN=${name}`,
+    ],
     { stdio: 'ignore' },
   );
   const pem = { key: fs.readFileSync(key, 'utf8'), cert: fs.readFileSync(cert, 'utf8') };
@@ -88,16 +101,25 @@ describe('UniFi certificate pinning', () => {
     cookie = extractCookies(login.headers);
     csrf = extractCsrfToken(login.body as Record<string, unknown>);
 
-    const dashboardId = (await admin(testApp.request.post('/api/admin/dashboards')).send({ name: 'U' })).body.id;
+    const dashboardId = (
+      await admin(testApp.request.post('/api/admin/dashboards')).send({ name: 'U' })
+    ).body.id;
     const placeholderId = (
       await admin(testApp.request.post(`/api/admin/dashboards/${dashboardId}/placeholders`)).send({
-        x: 0, y: 0, w: 4, h: 3,
+        x: 0,
+        y: 0,
+        w: 4,
+        h: 3,
       })
     ).body.id;
     widgetId = (
-      await admin(testApp.request.post(`/api/admin/placeholders/${placeholderId}/widgets`)).send({ type: 'unifi' })
+      await admin(testApp.request.post(`/api/admin/placeholders/${placeholderId}/widgets`)).send({
+        type: 'unifi',
+      })
     ).body.id;
-    const saved = await admin(testApp.request.put(`/api/unifi/config/${widgetId}`)).send(credentials());
+    const saved = await admin(testApp.request.put(`/api/unifi/config/${widgetId}`)).send(
+      credentials(),
+    );
     expect(saved.status).toBe(200);
   });
 
@@ -123,7 +145,9 @@ describe('UniFi certificate pinning', () => {
     expect(stats.status).toBe(502);
     expect(stats.body.error).toBe(CERTIFICATE_CHANGED_MESSAGE);
 
-    const test = await admin(testApp.request.post(`/api/unifi/config/${widgetId}/test`)).send(credentials());
+    const test = await admin(testApp.request.post(`/api/unifi/config/${widgetId}/test`)).send(
+      credentials(),
+    );
     expect(test.body).toMatchObject({ success: false, message: CERTIFICATE_CHANGED_MESSAGE });
     expect((await getConfig()).certificateFingerprint).toBe(certA.fingerprint);
   });
@@ -136,7 +160,9 @@ describe('UniFi certificate pinning', () => {
       .set(csrfHeader(viewer.csrfToken));
     expect(denied.status).toBe(403);
 
-    const reset = await admin(testApp.request.post(`/api/unifi/config/${widgetId}/trust-reset`)).send();
+    const reset = await admin(
+      testApp.request.post(`/api/unifi/config/${widgetId}/trust-reset`),
+    ).send();
     expect(reset.status).toBe(200);
     expect(reset.body.certificateFingerprint).toBeNull();
 
@@ -146,11 +172,17 @@ describe('UniFi certificate pinning', () => {
   });
 
   it('keeps the pin when credentials change and clears it when the URL changes', async () => {
-    await admin(testApp.request.put(`/api/unifi/config/${widgetId}`)).send({ ...credentials(), password: 'p2' });
+    await admin(testApp.request.put(`/api/unifi/config/${widgetId}`)).send({
+      ...credentials(),
+      password: 'p2',
+    });
     expect((await getConfig()).certificateFingerprint).toBe(certB.fingerprint);
 
     const moved = baseUrl.replace('127.0.0.1', 'localhost');
-    await admin(testApp.request.put(`/api/unifi/config/${widgetId}`)).send({ ...credentials(), baseUrl: moved });
+    await admin(testApp.request.put(`/api/unifi/config/${widgetId}`)).send({
+      ...credentials(),
+      baseUrl: moved,
+    });
     expect((await getConfig()).certificateFingerprint).toBeNull();
   });
 });

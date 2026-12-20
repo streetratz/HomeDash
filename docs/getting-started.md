@@ -128,6 +128,7 @@ volumes:
 | `ALLOWED_ORIGINS`         | _(empty)_      | Comma-separated CORS allowlist; empty = same-origin only  |
 | `TRUST_PROXY`             | _(unset)_      | Set when running behind a reverse proxy                   |
 | `LOG_LEVEL`               | `info`         | Log verbosity: `debug`, `info`, `warn`, `error`           |
+| `PHOTOS_DIR`              | `/photos`      | Folder admins can browse for local photo sources          |
 
 When neither supported variable is set in production, HomeDash generates a random
 256-bit secret at `$HOMEDASH_DATA_DIR/.homedash-session-secret`, restricts the file to

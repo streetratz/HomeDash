@@ -19,6 +19,7 @@ import { uploadedAssets } from '../db/schema/index.js';
 import { Errors } from '../lib/errors.js';
 import { getDataDir } from '../config/dataDir.js';
 import { setLogoAsset } from './shellSettingsService.js';
+import { getAppLogger } from '../lib/logger.js';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -194,7 +195,7 @@ export function uploadLogo(fileBuffer: Buffer, originalFilename: string): Upload
 
   // ── Generate favicons (best-effort — never fail the upload) ───────────────
   generateFaviconVariants(fileBuffer, contentType, logoDir).catch((err: unknown) => {
-    console.warn('[assetService] Failed to generate favicon variants:', err);
+    getAppLogger().warn({ component: 'assets', err }, 'Failed to generate favicon variants');
   });
 
   return {

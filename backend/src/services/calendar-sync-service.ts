@@ -13,6 +13,7 @@ import { fetchAndParseIcal, parseIcalBody } from './ical-service.js';
 import type { CalendarEvent } from './calendar-types.js';
 import { getSqliteDb } from '../db/sqlite.js';
 import { buildBirthdayEvents } from './birthday-calendar-service.js';
+import { getAppLogger } from '../lib/logger.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -202,14 +203,17 @@ export async function syncSource(
           .where(eq(calendarSources.id, sourceId))
           .run();
       } catch (innerErr) {
-        console.error(
-          `[calendar-sync] Failed to update error status for source ${sourceId}:`,
-          innerErr,
+        getAppLogger().error(
+          { component: 'calendar-sync', sourceId, err: innerErr },
+          'Failed to record calendar sync error',
         );
       }
     }
 
-    console.error(`[calendar-sync] Error syncing source ${sourceId}: ${message}`);
+    getAppLogger().error(
+      { component: 'calendar-sync', sourceId, error: message },
+      'Calendar sync failed',
+    );
     return { sourceId, eventsUpserted: 0, eventsDeleted: 0, error: message };
   }
 }
@@ -220,8 +224,9 @@ let schedulerInterval: ReturnType<typeof setInterval> | null = null;
 
 /** @deprecated Use scheduledJobService.startScheduler() instead. */
 export function startSyncScheduler(): void {
-  console.warn(
-    '[calendar-sync] startSyncScheduler() is deprecated — use scheduledJobService.startScheduler()',
+  getAppLogger().warn(
+    { component: 'calendar-sync' },
+    'startSyncScheduler() is deprecated — use scheduledJobService.startScheduler()',
   );
   if (schedulerInterval) return;
 
@@ -232,8 +237,9 @@ export function startSyncScheduler(): void {
 
 /** @deprecated Use scheduledJobService.stopScheduler() instead. */
 export function stopSyncScheduler(): void {
-  console.warn(
-    '[calendar-sync] stopSyncScheduler() is deprecated — use scheduledJobService.stopScheduler()',
+  getAppLogger().warn(
+    { component: 'calendar-sync' },
+    'stopSyncScheduler() is deprecated — use scheduledJobService.stopScheduler()',
   );
   if (schedulerInterval) {
     clearInterval(schedulerInterval);
@@ -273,6 +279,6 @@ export async function runScheduledSync(): Promise<void> {
       await syncSource(source.id);
     }
   } catch (err) {
-    console.error('[calendar-sync] Scheduler error:', err);
+    getAppLogger().error({ component: 'calendar-sync', err }, 'Calendar sync scheduler error');
   }
 }

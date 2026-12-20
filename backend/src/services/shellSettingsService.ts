@@ -11,6 +11,7 @@ import { getDb } from '../db/drizzle.js';
 import { appShellSettings, uploadedAssets } from '../db/schema/index.js';
 import { Errors } from '../lib/errors.js';
 import { clearPublicWidgetSnapshotCache } from './publicWidgetSnapshotCache.js';
+import { getAppLogger } from '../lib/logger.js';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -184,7 +185,10 @@ export function getShellSettings(): ShellSettingsData {
     try {
       homeClockConfig = JSON.parse(row.homeClockConfig) as ClockDisplayConfig;
     } catch (e) {
-      console.warn('[shell-settings] Ignoring malformed homeClockConfig JSON', e);
+      getAppLogger().warn(
+        { component: 'shell-settings', err: e },
+        'Ignoring malformed homeClockConfig JSON',
+      );
     }
   }
 
