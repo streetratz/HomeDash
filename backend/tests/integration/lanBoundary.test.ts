@@ -267,7 +267,7 @@ describe('LAN boundary: scoped public reads', () => {
       '/api/geocode?name=London',
       `/api/photos/manifest?sourceId=${photoSourceId}`,
       `/api/photos/serve?sourceId=${photoSourceId}&key=a.jpg`,
-      '/api/icons/portainer.local',
+      '/api/icons/dashboard',
       '/api/system/info',
     ]) {
       expect((await testApp.request.get(url)).status, url).toBe(401);

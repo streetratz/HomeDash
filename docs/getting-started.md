@@ -305,5 +305,11 @@ All persistent data lives in `HOMEDASH_DATA_DIR`:
 
 - `homedash.db` — SQLite database (users, dashboards, widgets, settings)
 - `uploads/` — uploaded images (logos, backgrounds)
+- `icon-cache/` — app icons chosen in the icon picker. HomeDash downloads each
+  icon once from a pinned version of the
+  [dashboard-icons](https://github.com/walkxcode/dashboard-icons) set and serves
+  it locally, so browsers never contact a third party and cached icons keep
+  working without internet access. The folder can be deleted safely; icons are
+  downloaded again when next needed.
 
 Back up this directory to preserve all your data.

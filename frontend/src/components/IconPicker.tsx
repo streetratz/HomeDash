@@ -1,6 +1,7 @@
 /**
  * Searchable icon picker with two sources:
- *   1. Dashboard Icons — 2800+ colored app/service icons via walkxcode/dashboard-icons CDN
+ *   1. Dashboard Icons — 2800+ colored app/service icons, proxied and cached by
+ *      the HomeDash backend from a pinned walkxcode/dashboard-icons commit
  *   2. Generic Icons — Lucide monochrome SVG icons
  *
  * Dashboard icon keys are stored as "cdn:<name>" (e.g. "cdn:sonarr").
@@ -21,13 +22,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs.js';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-const CDN_BASE = 'https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons@main';
-const TREE_URL = `${CDN_BASE}/tree.json`;
+const ICON_LIST_URL = '/api/icons/dashboard';
 const INITIAL_LIMIT = 120;
 
-/** Resolve a stored icon key to a CDN image URL. */
+/** Resolve a stored "cdn:" icon name to its backend-served image URL. */
 export function cdnIconUrl(cdnName: string): string {
-  return `${CDN_BASE}/png/${cdnName}.png`;
+  return `/api/public/icons/dashboard/${encodeURIComponent(cdnName)}.png`;
 }
 
 /** Check if an icon key is a CDN dashboard icon. */
@@ -48,15 +48,13 @@ let fetchPromise: Promise<string[]> | null = null;
 function fetchDashboardIcons(): Promise<string[]> {
   if (cachedIconNames) return Promise.resolve(cachedIconNames);
   if (fetchPromise) return fetchPromise;
-  fetchPromise = fetch(TREE_URL)
-    .then((r) => r.json())
-    .then((data: { png?: string[] }) => {
-      const names = (data.png ?? [])
-        .map((f: string) => f.replace(/\.png$/, ''))
-        // Filter out dark/light variants — keep the base icon
-        .filter((n: string) => !n.endsWith('-dark') && !n.endsWith('-light'));
-      // Deduplicate and sort
-      cachedIconNames = [...new Set(names)].sort();
+  fetchPromise = fetch(ICON_LIST_URL)
+    .then((r) => {
+      if (!r.ok) throw new Error(`Icon list responded with ${r.status}`);
+      return r.json() as Promise<{ names: string[] }>;
+    })
+    .then((data) => {
+      cachedIconNames = data.names;
       return cachedIconNames;
     })
     .catch(() => {

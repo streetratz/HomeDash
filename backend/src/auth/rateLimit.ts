@@ -69,3 +69,16 @@ export const geocodeRateLimit: RateLimitOptions = {
       429,
     ),
 };
+
+/** Icons are immutable and browser-cached, so this only bounds first loads and misses. */
+export const iconRateLimit: RateLimitOptions = {
+  max: 600,
+  timeWindow: 60 * 1000,
+  keyGenerator: (request) => request.ip,
+  errorResponseBuilder: (_request, context) =>
+    new AppError(
+      ErrorCode.TOO_MANY_REQUESTS,
+      `Too many icon requests. Try again in ${Math.ceil(context.ttl / 1000)} seconds.`,
+      429,
+    ),
+};

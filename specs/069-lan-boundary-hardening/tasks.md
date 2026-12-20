@@ -6,8 +6,8 @@
 - [x] T004 Route-table authz test plus positive and negative integration tests (#37).
 - [x] T005 Single widget-config validator on every write path, with new schemas (#38).
 - [x] T006 No production sourcemaps, never served (#39).
-- [ ] T007 Backend icon proxy and cache; IconPicker uses it (#41).
-- [ ] T008 CSP: no inline scripts, no CDN `connect-src` (#40).
+- [x] T007 Backend icon proxy and cache; IconPicker uses it (#41).
+- [x] T008 CSP: no inline scripts, no CDN `connect-src` (#40).
 - [ ] T009 UniFi certificate pinning with re-trust (#42).
 - [ ] T010 Central env access, docs, and pino-only logging (#43).
 - [ ] T011 CHANGELOG, Main Version bump, mandatory PR gates, and PR.
