@@ -11,9 +11,10 @@ describe('errorSummary', () => {
     expect(JSON.stringify(summary)).not.toContain('s3cr3t');
   });
 
-  it('drops codes that are not short identifiers', () => {
+  it('reports only allowlisted names and codes', () => {
     const err = Object.assign(new Error('x'), { code: 'session=abc def' });
-    expect(errorSummary(err)).toEqual({ errorName: 'Error' });
+    err.name = 'token=s3cr3t';
+    expect(errorSummary(err)).toEqual({ errorName: 'OtherError' });
   });
 
   it('summarises non-Error throwables by type only', () => {

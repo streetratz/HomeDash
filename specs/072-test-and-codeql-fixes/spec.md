@@ -25,7 +25,8 @@ a red check always means a real problem.
   them.
 - **FR-005 (#91)**: Log calls in error paths MUST NOT include raw error
   messages that can carry provider response bodies, SQL bind values or request
-  URLs.
+  URLs. Logged error names and codes MUST come from a fixed allowlist rather
+  than from the error object.
 - **FR-006 (#91)**: The photo folder browser MUST reject directories outside
   `PHOTOS_DIR`, including siblings that share its path prefix.
 - **FR-007 (#91)**: HTML stripping MUST repeat until no tag remains.

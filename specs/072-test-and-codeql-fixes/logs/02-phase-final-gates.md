@@ -23,5 +23,13 @@
 | 11–14 | incomplete-url-substring-sanitization | test mocks | Fixed: hostname equality |
 | 6–10, 18 | request-forgery | status checks, Pi-hole, art cache | Won't fix: admin + CSRF only, fetching admin-configured LAN services by design. The art cache validates every redirect hop. |
 
+### CI follow-up
+
+The first PR analysis reported the four OAuth calls again as new alerts
+(#49–#52): CodeQL tracked taint through `err.name` and `err.code`.
+`errorSummary` now reports only names and codes from fixed allowlists (anything
+else becomes `OtherError`). Typecheck, lint and the backend suite (874 tests)
+pass after the change.
+
 Alerts not closed by the rescan of `main` after merge are dismissed with the
 reasons above.
