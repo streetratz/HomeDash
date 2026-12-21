@@ -1,0 +1,39 @@
+[WebServer] $ node scripts/start-e2e-server.mjs
+
+[WebServer] $ tsc --noEmit && vite build
+
+[WebServer] Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+[WebServer]   npx update-browserslist-db@latest
+[WebServer]   Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+[WebServer]
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+Running 21 tests using 1 worker
+
+[1/21] [setup] › tests/e2e/auth.setup.ts:17:3 › Authenticated E2E setup › completes first-run and stores the admin session
+[2/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[3/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[4/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[5/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[6/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[7/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[8/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[9/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[10/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[11/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[12/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[13/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[14/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[15/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[16/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[17/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[18/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[19/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[20/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+[21/21] [mobile-safari] › tests/e2e/phoneEditing.mobile.spec.ts:13:1 › phone edit mode reorders containers for phones without moving the desktop layout
+  21 passed (1.5m)

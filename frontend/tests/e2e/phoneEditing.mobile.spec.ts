@@ -73,11 +73,21 @@ test('phone edit mode reorders containers for phones without moving the desktop 
     await expect(page.getByRole('button', { name: 'Move Charlie down' })).toBeFocused();
 
     await page.getByRole('button', { name: 'Open menu' }).click();
+    const layoutSaved = page.waitForResponse(
+      (r) => r.request().method() === 'PUT' && r.url().endsWith(`/api/admin/dashboards/${dashboard.id}/layout`),
+    );
     await page.getByRole('button', { name: 'Save Dashboard' }).click();
-    await expect(page.getByRole('list', { name: 'Phone order' })).toHaveCount(0);
+    expect((await layoutSaved).ok(), 'Layout save').toBe(true);
+    // #134: the closing menu hides the editor from the accessibility tree while
+    // the save is in flight, so wait for the editor to leave the DOM.
+    await expect(page.locator('[data-phone-edit]')).toHaveCount(0);
 
-    const titles = page.getByText(/^(Alpha|Bravo|Charlie)$/);
-    await expect(titles).toHaveText(['Charlie', 'Alpha', 'Bravo']);
+    // Empty tiles show no title in view mode; their Configure buttons are named.
+    const tiles = page.getByRole('button', { name: /^Configure (Alpha|Bravo|Charlie)$/ });
+    await expect(tiles).toHaveCount(3);
+    for (const [i, title] of ['Charlie', 'Alpha', 'Bravo'].entries()) {
+      await expect(tiles.nth(i)).toHaveAccessibleName(`Configure ${title}`);
+    }
 
     const saved = await page.request.get(`/api/admin/dashboards/${dashboard.id}`, { headers });
     await expectApiOk(saved, 'Load dashboard');
