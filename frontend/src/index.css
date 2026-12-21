@@ -264,31 +264,22 @@
   animation: ss-fade 2s ease-in-out;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-in {
-    animation: none;
-  }
-  .animate-ken-burns {
-    animation: none;
-  }
-  .animate-marquee {
-    animation: none;
-  }
-  [class*='animate-eq-'] {
-    animation: none;
-  }
-  .ss-transition-fade {
-    animation: none;
-  }
-  .ss-transition-slide {
-    animation: none;
-  }
-  .ss-kenburns {
-    animation: none;
-  }
-  .ss-transition-crossfade {
-    animation: none;
-  }
+/* Reduced motion: set on <html> by public/theme-init.js and state/motion.ts
+   when the OS asks for it or the viewer turns on "Reduce motion". */
+:root.reduce-motion .animate-fade-in,
+:root.reduce-motion .animate-ken-burns,
+:root.reduce-motion .animate-marquee,
+:root.reduce-motion [class*='animate-eq-'],
+:root.reduce-motion .ss-transition-fade,
+:root.reduce-motion .ss-transition-slide,
+:root.reduce-motion .ss-kenburns,
+:root.reduce-motion .ss-transition-crossfade {
+  animation: none;
+}
+
+/* The ping ring duplicates the solid status dot, so hide it when still. */
+:root.reduce-motion .animate-ping {
+  display: none;
 }
 
 /* Equalizer bar animations for now-playing */
@@ -455,12 +446,10 @@
   border-color: rgba(147, 51, 234, 0.14);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ss-aurora-bg::before,
-  .ss-aurora-australis-bg::before {
-    animation: none;
-    transform: none;
-  }
+:root.reduce-motion .ss-aurora-bg::before,
+:root.reduce-motion .ss-aurora-australis-bg::before {
+  animation: none;
+  transform: none;
 }
 
 /* ── Touch-friendly range inputs ────────────────────────────────────────── */

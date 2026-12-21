@@ -16,3 +16,15 @@ try {
 } catch (_) {
   // Storage can be unavailable (private mode); keep the default theme.
 }
+
+// Reduce motion when the OS asks for it or this device opted in.
+var reduceMotion =
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+try {
+  reduceMotion = reduceMotion || localStorage.getItem('homedash_reduce_motion') === 'reduce';
+} catch (_) {
+  // Storage can be unavailable (private mode); the OS setting still applies.
+}
+if (reduceMotion) {
+  document.documentElement.classList.add('reduce-motion');
+}

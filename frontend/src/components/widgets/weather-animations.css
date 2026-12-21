@@ -235,3 +235,17 @@
   0%, 100% { transform: translateX(0); }
   50% { transform: translateX(-50px); }
 }
+
+/* ── Reduced motion (see state/motion.ts) ───────────────────────────── */
+/* Keep the sky as a still backdrop; drop falling particles and flashes. */
+:root.reduce-motion .weather-particles,
+:root.reduce-motion .weather-particles *,
+:root.reduce-motion .weather-particles::before,
+:root.reduce-motion .weather-particles::after {
+  animation: none;
+}
+:root.reduce-motion .weather-drop,
+:root.reduce-motion .weather-flake,
+:root.reduce-motion .weather-lightning {
+  display: none;
+}

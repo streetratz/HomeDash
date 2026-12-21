@@ -5,12 +5,12 @@
  * - Smooth crossfade between two layered images
  * - Configurable fit mode (cover/contain/fill)
  * - Optional filename caption overlay
- * - Pause-on-hover support
+ * - Pauses while hovered, plus a named pause/resume button
  * - Pre-loads next image for seamless transitions
  */
 
 import { useState } from 'react';
-import { Image as ImageIcon, ImageOff } from 'lucide-react';
+import { Image as ImageIcon, ImageOff, Pause, Play } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
 import { WidgetState } from './WidgetState.js';
 import type { PhotoFrameConfig } from '../../state/dashboards.js';
@@ -24,7 +24,8 @@ const FIT_CLASSES: Record<string, string> = {
 
 export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
   const config = (widget.config ?? {}) as Partial<PhotoFrameConfig>;
-  const [isPaused, setIsPaused] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isUserPaused, setIsUserPaused] = useState(false);
 
   const {
     currentUrl,
@@ -40,7 +41,7 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
     scope: { kind: 'widget', widgetId: widget.id },
     intervalSeconds: config.intervalSeconds ?? 30,
     shuffle: config.shuffle ?? true,
-    paused: isPaused,
+    paused: isHovered || isUserPaused,
   });
 
   const fitClass = FIT_CLASSES[config.fitMode ?? 'cover'] ?? 'object-cover';
@@ -84,9 +85,9 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden bg-media/20 [[data-auto-height]_&]:aspect-[4/3] [[data-auto-height]_&]:h-auto"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      className="group relative h-full w-full overflow-hidden bg-media/20 [[data-auto-height]_&]:aspect-[4/3] [[data-auto-height]_&]:h-auto"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
     >
       {/* Current image */}
       {currentUrl && (
@@ -107,6 +108,24 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
           className="hidden"
           loading="eager"
         />
+      )}
+
+      {imageCount > 1 && (
+        <button
+          type="button"
+          onClick={() => setIsUserPaused((p) => !p)}
+          aria-label={isUserPaused ? 'Resume slideshow' : 'Pause slideshow'}
+          data-testid="photo-frame-pause"
+          className={`group/pause absolute right-1 top-1 z-10 flex h-11 w-11 items-center justify-center rounded-full transition-opacity duration-150 focus-visible:opacity-100 focus-visible:outline-none group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${isUserPaused ? 'opacity-100' : 'opacity-0'}`}
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-media/60 text-media-fg ring-ring group-focus-visible/pause:ring-2">
+            {isUserPaused ? (
+              <Play className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Pause className="h-4 w-4" aria-hidden="true" />
+            )}
+          </span>
+        </button>
       )}
 
       {/* Caption overlay */}
