@@ -9,6 +9,7 @@
 | Upgrade gate | Passed: migrations 36 → 37; 32 tables preserved; 0 FK violations ([02-upgrade-gate.log](./02-upgrade-gate.log)). |
 | Seeded upgrade | A `main` image seeded with two Links Lists and two Single Links, upgraded to the candidate: ids, order, icons, hero background and visibility converted as specified; `links_list_items` emptied; 0 FK violations ([02-seeded-upgrade.log](./02-seeded-upgrade.log)). |
 | Lint | `pnpm lint` passed with zero warnings. |
+| CI fix-up | First PR run failed `git diff --check` (blank lines at EOF) and E2E `importExport.spec.ts`, which still expected legacy `links` in the export. The import dialog preview also counted only legacy links, so it showed "0 links" for Links widgets. Fixed: the preview now counts widget `shortcuts`, and the spec asserts the converted Links widget. `importExport.spec.ts` 3 passed; frontend unit 336 passed; typecheck and lint clean. |
 
 ## UI review (design-taste, emil-design-eng)
 

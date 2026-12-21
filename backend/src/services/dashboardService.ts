@@ -1747,4 +1747,3 @@ export function reorderWidgets(placeholderId: string, orderedIds: string[]): Wid
       updatedAt: r.updatedAt,
     }));
 }
-

@@ -76,4 +76,3 @@ stderr | src/components/__tests__/EmptyDashboard.test.tsx > EmptyDashboard > giv
       Tests  336 passed (336)
    Start at  14:58:21
    Duration  5.82s (transform 2.72s, setup 2ms, collect 13.86s, tests 10.94s, environment 20.01s, prepare 3.04s)
-

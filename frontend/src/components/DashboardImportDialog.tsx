@@ -36,6 +36,7 @@ interface ImportPayload {
     widgets: Array<{
       type: string;
       links?: Array<{ title: string }>;
+      shortcuts?: unknown[];
     }>;
     links?: Array<{ title: string }>;
     [key: string]: unknown;
@@ -141,7 +142,11 @@ export function DashboardImportDialog({ open, onOpenChange }: Props) {
       (sum, ph) =>
         sum +
         (ph.links?.length ?? 0) +
-        ph.widgets.reduce((widgetSum, widget) => widgetSum + (widget.links?.length ?? 0), 0),
+        ph.widgets.reduce(
+          (widgetSum, widget) =>
+            widgetSum + (widget.links?.length ?? 0) + (widget.shortcuts?.length ?? 0),
+          0,
+        ),
       0,
     ) ?? 0;
 
