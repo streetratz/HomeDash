@@ -4,7 +4,10 @@ test.describe('Settings navigation', () => {
   test('mobile drawer flattens appearance panels into direct destinations', async ({ page }) => {
     await page.goto('/settings');
 
-    const trigger = page.getByRole('button', { name: 'Open settings navigation' });
+    // One hamburger (the app menu); the section switcher names where you are.
+    await expect(page.getByRole('button', { name: /menu|navigation/i })).toHaveCount(1);
+    const trigger = page.getByRole('button', { name: /^Settings section:/ });
+    await expect(trigger).toContainText('General');
     await trigger.click();
 
     const drawer = page.getByRole('navigation', { name: 'Settings sections' });

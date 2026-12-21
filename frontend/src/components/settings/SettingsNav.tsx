@@ -1,16 +1,15 @@
 /**
  * Unified Settings navigation, driven by {@link SETTINGS_GROUPS}. Desktop renders
  * a grouped left rail ({@link SettingsNav}) that collapses in place to an
- * icon-only rail, toggled by {@link SettingsRailToggle} in the page header (the
- * same far-left slot the mobile hamburger uses, so the affordance never moves);
- * mobile renders a hamburger that opens the same list in a slide-in drawer
- * ({@link SettingsNavTrigger}) inline with the page title. The caller owns the
- * active leaf id, URL, and collapsed state; these components only render and
- * report selection.
+ * icon-only rail, toggled by {@link SettingsRailToggle} in the page header;
+ * mobile renders a full-width button naming the current section that opens the
+ * same list in a slide-in drawer ({@link SettingsNavTrigger}), so the app
+ * header keeps the only hamburger. The caller owns the active leaf id, URL,
+ * and collapsed state; these components only render and report selection.
  */
 
 import { useState } from 'react';
-import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '../ui/sheet.js';
 import { getVisibleGroups, type SettingsGroup } from './settingsNavConfig.js';
@@ -79,6 +78,10 @@ export function SettingsNavTrigger({ activeLeafId, isAdmin, onSelect }: Settings
   const [drawerOpen, setDrawerOpen] = useState(false);
   const groups = getVisibleGroups(isAdmin);
 
+  const activeGroup = groups.find((group) => group.leaves.some((leaf) => leaf.id === activeLeafId));
+  const activeLeaf = activeGroup?.leaves.find((leaf) => leaf.id === activeLeafId);
+  const ActiveIcon = activeLeaf?.icon;
+
   function handleSelect(leafId: string) {
     setDrawerOpen(false);
     onSelect(leafId);
@@ -88,14 +91,25 @@ export function SettingsNavTrigger({ activeLeafId, isAdmin, onSelect }: Settings
     <div className="lg:hidden">
       <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
         <SheetTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-11 w-11 shrink-0"
-            aria-label="Open settings navigation"
+          <button
+            type="button"
+            className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm font-medium transition-colors hover:bg-accent/50"
           >
-            <Menu className="h-5 w-5" aria-hidden="true" />
-          </Button>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="sr-only">Settings section:</span>
+              {ActiveIcon && <ActiveIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+              {activeGroup && (
+                <>
+                  <span className="shrink-0 text-muted-foreground">{activeGroup.label}</span>
+                  <span aria-hidden="true" className="text-muted-foreground">
+                    ·
+                  </span>
+                </>
+              )}
+              <span className="truncate">{activeLeaf?.label ?? 'Choose a section'}</span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </button>
         </SheetTrigger>
         <SheetContent side="left" className="w-72 overflow-y-auto p-6">
           <SheetHeader className="mb-4 text-left">
@@ -138,8 +152,7 @@ export function SettingsNav({
 
 /**
  * Desktop-only control that collapses / expands {@link SettingsNav} in place.
- * It lives in the page header — the same far-left slot the mobile hamburger
- * occupies — so the collapse affordance has one stable location.
+ * It lives in the page header, left of the title.
  */
 export function SettingsRailToggle({
   collapsed,

@@ -84,7 +84,7 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden bg-media/20"
+      className="relative h-full w-full overflow-hidden bg-media/20 [[data-auto-height]_&]:aspect-[4/3] [[data-auto-height]_&]:h-auto"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >

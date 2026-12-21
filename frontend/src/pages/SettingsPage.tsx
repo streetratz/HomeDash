@@ -207,17 +207,17 @@ export function SettingsPage() {
     >
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex items-center gap-3">
-          <SettingsNavTrigger
-            activeLeafId={activeLeaf}
-            isAdmin={isAdmin}
-            onSelect={handleSelectLeaf}
-          />
           <SettingsRailToggle
             collapsed={railCollapsed}
             onToggle={() => setRailCollapsed((value) => !value)}
           />
           <h1 className="text-2xl font-semibold">Settings</h1>
         </div>
+        <SettingsNavTrigger
+          activeLeafId={activeLeaf}
+          isAdmin={isAdmin}
+          onSelect={handleSelectLeaf}
+        />
 
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-6">
           <SettingsNav

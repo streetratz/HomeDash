@@ -109,6 +109,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Container and Apply to Smaller Sizes move into a "More edit actions" menu,
   so Cancel and Save stay on screen at 820 px. A long site title now
   truncates instead of pushing the buttons off the edge.
+- **Phone polish** (#58): Photo Frame keeps a 4:3 frame in the stacked phone
+  layout instead of collapsing to a thin line. On phones and tablets,
+  Settings replaces its second ☰ button with a full-width switcher that
+  names the current section (for example "Account · General"), so the app
+  menu is the only hamburger.
 
 ## [3.3.0] - 2026-12-21
 
