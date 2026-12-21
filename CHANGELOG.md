@@ -55,6 +55,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   look in both themes, while browse lists and connection messages follow
   the active theme. The compact Sonos tile can now be opened from the
   keyboard, and its play/pause control is announced as Play or Pause.
+- **Theme-aware placeholder colours** (#83): placeholder borders and
+  backgrounds can now use colours that follow the theme ("Follows theme" in
+  the colour picker). Existing white borders show in the theme's text colour,
+  so they stay visible in light mode and look the same in dark mode. Stored
+  colours are not changed. Dashboard imports now reject placeholder
+  background colours that aren't a hex value or theme colour. **Downgrade
+  note:** placeholders saved with a theme colour show the browser's default
+  border colour on older versions; pick a hex colour again after
+  downgrading.
 
 ## [3.3.0] - 2026-12-21
 

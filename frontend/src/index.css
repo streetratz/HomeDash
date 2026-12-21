@@ -354,13 +354,11 @@
 }
 
 /* Light-mode card readability — boosts backdrop-blur and enforces minimum
-   opacity on card backgrounds so text stays readable against dark bg images.
-   Also forces light card color to override any user-configured dark bg. */
+   opacity on card backgrounds so text stays readable against dark bg images. */
 :root:not(.dark) .light-card-readability {
   backdrop-filter: blur(20px) saturate(1.4);
   -webkit-backdrop-filter: blur(20px) saturate(1.4);
   opacity: 0.88;
-  background-color: hsl(var(--card));
 }
 
 /* Shared inner widget surfaces. Keep enough translucency for configured dashboard

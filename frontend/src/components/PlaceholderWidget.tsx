@@ -16,6 +16,7 @@ import { useScreensaverActive } from '../hooks/useScreensaverActive.js';
 import { useWidgetVisibility } from '../hooks/useWidgetVisibility.js';
 import { WidgetRenderer } from './WidgetRenderer.js';
 import { WidgetHeaderProvider, useWidgetHeaderCollector } from './WidgetHeaderContext.js';
+import { resolveThemeColor } from '../lib/themeColor.js';
 
 interface PlaceholderWidgetProps {
   placeholder: PlaceholderView;
@@ -35,20 +36,21 @@ export function PlaceholderWidget({ placeholder, autoHeight }: PlaceholderWidget
   const cellRef = useRef<HTMLDivElement>(null);
   const onScreen = useWidgetVisibility(cellRef);
   const screensaverActive = useScreensaverActive();
+  const resolvedBorder = resolveThemeColor(borderColor, { adaptWhite: true });
 
   return (
     <WidgetActiveContext.Provider value={onScreen && !screensaverActive}>
       <div
         ref={cellRef}
         className={`relative flex w-full flex-col overflow-visible rounded-lg ${autoHeight ? '' : 'h-full'}`}
-        style={{ border: showBorder ? `${borderSize}px solid ${borderColor}` : `${borderSize}px solid transparent` }}
+        style={{ border: showBorder ? `${borderSize}px solid ${resolvedBorder}` : `${borderSize}px solid transparent` }}
       >
         {/* Pill title — floating overlay badge on border */}
         {visibleTitle && usePill && (
           <div
             className="absolute -top-3 left-3 z-20 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md shadow-sm"
             style={{
-              borderColor,
+              borderColor: resolvedBorder,
               backgroundColor: 'hsl(var(--card) / 0.7)',
               color: 'hsl(var(--foreground))',
             }}
@@ -71,7 +73,7 @@ export function PlaceholderWidget({ placeholder, autoHeight }: PlaceholderWidget
         ) : (
           <div
             className={`pointer-events-none absolute inset-0 rounded-[8px] light-card-readability ${backgroundColor ? '' : 'bg-card'}`}
-            style={{ opacity: bgOpacity, ...(backgroundColor ? { backgroundColor } : {}) }}
+            style={{ opacity: bgOpacity, ...(backgroundColor ? { backgroundColor: resolveThemeColor(backgroundColor, { fallback: 'card' }) } : {}) }}
             aria-hidden="true"
           />
         )}

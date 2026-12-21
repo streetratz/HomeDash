@@ -236,6 +236,35 @@ describe('Placeholder CRUD', () => {
     expect((res.body as Record<string, unknown>)['title']).toBe('My Section');
   });
 
+  it('PUT accepts theme-token colours and rejects unknown tokens', async () => {
+    const createRes = await testApp.request
+      .post(`/api/admin/dashboards/${dashboardId}/placeholders`)
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send({ x: 0, y: 4, w: 4, h: 2 });
+    const phId = (createRes.body as Record<string, unknown>)['id'] as string;
+
+    const ok = await testApp.request
+      .put(`/api/admin/placeholders/${phId}`)
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send({ borderColor: 'token:foreground' });
+    expect(ok.status).toBe(200);
+    expect((ok.body as Record<string, unknown>)['borderColor']).toBe('token:foreground');
+
+    for (const borderColor of ['token:evil', 'token:foreground;}', 'red', 'hsl(var(--primary))']) {
+      const bad = await testApp.request
+        .put(`/api/admin/placeholders/${phId}`)
+        .set('Cookie', sessionCookie)
+        .set(csrfHeader(csrfToken))
+        .set('Content-Type', 'application/json')
+        .send({ borderColor });
+      expect(bad.status).toBe(422);
+    }
+  });
+
   it('DELETE removes a placeholder', async () => {
     const createRes = await testApp.request
       .post(`/api/admin/dashboards/${dashboardId}/placeholders`)
@@ -676,6 +705,29 @@ describe('Widget config validation in layout save', () => {
         ]),
       );
     expect(res.status).toBe(200);
+  });
+
+  it('layout PUT stores theme-token colours and rejects unknown ones', async () => {
+    const layout = makeLayout([]);
+    const placeholder = { ...layout.placeholders[0], borderColor: 'token:border-strong', backgroundColor: 'token:muted' };
+    const ok = await testApp.request
+      .put(layoutUrl())
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send({ placeholders: [placeholder] });
+    expect(ok.status).toBe(200);
+    const saved = await testApp.request.get(`/api/admin/dashboards/${dashboardId}`).set('Cookie', sessionCookie);
+    expect(JSON.stringify(saved.body)).toContain('"borderColor":"token:border-strong"');
+    expect(JSON.stringify(saved.body)).toContain('"backgroundColor":"token:muted"');
+
+    const bad = await testApp.request
+      .put(layoutUrl())
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send({ placeholders: [{ ...placeholder, backgroundColor: 'token:evil' }] });
+    expect(bad.status).toBe(422);
   });
 
   it('rejects invalid clock config (bad format)', async () => {
