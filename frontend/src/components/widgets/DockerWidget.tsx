@@ -6,9 +6,11 @@
  * - Color-coded state indicators (green=running, yellow=paused, red=stopped)
  * - Admin controls: start/stop/restart (when allowControls is true)
  * - Auto-refresh via polling
+ * - With several hosts, each host is a collapsible group with counts in its header (#27)
  */
 
-import { Container, Play, RotateCcw, Server, Square } from 'lucide-react';
+import { useCallback, useId, useState } from 'react';
+import { ChevronDown, Container, Play, RotateCcw, Server, Square } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../ui/button.js';
 import type { WidgetDisplayProps } from './registry.js';
@@ -218,6 +220,44 @@ function DockerWidgetError({
   );
 }
 
+const COLLAPSED_STORAGE_PREFIX = 'homedash.docker.collapsed.';
+
+function readCollapsed(widgetInstanceId: string): string[] {
+  try {
+    const parsed: unknown = JSON.parse(
+      window.localStorage.getItem(COLLAPSED_STORAGE_PREFIX + widgetInstanceId) ?? '[]',
+    );
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Collapsed host groups, remembered per widget on this device (#27). */
+function useCollapsedHosts(widgetInstanceId: string) {
+  const [collapsed, setCollapsed] = useState(() => new Set(readCollapsed(widgetInstanceId)));
+
+  const toggle = useCallback(
+    (connectionId: string) => {
+      setCollapsed((previous) => {
+        const next = new Set(previous);
+        if (!next.delete(connectionId)) next.add(connectionId);
+        try {
+          const key = COLLAPSED_STORAGE_PREFIX + widgetInstanceId;
+          if (next.size === 0) window.localStorage.removeItem(key);
+          else window.localStorage.setItem(key, JSON.stringify([...next]));
+        } catch {
+          // Storage can be unavailable (private mode); the state still applies for this visit.
+        }
+        return next;
+      });
+    },
+    [widgetInstanceId],
+  );
+
+  return { collapsed, toggle };
+}
+
 function DockerHostSection({
   host,
   widgetInstanceId,
@@ -225,6 +265,8 @@ function DockerHostSection({
   maxContainers,
   showControls,
   showHostHeader,
+  collapsed = false,
+  onToggle,
 }: {
   host: DockerHost;
   widgetInstanceId: string;
@@ -232,7 +274,10 @@ function DockerHostSection({
   maxContainers: number;
   showControls: boolean;
   showHostHeader: boolean;
+  collapsed?: boolean;
+  onToggle?: () => void;
 }) {
+  const panelId = useId();
   const { data, isLoading, error, refetch, isFetching } = useDockerContainers(
     widgetInstanceId,
     host.connectionId,
@@ -240,6 +285,8 @@ function DockerHostSection({
   );
   const containers = data?.containers ?? [];
   const runningCount = containers.filter((container) => container.state === 'running').length;
+  const stoppedCount = containers.length - runningCount;
+  const failed = !!error && !data;
 
   // Sort before capping so the limit keeps running containers (#45).
   const displayed = [...containers]
@@ -258,63 +305,93 @@ function DockerHostSection({
   return (
     <section className={sectionClass} aria-label={`Docker host ${host.name}`}>
       {showHostHeader && (
-        <div className="sticky top-0 z-10 flex min-h-11 items-center gap-2 border-b border-border/50 bg-card/95 px-3 py-2 backdrop-blur">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={!collapsed}
+          aria-controls={panelId}
+          className="sticky top-0 z-10 flex min-h-11 w-full items-center gap-2 border-b border-border/50 bg-card/95 px-3 py-2 text-left backdrop-blur transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out motion-reduce:transition-none ${collapsed ? '-rotate-90' : ''}`}
+            aria-hidden="true"
+          />
           <Server className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="min-w-0 truncate text-xs font-semibold">{host.name}</span>
-        </div>
+          <span className="min-w-0 flex-1 truncate text-xs font-semibold">{host.name}</span>
+          {failed ? (
+            <span className="shrink-0 text-xs text-danger-fg">Unavailable</span>
+          ) : data ? (
+            <span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-success-fg" aria-hidden="true" />
+                {runningCount} running
+              </span>
+              {stoppedCount > 0 && (
+                <span className="flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-danger-fg" aria-hidden="true" />
+                  {stoppedCount} stopped
+                </span>
+              )}
+            </span>
+          ) : null}
+        </button>
       )}
 
-      {error && !data ? (
-        <DockerWidgetError
-          error={error}
-          fill={!showHostHeader}
-          onRetry={() => void refetch()}
-          retrying={isFetching}
-        />
-      ) : isLoading ? (
-        <WidgetSkeleton variant="list" rows={showHostHeader ? 2 : 4} />
-      ) : displayed.length === 0 ? (
-        <WidgetState
-          kind="empty"
-          icon={Container}
-          message="No containers found"
-          fill={!showHostHeader}
-        />
-      ) : (
-        <>
-          <div className="flex items-center gap-2 border-b border-border/50 px-3 py-1.5 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-success-fg" />
-              {runningCount} running
-            </span>
-            {containers.length - runningCount > 0 && (
-              <span className="flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-danger-fg" />
-                {containers.length - runningCount} stopped
-              </span>
-            )}
-            <span className="ml-auto">{containers.length} total</span>
-          </div>
-
-          <div className={listClass}>
-            {displayed.map((container) => (
-              <ContainerRow
-                key={container.id}
-                container={container}
-                showControls={showControls}
-                widgetInstanceId={widgetInstanceId}
-                connectionId={host.connectionId}
-                hostName={host.name}
-              />
-            ))}
-            {containers.length > maxContainers && (
-              <div className="py-1.5 text-center text-xs text-muted-foreground">
-                +{containers.length - maxContainers} more
+      <div id={panelId} hidden={collapsed} className={showHostHeader ? undefined : 'contents'}>
+        {failed ? (
+          <DockerWidgetError
+            error={error}
+            fill={!showHostHeader}
+            onRetry={() => void refetch()}
+            retrying={isFetching}
+          />
+        ) : isLoading ? (
+          <WidgetSkeleton variant="list" rows={showHostHeader ? 2 : 4} />
+        ) : displayed.length === 0 ? (
+          <WidgetState
+            kind="empty"
+            icon={Container}
+            message="No containers found"
+            fill={!showHostHeader}
+          />
+        ) : (
+          <>
+            {!showHostHeader && (
+              <div className="flex items-center gap-2 border-b border-border/50 px-3 py-1.5 text-xs text-muted-foreground">
+                <span className="flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-success-fg" />
+                  {runningCount} running
+                </span>
+                {stoppedCount > 0 && (
+                  <span className="flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-danger-fg" />
+                    {stoppedCount} stopped
+                  </span>
+                )}
+                <span className="ml-auto">{containers.length} total</span>
               </div>
             )}
-          </div>
-        </>
-      )}
+
+            <div className={listClass}>
+              {displayed.map((container) => (
+                <ContainerRow
+                  key={container.id}
+                  container={container}
+                  showControls={showControls}
+                  widgetInstanceId={widgetInstanceId}
+                  connectionId={host.connectionId}
+                  hostName={host.name}
+                />
+              ))}
+              {containers.length > maxContainers && (
+                <div className="py-1.5 text-center text-xs text-muted-foreground">
+                  +{containers.length - maxContainers} more
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
     </section>
   );
 }
@@ -325,6 +402,7 @@ export function DockerWidget({ widget }: WidgetDisplayProps) {
   const isAdmin = user?.role === 'admin';
   const showControls = (config.allowControls ?? false) && isAdmin;
   const hostsQuery = useDockerHosts(widget.id, !!widget.id);
+  const { collapsed, toggle } = useCollapsedHosts(widget.id);
 
   if (hostsQuery.error && !hostsQuery.data) {
     return (
@@ -372,6 +450,8 @@ export function DockerWidget({ widget }: WidgetDisplayProps) {
           host={host}
           {...sectionProps}
           showHostHeader
+          collapsed={collapsed.has(host.connectionId)}
+          onToggle={() => toggle(host.connectionId)}
         />
       ))}
     </div>
