@@ -35,7 +35,7 @@ import {
   usePiholeSetBlocking,
 } from '../../state/piholeHooks.js';
 import { useBootstrap } from '../../state/bootstrap.js';
-import { cdnIconUrl } from '../IconPicker.js';
+import { cdnIconUrl } from '../../lib/iconKeys.js';
 import type { PiholeStats, PiholeSystemHealth } from '../../state/piholeHooks.js';
 import { useIsPublicView } from '../../state/publicView.js';
 import { usePublicWidgetSnapshot } from '../../state/publicWidgets.js';
