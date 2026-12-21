@@ -47,7 +47,6 @@ const DATA_ROUTES: RouteCase[] = [
   { method: 'get', path: `/api/pihole/stats/${WIDGET_ID}` },
   { method: 'get', path: `/api/pihole/system/${WIDGET_ID}` },
   { method: 'get', path: `/api/unifi/stats/${WIDGET_ID}` },
-  { method: 'get', path: '/api/sonos/mode' },
   { method: 'get', path: '/api/sonos/service-labels' },
   { method: 'get', path: '/api/spotify/library/albums?limit=1&offset=0' },
   { method: 'get', path: `/api/stocks/${WIDGET_ID}/quotes` },
@@ -70,8 +69,6 @@ const ADMIN_ROUTES: RouteCase[] = [
   { method: 'post', path: `/api/pihole/blocking/${WIDGET_ID}`, body: { blocked: true } },
   { method: 'get', path: `/api/unifi/debug/${WIDGET_ID}` },
   { method: 'get', path: `/api/admin/app-shortcuts/${WIDGET_ID}/shortcuts` },
-  { method: 'get', path: '/api/sonos/config' },
-  { method: 'put', path: '/api/sonos/mode', body: { mode: 'local' } },
   { method: 'post', path: '/api/sonos/groups/group-1/reset' },
 ];
 
@@ -249,33 +246,24 @@ describe('Widget data is readable by non-admins (#100)', () => {
       expect(legacy.status).toBe(400);
       expect(legacy.body.message).toBe('A valid objectId is required');
     });
+  });
 
-    it.each([
-      '/api/sonos/groups/group-1/queue/add-container',
-      '/api/sonos/groups/group-1/queue/replace',
-    ])('%s rejects cloud mode without reporting success', async (path) => {
-      const setCloud = await call(
-        { method: 'put', path: '/api/sonos/mode', body: { mode: 'cloud' } },
-        admin,
-      );
-      expect(setCloud.status).toBe(200);
-
-      try {
-        const response = await call(
-          { method: 'post', path, body: { objectId: 'container-1' } },
-          user,
-        );
-        expect(response.status).toBe(400);
-        expect(response.body.message).toBe(
-          'Container queue mutations are available in local mode only',
-        );
-      } finally {
-        const setLocal = await call(
-          { method: 'put', path: '/api/sonos/mode', body: { mode: 'local' } },
-          admin,
-        );
-        expect(setLocal.status).toBe(200);
-      }
+  describe('removed Sonos cloud-mode routes (#71)', () => {
+    it.each<RouteCase>([
+      { method: 'get', path: '/api/sonos/login' },
+      { method: 'get', path: '/api/sonos/callback?code=c&state=s' },
+      { method: 'post', path: '/api/sonos/disconnect' },
+      { method: 'get', path: '/api/sonos/mode' },
+      { method: 'put', path: '/api/sonos/mode', body: { mode: 'cloud' } },
+      { method: 'get', path: '/api/sonos/config' },
+      {
+        method: 'put',
+        path: '/api/sonos/config',
+        body: { clientId: 'id', clientSecret: 'secret' },
+      },
+    ])('$method $path returns 404 for an admin', async (route) => {
+      const res = await call(route, admin);
+      expect(res.status).toBe(404);
     });
   });
 });

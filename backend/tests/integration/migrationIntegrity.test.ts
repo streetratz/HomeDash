@@ -27,7 +27,7 @@ describe('migration relationship integrity', () => {
       throw new Error('Could not find migration 0026_good_tomorrow_man');
     }
 
-    // Columns beyond the relationships are the ones later migrations (0036) read or write.
+    // Columns beyond the relationships are the ones later migrations (0036, 0037) read or write.
     raw.exec(`
       CREATE TABLE users (
         id TEXT PRIMARY KEY NOT NULL
@@ -87,6 +87,17 @@ describe('migration relationship integrity', () => {
         ON widget_connections (connection_type, connection_id);
       CREATE TABLE calendar_sources (
         id TEXT PRIMARY KEY NOT NULL
+      );
+      CREATE TABLE integration_configs (
+        provider TEXT NOT NULL,
+        key TEXT NOT NULL,
+        value TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE TABLE oauth_accounts (
+        id TEXT PRIMARY KEY NOT NULL,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        provider TEXT NOT NULL
       );
       CREATE TABLE __drizzle_migrations (
         id SERIAL PRIMARY KEY,

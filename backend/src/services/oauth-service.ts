@@ -15,7 +15,7 @@ import { getIntegrationConfigs } from './integrationConfigService.js';
 export interface OAuthAccount {
   id: string;
   userId: string;
-  provider: 'microsoft' | 'google' | 'spotify' | 'sonos';
+  provider: 'microsoft' | 'google' | 'spotify';
   providerAccountId: string;
   email: string | null;
   displayName: string | null;
@@ -27,7 +27,7 @@ export interface OAuthAccount {
 
 export interface OAuthAccountView {
   id: string;
-  provider: 'microsoft' | 'google' | 'spotify' | 'sonos';
+  provider: 'microsoft' | 'google' | 'spotify';
   email: string | null;
   displayName: string | null;
   status: 'active' | 'error';
@@ -291,16 +291,13 @@ export function getAvailableProviders(): {
   microsoft: boolean;
   google: boolean;
   spotify: boolean;
-  sonos: boolean;
 } {
   const env = getEnv();
   const spotifyDbConfig = getIntegrationConfigs('spotify');
-  const sonosDbConfig = getIntegrationConfigs('sonos');
   return {
     microsoft: Boolean(env.MICROSOFT_CLIENT_ID),
     google: Boolean(env.GOOGLE_CLIENT_ID),
     spotify: Boolean(spotifyDbConfig['clientId'] || env.SPOTIFY_CLIENT_ID),
-    sonos: Boolean(sonosDbConfig['clientId']),
   };
 }
 
@@ -308,7 +305,7 @@ export function getAvailableProviders(): {
 
 interface UpsertInput {
   userId: string;
-  provider: 'microsoft' | 'google' | 'spotify' | 'sonos';
+  provider: 'microsoft' | 'google' | 'spotify';
   providerAccountId: string;
   accessToken: string;
   refreshToken: string;

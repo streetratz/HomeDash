@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.2.28-blue)
+![Main Version](https://img.shields.io/badge/main-v3.2.29-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.2.18-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -57,11 +57,9 @@ HomeDash ships with **15 widget types** that you can place on any dashboard:
 Configure integrations from **Settings → Integrations**:
 
 ### Sonos
-Control your Sonos speakers from HomeDash with two connection modes:
-- **Local mode** — direct UPnP/LAN control, no internet or Sonos account needed
-- **Cloud mode** — connect via Sonos OAuth for official API access
+Control your Sonos speakers directly over your LAN (UPnP). No internet connection, Sonos account or developer app is needed.
 
-Features: play/pause/skip, volume per speaker, accurate stereo-pair and room grouping, confirmed local-mode queue clearing, admin group separation, browse Spotify playlists, saved albums, followed artists, saved tracks, radio stations, and music library, shuffle/repeat, and a fullscreen controller. Cloud mode clearly identifies controls that require direct local Sonos access.
+Features: play/pause/skip, volume per speaker, accurate stereo-pair and room grouping, confirmed queue clearing, admin group separation, browse Spotify playlists, saved albums, followed artists, saved tracks, radio stations, and music library, shuffle/repeat, and a fullscreen controller.
 
 ### Spotify
 Connect your Spotify Premium account via OAuth to get:
@@ -251,7 +249,7 @@ docker save homedash:latest | gzip > homedash-image.tar.gz
 |-------|-----------|
 | Frontend | React 18, Vite, Tailwind CSS, shadcn/ui, TanStack Query v5 |
 | Backend | Fastify, Drizzle ORM, SQLite (better-sqlite3), Zod validation |
-| Auth | Session-based with HttpOnly cookies, CSRF protection, OAuth2 (Spotify, Sonos) |
+| Auth | Session-based with HttpOnly cookies, CSRF protection, OAuth2 (Spotify) |
 | Deployment | Docker (multi-stage build) or bare metal with Node.js 24 |
 
 ---

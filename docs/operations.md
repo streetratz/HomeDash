@@ -146,7 +146,7 @@ To restore into a fresh installation:
 The restoring administrator's credentials are preserved and assigned to the restored
 administrator account. Other restored users cannot sign in until an administrator
 resets their passwords. OAuth and CalDAV integrations must be re-authenticated, and
-Pi-hole, UniFi, Spotify, or Sonos credentials may need to be re-entered.
+Pi-hole, UniFi, or Spotify credentials may need to be re-entered.
 References to uploaded assets are preserved only when those asset records already exist
 on the target installation; otherwise unavailable logos, backgrounds, and shortcut
 icons are cleared.

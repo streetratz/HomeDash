@@ -15,7 +15,7 @@ const ANONYMOUS_ALLOWED: RegExp[] = [
   /^\/api\/auth\/(login|logout|me)$/,
   /^\/api\/auth\/oauth\//,
   // Provider redirects: authorised by a single-use state bound to the initiating user.
-  /^\/api\/(spotify|sonos)\/callback$/,
+  /^\/api\/spotify\/callback$/,
 ];
 
 const SAMPLE_ID = '00000000-0000-4000-8000-000000000000';

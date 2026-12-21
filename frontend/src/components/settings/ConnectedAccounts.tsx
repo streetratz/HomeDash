@@ -29,28 +29,24 @@ const PROVIDER_LABELS: Record<string, string> = {
   microsoft: 'Microsoft',
   google: 'Google',
   spotify: 'Spotify',
-  sonos: 'Sonos',
 };
 
 const PROVIDER_DESCRIPTIONS: Record<string, string> = {
   microsoft: 'Calendar sync & events',
   google: 'Calendar sync & events',
   spotify: 'Now playing & playback control',
-  sonos: 'Multi-room audio control',
 };
 
 const PROVIDER_SETUP_HINTS: Record<string, string> = {
   microsoft: 'Not configured — requires server environment variables',
   google: 'Not configured — requires server environment variables',
   spotify: 'Not configured — set up credentials in the Spotify panel',
-  sonos: 'Not configured — set up credentials in the Sonos panel',
 };
 
 const PROVIDER_CONNECT_URLS: Record<string, string> = {
   microsoft: '/api/auth/oauth/microsoft',
   google: '/api/auth/oauth/google',
   spotify: '/api/spotify/login',
-  sonos: '/api/sonos/login',
 };
 
 export function ConnectedAccounts() {
@@ -87,7 +83,7 @@ export function ConnectedAccounts() {
   }
 
   // All known providers — always show them regardless of server config
-  const ALL_PROVIDERS = ['microsoft', 'google', 'spotify', 'sonos'] as const;
+  const ALL_PROVIDERS = ['microsoft', 'google', 'spotify'] as const;
 
   // Providers not yet connected
   const unconnectedProviders = ALL_PROVIDERS.filter((p) => !connectedProviders.has(p));

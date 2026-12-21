@@ -4,8 +4,8 @@
  * Discovers Sonos speakers on the LAN and provides playback, volume,
  * grouping, and favorites through local network calls (no cloud API).
  *
- * Output shapes match the existing Cloud API service so the REST
- * routes can delegate to either backend transparently.
+ * Output shapes are defined in sonos-types.ts and served by the REST
+ * routes through sonos-adapter.ts.
  */
 
 import { AsyncDeviceDiscovery, Services } from 'sonos';
@@ -19,7 +19,7 @@ import type {
   Sonos,
 } from 'sonos';
 
-// Re-export cloud-compatible types used by the API routes
+// Shared Sonos response types used by the API routes
 import type {
   SonosHousehold,
   SonosPlayer,
@@ -29,7 +29,7 @@ import type {
   SonosVolumeState,
   SonosMetadata,
   SonosFavorite,
-} from './sonos-service.js';
+} from './sonos-types.js';
 
 // ─── Device Cache ───────────────────────────────────────────────────────────
 
@@ -74,7 +74,7 @@ export interface DetectedService {
   accountLabel?: string;
 }
 
-export type SonosServiceDiscoverySource = 'firmware' | 'favorite' | 'playback' | 'cloud-favorite';
+export type SonosServiceDiscoverySource = 'firmware' | 'favorite' | 'playback';
 
 export interface SonosServiceAccount {
   serialNumber: number;

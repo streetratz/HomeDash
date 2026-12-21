@@ -56,12 +56,6 @@ import {
 import type { PiholeConnection, DockerConnection } from '../../hooks/useConnections.js';
 import { useSpotifyStatus, useSpotifyDisconnect } from '../../hooks/useSpotify.js';
 import {
-  useSonosStatus,
-  useSonosDisconnect,
-  useSonosConfig,
-  useSonosHouseholds,
-  useSonosMode,
-  useSetSonosMode,
   useSonosDiscover,
   useSonosServices,
   useServiceLabels,
@@ -542,393 +536,110 @@ function SpotifyPanel() {
 // ─── Sonos panel ────────────────────────────────────────────────────────────
 
 function SonosPanel() {
-  const { data: status, isLoading } = useSonosStatus();
-  const disconnect = useSonosDisconnect();
-  const configQuery = useSonosConfig();
-  const { data: householdsData } = useSonosHouseholds(status?.connected ?? false);
-  const { data: modeData } = useSonosMode();
-  const setMode = useSetSonosMode();
-  const currentMode = modeData?.mode ?? 'cloud';
-  const { data: discoverData } = useSonosDiscover(currentMode === 'local');
-  const householdId = status?.householdId ?? householdsData?.households[0]?.id;
-  const { data: servicesData } = useSonosServices(
-    householdId,
-    currentMode === 'local' || Boolean(status?.connected),
-  );
+  const { data: discoverData } = useSonosDiscover(true);
+  const { data: servicesData } = useSonosServices();
   const { data: labelsData } = useServiceLabels();
   const updateLabels = useUpdateServiceLabels();
 
   const [editingLabels, setEditingLabels] = useState<Record<string, string> | null>(null);
-
-  const [clientId, setClientId] = useState('');
-  const [clientSecret, setClientSecret] = useState('');
-  const [redirectUri, setRedirectUri] = useState('');
-  const [showForm, setShowForm] = useState(false);
-
-  const origin = window.location.origin;
-  const safeOrigin = origin.replace('://localhost', '://127.0.0.1');
-  const defaultRedirect = `${safeOrigin}/api/sonos/callback`;
-
-  const saveConfig = useMutation({
-    mutationFn: () =>
-      apiClient.put('/api/sonos/config', {
-        clientId,
-        clientSecret,
-        redirectUri: redirectUri || defaultRedirect,
-      }),
-    onSuccess: () => {
-      toast.success('Sonos credentials saved');
-      void queryClient.invalidateQueries({ queryKey: ['sonos-config'] });
-      setShowForm(false);
-      setClientSecret('');
-    },
-    onError: (err: Error) => toast.error(err.message),
-  });
-
-  const configured = configQuery.data?.configured ?? false;
 
   return (
     <div className="space-y-4">
       <div>
         <h3 className="text-lg font-medium">Sonos</h3>
         <p className="text-sm text-muted-foreground">
-          Control Sonos speakers — volume, playback, room grouping
+          Control Sonos speakers on your local network — volume, playback, room grouping
         </p>
       </div>
 
-      {/* ── Connection Mode ─────────────────────────────────────────── */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Connection Mode</CardTitle>
-          <CardDescription>Choose how to communicate with your Sonos speakers</CardDescription>
+          <CardTitle className="text-base">Discovered Speakers</CardTitle>
+          <CardDescription>Speakers found on your local network via UPnP</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="flex gap-3">
-            <button
-              onClick={() => setMode.mutate('local')}
-              className={`flex-1 rounded-lg border p-3 text-left transition ${
-                currentMode === 'local'
-                  ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                  : 'border-border hover:border-muted-foreground/30'
-              }`}
-            >
-              <p className="text-sm font-medium">Local (LAN)</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                UPnP discovery — no internet needed
-              </p>
-              {currentMode === 'local' && discoverData && (
-                <p className="mt-1 text-xs text-primary">
-                  {discoverData.speakers.length} speaker
-                  {discoverData.speakers.length !== 1 ? 's' : ''} found
-                </p>
-              )}
-            </button>
-            <button
-              onClick={() => setMode.mutate('cloud')}
-              className={`flex-1 rounded-lg border p-3 text-left transition ${
-                currentMode === 'cloud'
-                  ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                  : 'border-border hover:border-muted-foreground/30'
-              }`}
-            >
-              <p className="text-sm font-medium">Cloud API</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                OAuth — works remotely, needs internet
-              </p>
-            </button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Cloud-only: App Credentials + OAuth */}
-      {currentMode === 'cloud' && (
-        <>
-          {/* ── App Credentials ───────────────────────────────────────────── */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-base">App Credentials</CardTitle>
-                  <CardDescription>
-                    Create a Control Integration at{' '}
-                    <a
-                      href="https://developer.sonos.com"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline hover:text-foreground"
-                    >
-                      developer.sonos.com
-                    </a>
-                    , set the redirect URI, then enter the credentials below.
-                  </CardDescription>
-                </div>
-                {configured && !showForm && (
-                  <span className="flex items-center gap-1.5 text-xs text-green-500">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Configured
-                  </span>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent>
-              {configured && !showForm ? (
-                <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm text-muted-foreground">
-                      Client ID:{' '}
-                      <span className="font-mono text-foreground">
-                        {configQuery.data?.clientId}
-                      </span>
-                    </p>
-                    {configQuery.data?.redirectUri && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        Redirect: {configQuery.data.redirectUri}
-                      </p>
-                    )}
-                  </div>
-                  <Button variant="outline" size="sm" onClick={() => setShowForm(true)}>
-                    <Pencil className="mr-1.5 h-3.5 w-3.5" />
-                    Edit
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                      Client ID (Key)
-                    </label>
-                    <Input
-                      value={clientId}
-                      onChange={(e) => setClientId(e.target.value)}
-                      placeholder="e.g. a1b2c3d4-e5f6-7890-…"
-                      className="font-mono text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                      Client Secret
-                    </label>
-                    <Input
-                      type="password"
-                      value={clientSecret}
-                      onChange={(e) => setClientSecret(e.target.value)}
-                      placeholder="Enter client secret"
-                      className="font-mono text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
-                      Redirect URI
-                    </label>
-                    <Input
-                      value={redirectUri}
-                      onChange={(e) => setRedirectUri(e.target.value)}
-                      placeholder={defaultRedirect}
-                      className="font-mono text-sm"
-                    />
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Add this exact URI to your Sonos app&apos;s Redirect URIs:{' '}
-                      <code className="rounded bg-muted px-1">{defaultRedirect}</code>
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Sonos requires HTTPS for redirect URIs. Use a reverse proxy or tunnel for
-                      development.
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => saveConfig.mutate()}
-                      disabled={!clientId.trim() || !clientSecret.trim() || saveConfig.isPending}
-                    >
-                      {saveConfig.isPending && (
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                      )}
-                      Save Credentials
-                    </Button>
-                    {showForm && (
-                      <Button variant="ghost" size="sm" onClick={() => setShowForm(false)}>
-                        Cancel
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* ── Connection Status ─────────────────────────────────────────── */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Connection Status</CardTitle>
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                ) : status?.connected ? (
-                  <span className="flex items-center gap-1.5 text-xs text-green-500">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Connected
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <XCircle className="h-3.5 w-3.5" />
-                    Not connected
-                  </span>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent>
-              {status?.connected ? (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">Sonos Account</p>
-                      {householdsData?.households && (
+        <CardContent className="space-y-4">
+          {discoverData && discoverData.speakers.length > 0 ? (
+            <div className="space-y-2">
+              {discoverData.speakers.map((s) => (
+                <details key={s.uuid} className="group rounded-md border border-border">
+                  <summary className="flex cursor-pointer items-center justify-between px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      <div>
+                        <p className="text-sm font-medium">
+                          {s.name}
+                          {s.stereoPair && (
+                            <span className="ml-1.5 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
+                              <Link2 className="h-3 w-3" aria-hidden="true" />
+                              {s.stereoPair.role === 'left' ? 'Left channel' : 'Right channel'}
+                            </span>
+                          )}
+                        </p>
                         <p className="text-xs text-muted-foreground">
-                          {householdsData.households.length} household
-                          {householdsData.households.length !== 1 ? 's' : ''} found
+                          {s.ip}
+                          {s.model ? ` · ${s.model}` : ''}
                         </p>
-                      )}
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => disconnect.mutate()}
-                      disabled={disconnect.isPending}
-                    >
-                      {disconnect.isPending && (
-                        <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                      )}
-                      Disconnect
-                    </Button>
-                  </div>
-                </div>
-              ) : configured ? (
-                <div className="flex flex-col items-start gap-3">
-                  <p className="text-sm text-muted-foreground">
-                    Connect your Sonos account to control speakers, volume, and room grouping.
-                  </p>
-                  <a
-                    href="/api/sonos/login"
-                    className="inline-flex items-center gap-1.5 rounded-md bg-orange-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-orange-500"
-                  >
-                    <ExternalLink className="h-3 w-3" />
-                    Connect Sonos
-                  </a>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Enter your Sonos app credentials above to enable account linking.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
-          <p className="text-xs text-muted-foreground">
-            Sonos integration uses the official Cloud Control API. Speaker control works over the
-            internet — no local network access needed from the server.
-          </p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Switch to local mode for full speaker details including model, version, serial, and
-            stereo pairs.
-          </p>
-        </>
-      )}
-
-      {currentMode === 'local' && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Discovered Speakers</CardTitle>
-            <CardDescription>Speakers found on your local network via UPnP</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {discoverData && discoverData.speakers.length > 0 ? (
-              <div className="space-y-2">
-                {discoverData.speakers.map((s) => (
-                  <details key={s.uuid} className="group rounded-md border border-border">
-                    <summary className="flex cursor-pointer items-center justify-between px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        <div>
-                          <p className="text-sm font-medium">
-                            {s.name}
-                            {s.stereoPair && (
-                              <span className="ml-1.5 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
-                                <Link2 className="h-3 w-3" aria-hidden="true" />
-                                {s.stereoPair.role === 'left' ? 'Left channel' : 'Right channel'}
-                              </span>
-                            )}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {s.ip}
-                            {s.model ? ` · ${s.model}` : ''}
-                          </p>
-                        </div>
                       </div>
-                      <span className="h-2 w-2 rounded-full bg-green-500" />
-                    </summary>
-                    <div className="border-t border-border px-3 py-2 text-xs text-muted-foreground space-y-0.5">
-                      {s.modelNumber && <p>Model: {s.modelNumber}</p>}
-                      {s.softwareVersion && <p>Software: {s.softwareVersion}</p>}
-                      {s.serialNumber && <p>Serial: {s.serialNumber}</p>}
-                      {s.hardwareVersion && <p>Hardware: {s.hardwareVersion}</p>}
-                      {s.stereoPair && (
-                        <p>
-                          Stereo partner: {s.stereoPair.partnerName ?? s.stereoPair.partnerUuid}
-                        </p>
-                      )}
-                      {!s.modelNumber &&
-                        !s.softwareVersion &&
-                        !s.serialNumber &&
-                        !s.hardwareVersion && (
-                          <p className="italic">No extended details available</p>
-                        )}
                     </div>
-                  </details>
+                    <span className="h-2 w-2 rounded-full bg-green-500" />
+                  </summary>
+                  <div className="border-t border-border px-3 py-2 text-xs text-muted-foreground space-y-0.5">
+                    {s.modelNumber && <p>Model: {s.modelNumber}</p>}
+                    {s.softwareVersion && <p>Software: {s.softwareVersion}</p>}
+                    {s.serialNumber && <p>Serial: {s.serialNumber}</p>}
+                    {s.hardwareVersion && <p>Hardware: {s.hardwareVersion}</p>}
+                    {s.stereoPair && (
+                      <p>Stereo partner: {s.stereoPair.partnerName ?? s.stereoPair.partnerUuid}</p>
+                    )}
+                    {!s.modelNumber &&
+                      !s.softwareVersion &&
+                      !s.serialNumber &&
+                      !s.hardwareVersion && <p className="italic">No extended details available</p>}
+                  </div>
+                </details>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No speakers discovered yet. Ensure HomeDash is on the same network as your Sonos
+              speakers.
+            </p>
+          )}
+          <div className="border-t border-border pt-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Household music services
+            </p>
+            {servicesData?.services.length ? (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {servicesData.services.map((service) => (
+                  <span
+                    key={service.id}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
+                  >
+                    <Music className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
+                    {service.name}
+                    {service.accounts.length > 0 && (
+                      <span className="text-muted-foreground">
+                        {service.accounts.length} account
+                        {service.accounts.length === 1 ? '' : 's'}
+                      </span>
+                    )}
+                  </span>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                No speakers discovered yet. Ensure HomeDash is on the same network as your Sonos
-                speakers.
+              <p className="mt-1 text-xs text-muted-foreground">
+                No linked services have been observed yet.
               </p>
             )}
-            <div className="border-t border-border pt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Household music services
+            {servicesData?.completeness === 'observed' && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Sonos did not expose a complete account inventory, so this list is based on
+                favorites and recent playback.
               </p>
-              {servicesData?.services.length ? (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {servicesData.services.map((service) => (
-                    <span
-                      key={service.id}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs"
-                    >
-                      <Music className="h-3 w-3 text-muted-foreground" aria-hidden="true" />
-                      {service.name}
-                      {service.accounts.length > 0 && (
-                        <span className="text-muted-foreground">
-                          {service.accounts.length} account
-                          {service.accounts.length === 1 ? '' : 's'}
-                        </span>
-                      )}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  No linked services have been observed yet.
-                </p>
-              )}
-              {servicesData?.completeness === 'observed' && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Sonos did not expose a complete account inventory, so this list is based on
-                  favorites and recent playback.
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* ── Account Labels ─────────────────────────────────────────────── */}
       <Card>

@@ -21,7 +21,6 @@ const UNAUTHENTICATED = new Set([
   'GET /api/auth/oauth/microsoft/callback',
   'GET /api/auth/oauth/google/callback',
   'GET /api/spotify/callback',
-  'GET /api/sonos/callback',
 ]);
 
 /** Admin-path routes intentionally open to any signed-in user. */
@@ -122,6 +121,21 @@ describe('route authorization inventory (#74)', () => {
     expect(keys).not.toContain('PUT /api/admin/links/:linkId');
     expect(keys).not.toContain('DELETE /api/admin/links/:linkId');
     expect(keys).not.toContain('PUT /api/admin/widgets/:widgetId/links/reorder');
+  });
+
+  it('no longer registers the Sonos cloud-mode routes (#71)', () => {
+    const keys = routes.map((r) => r.key);
+    for (const key of [
+      'GET /api/sonos/login',
+      'GET /api/sonos/callback',
+      'POST /api/sonos/disconnect',
+      'GET /api/sonos/mode',
+      'PUT /api/sonos/mode',
+      'GET /api/sonos/config',
+      'PUT /api/sonos/config',
+    ]) {
+      expect(keys).not.toContain(key);
+    }
   });
 
   it('keeps allowlists free of stale entries', () => {

@@ -433,7 +433,7 @@ export const oauthAccounts = sqliteTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    provider: text('provider', { enum: ['microsoft', 'google', 'spotify', 'sonos'] }).notNull(),
+    provider: text('provider', { enum: ['microsoft', 'google', 'spotify'] }).notNull(),
     providerAccountId: text('provider_account_id').notNull(),
     accessTokenEnc: text('access_token_enc').notNull(),
     refreshTokenEnc: text('refresh_token_enc').notNull(),

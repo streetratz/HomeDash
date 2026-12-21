@@ -37,19 +37,18 @@ const actionHandlers: Record<ActionType, ActionHandler> = {
   },
   sonos_playback: async (params) => {
     const { loadFavorite, setGroupVolume, play } = await import('./sonos-adapter.js');
-    const { userId, groupId, favoriteId, volume, playOnCompletion } = params as {
-      userId: string;
+    const { groupId, favoriteId, volume, playOnCompletion } = params as {
       groupId: string;
       favoriteId: string;
       volume?: number;
       playOnCompletion?: boolean;
     };
     if (volume !== undefined) {
-      await setGroupVolume(userId, groupId, volume);
+      await setGroupVolume(groupId, volume);
     }
-    await loadFavorite(userId, groupId, favoriteId, playOnCompletion ?? true);
+    await loadFavorite(groupId, favoriteId);
     if (playOnCompletion !== false) {
-      await play(userId, groupId);
+      await play(groupId);
     }
   },
 

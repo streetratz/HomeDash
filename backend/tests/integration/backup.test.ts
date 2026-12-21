@@ -94,7 +94,7 @@ describe('GET /api/admin/backup', () => {
       .values([
         { provider: 'spotify', key: 'clientId', value: 'spotify-client', updatedAt: now },
         { provider: 'spotify', key: 'clientSecret', value: 'spotify-secret', updatedAt: now },
-        { provider: 'sonos_mode', key: 'mode', value: 'local', updatedAt: now },
+        { provider: 'sonos', key: 'account_labels', value: '{}', updatedAt: now },
       ])
       .run();
     db.insert(piholeInstances)
@@ -204,7 +204,7 @@ describe('GET /api/admin/backup', () => {
     expect(data['integrationConfigs']).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ provider: 'spotify', key: 'clientId' }),
-        expect.objectContaining({ provider: 'sonos_mode', key: 'mode' }),
+        expect.objectContaining({ provider: 'sonos', key: 'account_labels' }),
       ]),
     );
     expect(data['integrationConfigs']).not.toEqual(

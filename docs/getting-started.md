@@ -180,7 +180,7 @@ on `PATH` or `ssh://` endpoints fail with a configuration error.
 
 ### Integration Credentials
 
-Integration credentials (Spotify OAuth, Sonos OAuth, Docker hosts, Pi-hole API keys) are configured through the **Settings → Integrations** UI. These need no environment variables — the one exception is Docker over `ssh://`, whose key and known-hosts locations are set with the `HOMEDASH_SSH_*` variables above.
+Integration credentials (Spotify OAuth, Docker hosts, Pi-hole API keys) are configured through the **Settings → Integrations** UI. These need no environment variables — the one exception is Docker over `ssh://`, whose key and known-hosts locations are set with the `HOMEDASH_SSH_*` variables above.
 
 ## Public Dashboard Visibility
 

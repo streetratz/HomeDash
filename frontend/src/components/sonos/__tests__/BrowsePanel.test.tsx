@@ -2,12 +2,12 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BrowsePanel } from '../BrowsePanel.js';
 import {
-  BrowsePanel,
   buildBrowseServices,
   sonosServiceNamesMatch,
   splitMobileBrowseServices,
-} from '../BrowsePanel.js';
+} from '../browseServices.js';
 
 const loadFavorite = vi.fn();
 const playUri = vi.fn();
@@ -22,7 +22,6 @@ const refetchMusicLibrary = vi.fn();
 const refetchSpotifySearch = vi.fn();
 
 vi.mock('../../../hooks/useSonos.js', () => ({
-  useSonosMode: () => ({ data: { mode: 'local' } }),
   useSonosServices: () => ({
     data: {
       completeness: 'observed',
@@ -153,7 +152,6 @@ describe('BrowsePanel', () => {
   it('collapses unlabeled provider accounts and omits duplicate discovered Spotify', () => {
     const services = buildBrowseServices({
       spotifyConnected: true,
-      localMode: true,
       discoveredServices: [
         {
           id: 'sid:9',
@@ -217,7 +215,6 @@ describe('BrowsePanel', () => {
   it('keeps only lower-priority services in the mobile overflow picker', () => {
     const services = buildBrowseServices({
       spotifyConnected: true,
-      localMode: true,
       discoveredServices: [
         {
           id: 'sid:65031',
@@ -271,7 +268,7 @@ describe('BrowsePanel', () => {
     });
   });
 
-  it('offers and plays favorite radio stations in local mode', () => {
+  it('offers and plays favorite radio stations', () => {
     render(<BrowsePanel groupId="group-1" householdId="household-1" accent={accent} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Saved Stations' }));

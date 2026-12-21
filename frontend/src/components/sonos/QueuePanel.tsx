@@ -1,7 +1,6 @@
 /**
  * Queue panel for the fullscreen Sonos controller.
  * Shows current playback queue with track list, highlights current item.
- * Local-mode only — shows a message when in cloud mode.
  */
 
 import { Loader2, Music, Trash2, Play } from 'lucide-react';
@@ -37,16 +36,6 @@ export function QueuePanel({ groupId, accent }: QueuePanelProps) {
     return (
       <div className="flex items-center justify-center py-8">
         <Loader2 className="h-5 w-5 animate-spin text-white/30" />
-      </div>
-    );
-  }
-
-  if (data?.localOnly) {
-    return (
-      <div className="text-center py-8 space-y-2">
-        <Music className="h-8 w-8 text-white/20 mx-auto" />
-        <p className="text-xs text-white/40">Queue is available in local mode only</p>
-        <p className="text-[10px] text-white/25">Switch to local mode in Settings → Integrations</p>
       </div>
     );
   }
