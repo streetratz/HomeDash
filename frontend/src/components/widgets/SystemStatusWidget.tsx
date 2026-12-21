@@ -1,27 +1,30 @@
 /**
  * T034 (US7): SystemStatusWidget — displays service health check results
- * with colored status indicators and response times.
+ * with an icon and text status, response time and last check.
  */
 
-import { Activity } from 'lucide-react';
+import { Activity, CircleCheck, CircleHelp, CircleX } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
 import { WidgetState } from './WidgetState.js';
 import type { SystemStatusConfig, StatusCheckResult } from '../../state/dashboards.js';
 import { useStatusCheck } from '../../hooks/useStatusCheck.js';
 import { formatRelativeTime } from '../../lib/format.js';
 
-const STATUS_COLORS: Record<string, string> = {
-  up: 'bg-success',
-  down: 'bg-danger',
-  unknown: 'bg-muted-foreground',
-};
+const STATUS_DISPLAY = {
+  up: { label: 'Up', icon: CircleCheck, className: 'text-success-fg' },
+  down: { label: 'Down', icon: CircleX, className: 'text-danger-fg' },
+  unknown: { label: 'Unknown', icon: CircleHelp, className: 'text-muted-foreground' },
+} as const;
 
-function StatusDot({ status }: { status: string }) {
+/** Icon plus a text label, so status never relies on colour alone. */
+function StatusLabel({ status }: { status: string }) {
+  const display = STATUS_DISPLAY[status as keyof typeof STATUS_DISPLAY] ?? STATUS_DISPLAY.unknown;
+  const Icon = display.icon;
   return (
-    <span
-      className={`inline-block h-2.5 w-2.5 rounded-full ${STATUS_COLORS[status] ?? STATUS_COLORS['unknown']}`}
-      aria-label={status}
-    />
+    <span className={`inline-flex items-center gap-1 font-medium ${display.className}`}>
+      <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      {display.label}
+    </span>
   );
 }
 
@@ -66,11 +69,9 @@ export function SystemStatusWidget({ widget }: WidgetDisplayProps) {
     <div className="h-full overflow-y-auto p-2 space-y-1" data-testid="status-widget">
       {results.map((r) => (
         <div key={r.name} className="flex items-center justify-between gap-2 text-sm">
-          <div className="flex items-center gap-2 min-w-0">
-            <StatusDot status={r.status} />
-            <span className="truncate font-medium">{r.name}</span>
-          </div>
+          <span className="truncate font-medium min-w-0">{r.name}</span>
           <div className="flex items-center gap-2 text-muted-foreground text-xs shrink-0">
+            <StatusLabel status={r.status} />
             {r.responseTimeMs != null && (
               <span>{r.responseTimeMs}ms</span>
             )}

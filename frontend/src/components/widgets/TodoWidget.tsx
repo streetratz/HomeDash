@@ -152,7 +152,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
                 />
               ))}
               {list.providerType === 'local' && (
-                <TodoAddInput listId={list.id} onAdd={handleAdd} />
+                <TodoAddInput listId={list.id} listName={list.name} onAdd={handleAdd} />
               )}
             </div>
           );
@@ -189,7 +189,13 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
         </div>
       )}
       {localLists.length >= 1 && localLists.map((l) => (
-        <TodoAddInput key={l.id} listId={l.id} onAdd={handleAdd} />
+        <TodoAddInput
+          key={l.id}
+          listId={l.id}
+          listName={l.name}
+          placeholder={localLists.length > 1 ? `Add to ${l.name}…` : 'Add a task…'}
+          onAdd={handleAdd}
+        />
       ))}
     </div>
   );
