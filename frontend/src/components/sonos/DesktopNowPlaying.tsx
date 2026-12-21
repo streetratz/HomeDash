@@ -173,6 +173,7 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
           {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
         </button>
         <Slider
+          variant="media"
           min={0}
           max={100}
           value={[vol]}

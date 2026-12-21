@@ -237,7 +237,7 @@ export function LibraryTab({ groupId, accent }: BrowseTabProps) {
             setLoadedCount(BATCH_SIZE);
           }}
           placeholder={`Search ${LIBRARY_SUB_TABS.find((t) => t.id === subTab)?.label ?? 'library'}…`}
-          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.08] text-xs text-white placeholder:text-white/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.08] text-xs text-white placeholder:text-white/30"
         />
       </div>
 

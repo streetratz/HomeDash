@@ -195,6 +195,7 @@ function VolumeSlider({
         <Volume2 className="h-3 w-3 text-white/60 shrink-0" />
       )}
       <Slider
+        variant="media"
         min={0}
         max={100}
         value={[vol]}
@@ -404,7 +405,7 @@ function SearchPanel({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search Spotify…"
           autoFocus
-          className="w-full bg-white/10 rounded-md pl-7 pr-3 py-1.5 text-xs text-white placeholder:text-white/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="w-full bg-white/10 rounded-md pl-7 pr-3 py-1.5 text-xs text-white placeholder:text-white/40"
         />
       </div>
       <div className="flex-1 overflow-y-auto min-h-0 space-y-0.5">

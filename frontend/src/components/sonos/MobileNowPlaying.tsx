@@ -154,6 +154,7 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
             {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
           </button>
           <Slider
+            variant="media"
             min={0}
             max={100}
             value={[vol]}

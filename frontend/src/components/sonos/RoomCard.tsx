@@ -93,6 +93,7 @@ function PlayerVolumeRow({
         <div className="flex items-center gap-1.5 ml-4.5 mt-0.5">
           <Volume2 className="h-3 w-3 text-white/20 shrink-0" />
           <Slider
+            variant="media"
             min={0}
             max={100}
             value={[pvol.volume ?? 50]}
@@ -216,6 +217,7 @@ export function RoomCard({ group, isActive, players, accent, onSelect, canReset 
       <div className="flex items-center gap-1.5 mt-2">
         <Volume2 className="h-3 w-3 text-white/30 shrink-0" />
         <Slider
+          variant="media"
           min={0}
           max={100}
           value={[vol?.volume ?? 50]}
