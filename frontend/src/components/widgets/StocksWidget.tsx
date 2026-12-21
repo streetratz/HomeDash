@@ -3,7 +3,7 @@
  * Renders portfolio data in minimized or compact (collapsible) mode.
  */
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { TrendingUp, TrendingDown, Minus, ChevronDown, ChevronRight, LineChart } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
 import { WidgetState } from './WidgetState.js';
@@ -168,6 +168,7 @@ function CompactView({
   fxRates: Record<string, number>;
   startCollapsed: boolean;
 }) {
+  const groupIdBase = useId();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
     cfg.groups.forEach((g) => { initial[g.id] = startCollapsed || (g.collapsed ?? false); });
@@ -226,12 +227,14 @@ function CompactView({
             {/* Group Header */}
             <button
               onClick={() => toggleGroup(group.id)}
+              aria-expanded={!isCollapsed}
+              aria-controls={`${groupIdBase}-${group.id}`}
               className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-accent/50 transition-colors"
             >
               <div className="flex items-center gap-1.5">
                 {isCollapsed
-                  ? <ChevronRight className="h-3 w-3 text-muted-foreground" />
-                  : <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                  ? <ChevronRight aria-hidden="true" className="h-3 w-3 text-muted-foreground" />
+                  : <ChevronDown aria-hidden="true" className="h-3 w-3 text-muted-foreground" />
                 }
                 <span className="font-semibold text-foreground">{group.name}</span>
               </div>
@@ -245,7 +248,7 @@ function CompactView({
 
             {/* Ticker rows */}
             {!isCollapsed && (
-              <div className="border-t border-border px-3 py-2 space-y-1">
+              <div id={`${groupIdBase}-${group.id}`} className="border-t border-border px-3 py-2 space-y-1">
                 {group.tickers
                   .filter((ticker) => {
                     if (!cfg.hideZeroUnits) return true;

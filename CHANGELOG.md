@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Clearer status and control labels** (#62): System Status shows **Up**,
+  **Down** or **Unknown** as text with an icon, not a coloured dot alone.
+  Every Spotify control has a name, and Play and Pause say which one they are.
+  Stocks groups announce whether they are expanded. Adding a Todo task uses a
+  labelled form with an add button and a visible focus ring.
 - **Playwright failures keep their evidence** (#134): when the E2E check
   fails on a pull request, CI uploads the HTML report, traces and screenshots
   as a `playwright-report` artifact for seven days.

@@ -367,7 +367,7 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
       assert: () => {
         text('Plex');
         text('42ms');
-        expect(screen.getByLabelText('up')).toBeTruthy();
+        text('Up');
       },
     },
   },

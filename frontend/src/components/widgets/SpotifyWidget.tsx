@@ -129,6 +129,7 @@ function TransportControls({
           size="icon"
           className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-foreground/10"
           onClick={onVolumeClick}
+          aria-label="Volume"
         >
           <Volume2 className="h-4 w-4" />
         </Button>
@@ -139,6 +140,7 @@ function TransportControls({
         className="h-8 w-8 text-foreground hover:text-foreground hover:bg-foreground/10 disabled:opacity-30"
         onClick={() => void onPrev()}
         disabled={disabled}
+        aria-label="Previous track"
       >
         <SkipBack className="h-4 w-4" />
       </Button>
@@ -146,6 +148,8 @@ function TransportControls({
         className={`h-11 w-11 rounded-full ${playBtnBg} ${playBtnText} flex items-center justify-center shadow-lg transition-colors disabled:opacity-30`}
         onClick={() => void (isPlaying ? onPause : onPlay)()}
         disabled={loading || disabled}
+        aria-label={isPlaying ? 'Pause' : 'Play'}
+        aria-busy={loading || undefined}
       >
         {loading ? (
           <Loader2 className="h-5 w-5 animate-spin" />
@@ -161,6 +165,7 @@ function TransportControls({
         className="h-8 w-8 text-foreground hover:text-foreground hover:bg-foreground/10 disabled:opacity-30"
         onClick={() => void onNext()}
         disabled={disabled}
+        aria-label="Next track"
       >
         <SkipForward className="h-4 w-4" />
       </Button>
@@ -170,6 +175,7 @@ function TransportControls({
           size="icon"
           className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-foreground/10"
           onClick={onBrowseClick}
+          aria-label="Browse music"
         >
           <ListMusic className="h-4 w-4" />
         </Button>
@@ -268,6 +274,8 @@ function DevicePicker({
         className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] min-w-[44px] justify-center"
         onClick={() => setOpen(!open)}
         title={activeDevice ? activeDevice.name : 'Devices'}
+        aria-label={activeDevice ? `Devices, playing on ${activeDevice.name}` : 'Devices'}
+        aria-expanded={open}
       >
         <Speaker className="h-3.5 w-3.5" />
       </button>
@@ -283,6 +291,8 @@ function DevicePicker({
                 e.stopPropagation();
                 onRefresh();
               }}
+              aria-label="Refresh devices"
+              aria-busy={refreshing || undefined}
             >
               <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
             </button>
@@ -297,6 +307,7 @@ function DevicePicker({
                 onTransfer(d.id);
                 setOpen(false);
               }}
+              aria-current={d.isActive || undefined}
             >
               {d.isRestricted ? (
                 <Lock className="h-3 w-3 shrink-0 text-warning-fg" />
@@ -307,7 +318,10 @@ function DevicePicker({
                 {d.name}
               </span>
               {d.isActive && (
-                <span className="ml-auto text-[9px] text-success-fg shrink-0">●</span>
+                <span className="ml-auto text-[9px] text-success-fg shrink-0">
+                  <span aria-hidden="true">●</span>
+                  <span className="sr-only">Playing here</span>
+                </span>
               )}
               {d.isRestricted && !d.isActive && (
                 <span className="ml-auto text-[9px] text-warning-fg shrink-0">restricted</span>
@@ -351,6 +365,7 @@ function BrowsePanel({
                 : 'text-muted-foreground hover:text-foreground'
             }`}
             onClick={() => setTab('playlists')}
+            aria-pressed={tab === 'playlists'}
           >
             <ListMusic className="inline h-3 w-3 mr-1" />
             Playlists
@@ -362,6 +377,7 @@ function BrowsePanel({
                 : 'text-muted-foreground hover:text-foreground'
             }`}
             onClick={() => setTab('search')}
+            aria-pressed={tab === 'search'}
           >
             <Search className="inline h-3 w-3 mr-1" />
             Search
@@ -372,8 +388,9 @@ function BrowsePanel({
           size="icon"
           className="h-6 w-6 text-muted-foreground hover:text-foreground hover:bg-foreground/10"
           onClick={onClose}
+          aria-label="Close browse"
         >
-          ✕
+          <span aria-hidden="true">✕</span>
         </Button>
       </div>
 
@@ -664,6 +681,8 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
                   void (isPlaying ? handlePause : handlePlay)();
                 }}
                 disabled={controlsLoading || controlsDisabled}
+                aria-label={isPlaying ? 'Pause' : 'Play'}
+                aria-busy={controlsLoading || undefined}
               >
                 {controlsLoading ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -744,6 +763,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
             className="h-8 w-8 flex items-center justify-center text-muted-foreground hover:text-foreground"
             onClick={() => { setExpanded(false); setShowVolume(false); }}
             title="Collapse player"
+            aria-label="Collapse player"
           >
             <ChevronDown className="h-4 w-4" />
           </button>

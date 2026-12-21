@@ -123,3 +123,25 @@ describe('SpotifyWidget playback errors (#72)', () => {
     expect(screen.getByText('Tap to open player')).toBeTruthy();
   });
 });
+
+describe('SpotifyWidget control names (#62)', () => {
+  it('names every transport control and reports Play or Pause state', () => {
+    mocks.useNowPlaying.mockReturnValue({
+      data: { isPlaying: true, trackName: 'Song', artistName: 'Band', progressMs: 0, durationMs: 1000 },
+      error: null,
+      isRefetching: false,
+      refetch: mocks.retry,
+    });
+    render(<SpotifyWidget widget={{ ...widget, config: { showAlbumArt: false } }} />);
+
+    fireEvent.click(screen.getAllByText(/Song/)[0]!);
+    for (const name of ['Collapse player', 'Volume', 'Previous track', 'Pause', 'Next track', 'Browse music']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
+    const devices = screen.getByRole('button', { name: 'Devices' });
+    expect(devices.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(devices);
+    expect(devices.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Refresh devices' })).toBeTruthy();
+  });
+});
