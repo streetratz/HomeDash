@@ -4,11 +4,16 @@
  * Portalled to <body> from SonosWidget. Shows now-playing hero, transport,
  * room cards with per-group volume, favorites, queue, and browse panels.
  * Inspired by sonos-web/sonos-web.
+ *
+ * Immersive surface: the panel is deliberately scoped dark (`dark bg-media`)
+ * in both themes so album art and accent colours read consistently. Only the
+ * backdrop follows the theme via the shared scrim.
  */
 
 import { useEffect } from 'react';
 import { Users, X } from 'lucide-react';
 import { useBootstrap } from '../../state/bootstrap.js';
+import { useIsTopScrim } from '../../lib/scrimStack.js';
 import { useFullScreenSonos } from './useFullScreenSonos.js';
 import { MobileNowPlaying } from './MobileNowPlaying.js';
 import { DesktopNowPlaying } from './DesktopNowPlaying.js';
@@ -26,6 +31,7 @@ export interface FullScreenSonosProps {
 
 export function FullScreenSonos({ householdId, initialGroupId, onClose }: FullScreenSonosProps) {
   const { user } = useBootstrap();
+  const isTopScrim = useIsTopScrim();
   const sonos = useFullScreenSonos(householdId, initialGroupId);
   const { imageUrl, accent, handlePartyMode, modifyGroup } = sonos;
 
@@ -39,7 +45,7 @@ export function FullScreenSonos({ householdId, initialGroupId, onClose }: FullSc
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-media/40 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className={`fixed inset-0 z-50 flex items-center justify-center transition-colors duration-200 animate-in fade-in ${isTopScrim ? 'bg-scrim' : 'bg-transparent'}`}>
       <div className="dark relative flex h-[100dvh] w-full max-w-[1400px] flex-col overflow-hidden border-0 bg-media shadow-2xl animate-in fade-in duration-200 ease-out sm:h-[85vh] sm:w-[85vw] sm:rounded-xl sm:border sm:border-border sm:bg-media/95 sm:backdrop-blur sm:zoom-in-[0.97]">
         {/* Ambient background */}
         {imageUrl && (

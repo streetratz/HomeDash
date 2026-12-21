@@ -64,6 +64,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   note:** placeholders saved with a theme colour show the browser's default
   border colour on older versions; pick a hex colour again after
   downgrading.
+- **Overlays in light mode** (#84): opening one dialog over another (such as
+  the widget picker over the container dialog) now dims the page once instead
+  of twice, and the dimming is lighter in light mode. The fullscreen month
+  calendar is solid instead of see-through. Fullscreen Sonos keeps its dark
+  player by design. The screensaver no longer shows a broken image: a photo
+  appears only once it has loaded, and photos that fail are skipped.
 
 ## [3.3.0] - 2026-12-21
 
