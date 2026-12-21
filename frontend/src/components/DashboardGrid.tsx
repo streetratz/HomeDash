@@ -104,7 +104,7 @@ function GridOverlay({ cols, rowHeight, margin }: { cols: number; rowHeight: num
   const cells = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      cells.push(<div key={`${r}-${c}`} className="rounded border border-white/10" />);
+      cells.push(<div key={`${r}-${c}`} className="rounded border border-foreground/10" />);
     }
   }
 
@@ -298,7 +298,7 @@ export function DashboardGrid({
     <div className="w-full min-h-full overflow-x-auto" style={backgroundStyle}>
     <div
       ref={gridContainerRef}
-      className={`relative min-h-full ${isEditing ? 'ring-2 ring-dashed ring-status-info/50' : ''}`}
+      className={`relative min-h-full ${isEditing ? 'ring-2 ring-dashed ring-info/50' : ''}`}
       style={{ width: `${contentWidth}px` }}
       data-testid="dashboard-grid"
     >
@@ -388,7 +388,7 @@ function EditablePlaceholder({ draft, onEdit, onDelete }: EditablePlaceholderPro
           <div className="no-drag flex items-center gap-0.5">
             {exposedCount > 0 && (
               <span
-                className="mr-1 inline-flex min-h-8 items-center gap-1 rounded-md bg-status-warning/15 px-2 text-xs font-medium text-status-warning"
+                className="mr-1 inline-flex min-h-8 items-center gap-1 rounded-md bg-warning/15 px-2 text-xs font-medium text-warning-fg"
                 aria-label={`${exposedCount} publicly exposed ${exposedCount === 1 ? 'widget' : 'widgets'}`}
               >
                 <Eye className="h-3.5 w-3.5" />
@@ -407,7 +407,7 @@ function EditablePlaceholder({ draft, onEdit, onDelete }: EditablePlaceholderPro
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 text-status-danger hover:text-status-danger"
+              className="h-8 w-8 text-danger-fg hover:text-danger-fg"
               onClick={onDelete}
               aria-label="Delete placeholder"
             >

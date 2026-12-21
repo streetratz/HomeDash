@@ -115,13 +115,15 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, vars) => {
 });
 
 describe.each(Object.entries(themes))('%s status text on its tinted panel', (_theme, vars) => {
-  // Settings notices and badges use `text-<status>-fg` on `bg-<status>/10..15`.
+  // Notices, badges and pills use `text-<status>-fg` on `bg-<status>/10..20`.
   it.each(
     ['success', 'warning', 'danger', 'info'].flatMap((status) =>
-      ['background', 'card'].map((surface) => [status, surface]),
+      ['background', 'card'].flatMap((surface) =>
+        [0.15, 0.2].map((alpha) => [status, alpha, surface] as const),
+      ),
     ),
-  )('%s-fg on a 15%% tint over %s reaches 4.5:1', (status, surface) => {
-    expect(contrastOnTint(vars, `${status}-fg`, status, surface, 0.15)).toBeGreaterThanOrEqual(4.5);
+  )('%s-fg on a %s tint over %s reaches 4.5:1', (status, alpha, surface) => {
+    expect(contrastOnTint(vars, `${status}-fg`, status, surface, alpha)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

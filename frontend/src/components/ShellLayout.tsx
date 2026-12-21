@@ -150,11 +150,11 @@ export function ShellLayout({
         <div className="hidden items-center gap-1 md:flex">
           {editMode?.isEditing ? (
             <>
-              <div className="mr-2 rounded-full bg-status-info/20 px-3 py-1 text-xs font-medium text-status-info">
+              <div className="mr-2 rounded-full bg-info/20 px-3 py-1 text-xs font-medium text-info-fg">
                 Edit Mode
               </div>
               {editMode.activeBreakpoint && editMode.activeBreakpoint !== 'lg' && (
-                <div className="mr-2 rounded-full bg-amber-500/20 px-3 py-1 text-xs font-medium text-amber-400">
+                <div className="mr-2 rounded-full bg-warning/15 px-3 py-1 text-xs font-medium text-warning-fg">
                   {editMode.activeBreakpoint.toUpperCase()}
                 </div>
               )}
@@ -231,7 +231,7 @@ export function ShellLayout({
               <nav className="flex flex-col gap-2" aria-label="Mobile navigation">
                 {editMode?.isEditing ? (
                   <>
-                    <div className="rounded-md bg-status-info/20 px-3 py-2 text-sm font-medium text-status-info">
+                    <div className="rounded-md bg-info/20 px-3 py-2 text-sm font-medium text-info-fg">
                       Dashboard Edit Mode
                     </div>
                     {editMode.onAddWidget && (
@@ -333,7 +333,7 @@ export function ShellLayout({
                     )}
                     <Button
                       variant="ghost"
-                      className="justify-start text-status-danger"
+                      className="justify-start text-danger-fg"
                       onClick={() => {
                         setMobileMenuOpen(false);
                         onLogout?.();

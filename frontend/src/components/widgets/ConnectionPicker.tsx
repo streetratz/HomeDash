@@ -72,7 +72,7 @@ export function ConnectionPicker({ widgetInstanceId, connectionType, label, desc
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <Link2 className="h-4 w-4 text-blue-400" />
+        <Link2 className="h-4 w-4 text-info-fg" />
         <Label className="text-sm font-medium">
           {label ?? `${connectionType === 'pihole' ? 'Pi-hole' : 'Docker'} Connection`}
         </Label>
@@ -108,13 +108,13 @@ export function ConnectionPicker({ widgetInstanceId, connectionType, label, desc
           )}
         </div>
       ) : (
-        <div className="rounded-md border border-dashed border-white/10 p-3 text-center">
+        <div className="rounded-md border border-dashed border-border p-3 text-center">
           <p className="text-sm text-muted-foreground">
             No {connectionType === 'pihole' ? 'Pi-hole' : 'Docker'} connections configured.
           </p>
           <a
             href="/settings#integrations"
-            className="mt-2 inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300"
+            className="mt-2 inline-flex items-center gap-1.5 text-xs text-info-fg hover:text-info-fg/80"
           >
             <Plus className="h-3 w-3" />
             Add in Settings

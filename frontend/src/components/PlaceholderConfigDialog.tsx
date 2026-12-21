@@ -565,7 +565,7 @@ export function WidgetVisibilityControl({
     return (
       <div className="rounded-md border border-border bg-muted/30 p-3 text-sm">
         <div className="flex items-center gap-2 font-medium">
-          <Globe2 className="h-4 w-4 text-status-info" />
+          <Globe2 className="h-4 w-4 text-info-fg" />
           Public dashboard visibility
         </div>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -611,10 +611,10 @@ export function WidgetVisibilityControl({
       </p>
       {visibility !== 'hidden' && isSensitive && (
         <div
-          className="flex gap-2 rounded-md border border-status-warning/40 bg-status-warning/10 p-2 text-xs text-foreground"
+          className="flex gap-2 rounded-md border border-warning/40 bg-warning/10 p-2 text-xs text-foreground"
           role="alert"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-fg" />
           <span>
             This may reveal household infrastructure, playback, or financial information to
             anyone who can reach HomeDash on your network.

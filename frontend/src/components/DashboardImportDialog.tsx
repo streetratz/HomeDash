@@ -176,7 +176,7 @@ export function DashboardImportDialog({ open, onOpenChange }: Props) {
 
           {/* Parse error */}
           {parseError && (
-            <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-status-danger">
+            <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-danger-fg">
               <AlertCircle className="h-4 w-4 shrink-0" />
               {parseError}
             </div>
@@ -209,7 +209,7 @@ export function DashboardImportDialog({ open, onOpenChange }: Props) {
           {/* Conflict: override name */}
           {conflictName && (
             <div className="space-y-2">
-              <div className="flex items-center gap-2 rounded-md bg-yellow-500/10 p-3 text-sm text-yellow-700 dark:text-yellow-400">
+              <div className="flex items-center gap-2 rounded-md bg-warning/15 p-3 text-sm text-warning-fg">
                 <AlertCircle className="h-4 w-4 shrink-0" />A dashboard named &quot;{conflictName}
                 &quot; already exists. Choose a different name.
               </div>
@@ -225,7 +225,7 @@ export function DashboardImportDialog({ open, onOpenChange }: Props) {
 
           {/* API error */}
           {apiError && (
-            <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-status-danger">
+            <div className="flex items-center gap-2 rounded-md bg-destructive/10 p-3 text-sm text-danger-fg">
               <AlertCircle className="h-4 w-4 shrink-0" />
               {apiError}
             </div>

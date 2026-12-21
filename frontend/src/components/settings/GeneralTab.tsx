@@ -195,7 +195,7 @@ function PasswordFields() {
           autoComplete="new-password"
         />
       </div>
-      {error && <p className="text-sm text-status-danger">{error}</p>}
+      {error && <p className="text-sm text-danger-fg">{error}</p>}
       <Button
         onClick={handleSubmit}
         disabled={changePassword.isPending || !currentPassword || !newPassword || !confirmPassword}

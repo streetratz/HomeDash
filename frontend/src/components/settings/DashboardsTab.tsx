@@ -243,7 +243,7 @@ export function DashboardsTab() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-9 w-9 text-status-danger hover:text-status-danger"
+                      className="h-9 w-9 text-danger-fg hover:text-danger-fg"
                       onClick={() => setDeleteTarget(dash)}
                       aria-label={`Delete ${dash.name}`}
                     >

@@ -71,14 +71,6 @@ const config: Config = {
           '4': 'hsl(var(--chart-4))',
           '5': 'hsl(var(--chart-5))',
         },
-        status: {
-          info: 'hsl(var(--status-info))',
-          success: 'hsl(var(--status-success))',
-          warning: 'hsl(var(--status-warning))',
-          danger: 'hsl(var(--status-danger))',
-          purple: 'hsl(var(--status-purple))',
-          cyan: 'hsl(var(--status-cyan))',
-        },
         success: {
           DEFAULT: 'hsl(var(--success))',
           fg: 'hsl(var(--success-fg))',
