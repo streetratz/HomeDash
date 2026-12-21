@@ -60,6 +60,12 @@
     --on-media: 0 0% 98%;
     --on-media-muted: 240 5% 70%;
 
+    /* Inner widget panels (.widget-panel / .widget-panel-header). */
+    --panel-alpha: 0.84;
+    --panel-border-alpha: 0.8;
+    --panel-header: var(--muted);
+    --panel-header-alpha: 0.9;
+
     /* Semantic status colors — light mode (darker for contrast on white) */
     --status-info: 212 92% 45%;
     --status-success: 135 53% 33%;
@@ -118,6 +124,11 @@
     --info-fg: 213 94% 68%;
     --info: 221 83% 53%;
     --info-on: 0 0% 100%;
+
+    --panel-alpha: 0.58;
+    --panel-border-alpha: 0.55;
+    --panel-header: var(--card);
+    --panel-header-alpha: 0.68;
 
     /* Semantic status colors — dark mode (brighter for contrast on dark) */
     --status-info: 211 100% 67%;
@@ -354,67 +365,18 @@
 
 /* Shared inner widget surfaces. Keep enough translucency for configured dashboard
    backgrounds to remain visible without sacrificing text contrast. */
-.widget-panel,
-.light-panel-card {
-  background-color: hsl(var(--card) / 0.58);
-  border-color: hsl(var(--border) / 0.55);
+.widget-panel {
+  background-color: hsl(var(--card) / var(--panel-alpha));
+  border-color: hsl(var(--border) / var(--panel-border-alpha));
   backdrop-filter: blur(14px) saturate(1.15);
   -webkit-backdrop-filter: blur(14px) saturate(1.15);
 }
 
-.widget-panel-header,
-.light-panel-header {
-  background-color: hsl(var(--card) / 0.68);
-  border-bottom-color: hsl(var(--border) / 0.55);
+.widget-panel-header {
+  background-color: hsl(var(--panel-header) / var(--panel-header-alpha));
+  border-bottom-color: hsl(var(--border) / var(--panel-border-alpha));
   backdrop-filter: blur(14px) saturate(1.15);
   -webkit-backdrop-filter: blur(14px) saturate(1.15);
-}
-
-:root:not(.dark) .widget-panel,
-:root:not(.dark) .light-panel-card {
-  background-color: hsl(var(--card) / 0.84);
-  border-color: hsl(var(--border) / 0.8);
-}
-
-:root:not(.dark) .widget-panel-header,
-:root:not(.dark) .light-panel-header {
-  background-color: hsl(var(--muted) / 0.9);
-  border-bottom-color: hsl(var(--border) / 0.8);
-}
-
-/* Source badges: themed border in light mode */
-:root:not(.dark) .light-badge-border {
-  border-color: currentColor !important;
-  opacity: 0.8;
-}
-
-/* Stocks portfolio header: a slightly richer light-mode treatment */
-:root:not(.dark) .stocks-widget .widget-panel-header {
-  background-color: hsl(230 40% 96% / 0.92);
-  border-bottom-color: hsl(230 30% 88% / 0.9);
-}
-
-/* Theme-adaptive text for widgets that use white text in dark mode */
-.light-text-primary {
-  color: rgb(255 255 255 / 0.9);
-}
-.light-text-secondary {
-  color: rgb(255 255 255 / 0.5);
-}
-:root:not(.dark) .light-text-primary {
-  color: hsl(var(--foreground));
-}
-:root:not(.dark) .light-text-secondary {
-  color: hsl(var(--muted-foreground));
-}
-
-/* In light mode, darken inner widget containers that use dark bg + white text
-   (Pi-Hole stats, Stocks groups) — only targets elements with .widget-dark-panel */
-:root:not(.dark) .widget-dark-panel {
-  background-color: rgb(0 0 0 / 0.7);
-}
-:root:not(.dark) .widget-dark-header {
-  background-color: rgb(30 27 75 / 0.85);
 }
 
 /* Stocks widget: establishes local sizing for future detail-density rules. */

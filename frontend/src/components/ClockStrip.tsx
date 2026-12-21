@@ -113,14 +113,14 @@ function ClockItemRow({
 
   const HomeIcon = isHome ? (
     <Home
-      className="w-3 h-3 text-indigo-500 dark:text-indigo-400 shrink-0"
+      className="w-3 h-3 text-info-fg shrink-0"
       aria-label="Home timezone"
     />
   ) : null;
 
   const DayNightIcon = (
     <span
-      className={['text-[11px] leading-none shrink-0', isDay ? 'text-yellow-500 dark:text-yellow-400' : 'text-blue-500 dark:text-blue-300'].join(' ')}
+      className={['text-[11px] leading-none shrink-0', isDay ? 'text-warning-fg' : 'text-info-fg'].join(' ')}
       aria-label={isDay ? 'Day' : 'Night'}
     >
       {isDay ? <Sun className="w-3 h-3" /> : <Moon className="w-3 h-3" />}
@@ -132,8 +132,8 @@ function ClockItemRow({
       className={[
         'flex flex-col rounded px-3 py-1.5',
         isHome
-          ? 'bg-indigo-100 ring-1 ring-indigo-300 dark:bg-indigo-900/40 dark:ring-indigo-500/40'
-          : 'bg-gray-200/80 dark:bg-gray-800/60',
+          ? 'bg-info/10 ring-1 ring-info/40'
+          : 'bg-muted',
       ].join(' ')}
       data-testid={isHome ? 'clock-home' : 'clock-extra'}
       aria-label={`${clock.label}: ${time}`}
@@ -143,7 +143,7 @@ function ClockItemRow({
         {isHome && homeIconSide === 'left' && HomeIcon}
         {dayNightSide === 'left' && DayNightIcon}
         {!isHome && <span className="text-xs leading-none text-muted-foreground whitespace-nowrap">{clock.label}</span>}
-        <span className="font-mono text-sm font-semibold tabular-nums text-gray-800 dark:text-gray-100 leading-none whitespace-nowrap">
+        <span className="font-mono text-sm font-semibold tabular-nums text-foreground leading-none whitespace-nowrap">
           {time}
         </span>
         {dayNightSide === 'right' && DayNightIcon}
@@ -183,27 +183,27 @@ function ClockItemColumn({
       className={[
         'flex flex-col items-center rounded px-3 py-1.5 text-center min-w-[60px]',
         isHome
-          ? 'bg-indigo-100 ring-1 ring-indigo-300 dark:bg-indigo-900/40 dark:ring-indigo-500/40'
-          : 'bg-gray-200/80 dark:bg-gray-800/60',
+          ? 'bg-info/10 ring-1 ring-info/40'
+          : 'bg-muted',
       ].join(' ')}
       data-testid={isHome ? 'clock-home' : 'clock-extra'}
       aria-label={`${clock.label}: ${time}`}
     >
       {/* Day/Night indicator */}
       <span
-        className={['text-[10px] leading-none mb-0.5', isDay ? 'text-yellow-500 dark:text-yellow-400' : 'text-blue-500 dark:text-blue-300'].join(' ')}
+        className={['text-[10px] leading-none mb-0.5', isDay ? 'text-warning-fg' : 'text-info-fg'].join(' ')}
         aria-label={isDay ? 'Day' : 'Night'}
       >
         {isDay ? <Sun className="w-2.5 h-2.5" /> : <Moon className="w-2.5 h-2.5" />}
       </span>
       {/* Time */}
-      <span className="font-mono text-sm font-semibold tabular-nums text-gray-800 dark:text-gray-100 leading-none">
+      <span className="font-mono text-sm font-semibold tabular-nums text-foreground leading-none">
         {time}
       </span>
       {/* Label — hidden for home clock (icon is sufficient); shown for extra clocks */}
       <span className="mt-0.5 flex items-center gap-1 text-xs leading-none text-muted-foreground">
         {isHome ? (
-          <Home className="w-2 h-2 text-indigo-500 dark:text-indigo-400" aria-label="Home timezone" />
+          <Home className="w-2 h-2 text-info-fg" aria-label="Home timezone" />
         ) : (
           clock.label
         )}

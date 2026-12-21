@@ -70,7 +70,7 @@ export function DockerConnectionPicker({
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <Link2 className="h-4 w-4 text-blue-400" aria-hidden="true" />
+        <Link2 className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         <Label className="text-sm font-medium">Docker Hosts</Label>
       </div>
       <p className="text-xs text-muted-foreground">
@@ -84,7 +84,7 @@ export function DockerConnectionPicker({
         </div>
       ) : isError ? (
         <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3">
-          <p className="text-sm text-status-danger">Docker hosts could not be loaded.</p>
+          <p className="text-sm text-danger-fg">Docker hosts could not be loaded.</p>
           <Button
             type="button"
             variant="outline"
@@ -158,7 +158,7 @@ export function DockerConnectionPicker({
           <p className="text-sm text-muted-foreground">No Docker connections configured.</p>
           <a
             href="/settings?tab=integrations"
-            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-blue-400 hover:text-blue-300"
+            className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm text-info-fg hover:underline"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add in Settings

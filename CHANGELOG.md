@@ -45,6 +45,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   success/warning/danger colours. Light-mode status text is slightly darker
   so it stays readable on tinted panels too. The current Settings section is
   now marked with bold text and a leading bar as well as the highlight.
+- **Widget colours** (#81, part 1): Pi-hole, UniFi, Stocks, Docker, Todo and
+  the clock strip now use the theme's tested status colours, so they are
+  readable in light mode as well as dark. The light-mode Stocks header uses
+  the standard panel header. Long Docker states such as "restarting" no
+  longer overlap the action buttons.
 
 ## [3.3.0] - 2026-12-21
 

@@ -32,10 +32,10 @@ interface UnifiDisplayConfig {
 
 function DeviceSection({ gateway, consoleUrl }: { gateway: UnifiGateway; consoleUrl?: string | undefined }) {
   return (
-    <div className="rounded-lg border border-border/50 bg-muted/30 light-panel-card p-3">
+    <div className="rounded-lg border border-border/50 bg-muted/30 widget-panel p-3">
       {/* Header: device name + console link */}
       <div className="flex items-center gap-2 mb-2">
-        <Router className="h-4 w-4 text-blue-400" />
+        <Router className="h-4 w-4 text-muted-foreground" />
         <span className="font-semibold text-sm">{gateway.name}</span>
         {consoleUrl && (
           <a
@@ -89,7 +89,7 @@ function DeviceSection({ gateway, consoleUrl }: { gateway: UnifiGateway; console
         {gateway.temp != null && <span>{Math.round(gateway.temp)}°C</span>}
         {gateway.idps && (
           <span className="flex items-center gap-1">
-            <Shield className="h-3 w-3 text-amber-400" />
+            <Shield className="h-3 w-3 text-warning-fg" />
             IDPS: {gateway.idps.blocked} blocked
           </span>
         )}
@@ -104,10 +104,10 @@ function DeviceSection({ gateway, consoleUrl }: { gateway: UnifiGateway; console
 function NetworkSection({ gateway }: { gateway: UnifiGateway }) {
   if (gateway.wifiNetworks.length === 0 && gateway.vpnSubnets.length === 0) return null;
   return (
-    <div className="rounded-lg border border-border/50 bg-muted/30 light-panel-card p-3">
+    <div className="rounded-lg border border-border/50 bg-muted/30 widget-panel p-3">
       {/* Header */}
       <div className="flex items-center gap-2 mb-2">
-        <Network className="h-4 w-4 text-purple-400" />
+        <Network className="h-4 w-4 text-muted-foreground" />
         <span className="font-semibold text-sm">Networks</span>
         <span className="ml-auto text-muted-foreground text-[10px]">
           {gateway.wifiNetworks.length + gateway.vpnSubnets.length} configured
@@ -125,7 +125,7 @@ function NetworkSection({ gateway }: { gateway: UnifiGateway }) {
         ))}
         {gateway.vpnSubnets.map((v) => (
           <div key={v.name} className="flex items-center gap-1.5">
-            <Shield className="h-3 w-3 text-green-400 shrink-0" />
+            <Shield className="h-3 w-3 text-success-fg shrink-0" />
             <span>{v.type}</span>
             <span className="ml-auto text-muted-foreground font-mono text-[10px]">{v.subnet || ''}</span>
           </div>
@@ -144,17 +144,17 @@ function WanSection({ wan, ispDomainOverride }: { wan: UnifiWan; ispDomainOverri
     : null;
 
   return (
-    <div className="rounded-lg border border-border/50 bg-muted/30 light-panel-card p-3">
+    <div className="rounded-lg border border-border/50 bg-muted/30 widget-panel p-3">
       {/* ISP header with logo */}
       <div className="flex items-center gap-2 mb-2">
         {faviconUrl ? (
           <img src={faviconUrl} alt="" className="h-4 w-4 rounded-sm" />
         ) : (
-          <Globe className="h-4 w-4 text-green-400" />
+          <Globe className="h-4 w-4 text-muted-foreground" />
         )}
         <span className="font-semibold text-sm">{wan.isp || 'WAN'}</span>
-        <span className="ml-auto flex items-center gap-1 text-green-400 text-[10px]">
-          <span className="h-1.5 w-1.5 rounded-full bg-green-400" />
+        <span className="ml-auto flex items-center gap-1 text-success-fg text-[10px]">
+          <span className="h-1.5 w-1.5 rounded-full bg-success-fg" />
           Connected
         </span>
       </div>
@@ -179,11 +179,11 @@ function WanSection({ wan, ispDomainOverride }: { wan: UnifiWan; ispDomainOverri
           <div className="text-[10px] text-muted-foreground mb-1">Monthly Usage</div>
           <div className="flex gap-4 text-[11px]">
             <span className="flex items-center gap-1">
-              <ArrowDown className="h-3 w-3 text-blue-400" />
+              <ArrowDown className="h-3 w-3 text-info-fg" />
               {formatBytes(wan.monthlyRx)}
             </span>
             <span className="flex items-center gap-1">
-              <ArrowUp className="h-3 w-3 text-orange-400" />
+              <ArrowUp className="h-3 w-3 text-warning-fg" />
               {formatBytes(wan.monthlyTx)}
             </span>
             <span className="ml-auto text-muted-foreground">
@@ -196,11 +196,11 @@ function WanSection({ wan, ispDomainOverride }: { wan: UnifiWan; ispDomainOverri
       {/* Throughput */}
       <div className="flex gap-4 text-[11px]">
         <span className="flex items-center gap-1">
-          <ArrowDown className="h-3 w-3 text-blue-400" />
+          <ArrowDown className="h-3 w-3 text-info-fg" />
           {formatRate(wan.rxRate)}
         </span>
         <span className="flex items-center gap-1">
-          <ArrowUp className="h-3 w-3 text-orange-400" />
+          <ArrowUp className="h-3 w-3 text-warning-fg" />
           {formatRate(wan.txRate)}
         </span>
         <span className="ml-auto text-muted-foreground text-[10px]">
@@ -258,7 +258,7 @@ export function UnifiWidget({ widget }: WidgetDisplayProps) {
 
   if (error && !stats) {
     return (
-      <div className="flex h-full items-center justify-center p-4 text-sm text-status-danger">
+      <div className="flex h-full items-center justify-center p-4 text-sm text-danger-fg">
         <p>Failed to connect to UniFi controller</p>
       </div>
     );

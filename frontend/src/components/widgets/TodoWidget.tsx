@@ -113,7 +113,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
   // ── Error ───────────────────────────────────────────────────────────────
   if (error) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-status-danger">
+      <div className="flex h-full items-center justify-center text-sm text-danger-fg">
         Failed to load tasks
       </div>
     );
@@ -137,7 +137,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {list.name}
                 </span>
-                <span className="text-[10px] text-muted-foreground/60">
+                <span className="text-[10px] text-muted-foreground">
                   {listItems.filter((i) => i.completed === 0).length}
                 </span>
               </div>

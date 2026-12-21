@@ -474,7 +474,7 @@ function ConfirmDeleteButton({
           type="button"
           variant="ghost"
           size="icon"
-          className={`h-10 w-10 shrink-0 text-status-danger hover:text-status-danger sm:h-8 sm:w-8 ${className}`}
+          className={`h-10 w-10 shrink-0 text-danger-fg hover:text-danger-fg sm:h-8 sm:w-8 ${className}`}
           aria-label={label}
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -572,14 +572,14 @@ function StockLotEditor({
         type="button"
         variant="ghost"
         size="icon"
-        className="h-10 w-10 justify-self-end text-status-danger hover:text-status-danger"
+        className="h-10 w-10 justify-self-end text-danger-fg hover:text-danger-fg"
         onClick={onRemove}
         aria-label="Remove lot"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </Button>
       {!isValid && (
-        <p className="text-xs text-status-danger sm:col-span-4">
+        <p className="text-xs text-danger-fg sm:col-span-4">
           Enter a positive quantity, positive purchase price, and valid trade date.
         </p>
       )}
@@ -766,7 +766,7 @@ function CsvImporter({ existingGroups, displayCurrency, onImport }: CsvImporterP
           </div>
 
           {parseErrors.length > 0 && (
-            <div className="text-xs text-status-danger space-y-0.5">
+            <div className="text-xs text-danger-fg space-y-0.5">
               {parseErrors.map((e, i) => (
                 <p key={i}>{e}</p>
               ))}

@@ -51,7 +51,7 @@ export function PiholeConfigForm({ config, onChange, widget }: WidgetConfigFormP
       />
 
       {/* ── Sections ─────────────────────────────────────────────── */}
-      <div className="space-y-3 border-t border-white/10 pt-4">
+      <div className="space-y-3 border-t border-border pt-4">
         <span className="text-sm font-medium">Visible Sections</span>
         <p className="text-xs text-muted-foreground">At least one section must be enabled.</p>
 
@@ -71,7 +71,7 @@ export function PiholeConfigForm({ config, onChange, widget }: WidgetConfigFormP
 
       {/* ── Stats layout ─────────────────────────────────────────── */}
       {hasMultipleStats && (
-        <div className="space-y-2 border-t border-white/10 pt-4">
+        <div className="space-y-2 border-t border-border pt-4">
           <Label className="text-sm font-medium">Stats Layout</Label>
           <Select
             value={statsLayout}
