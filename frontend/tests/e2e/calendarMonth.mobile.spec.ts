@@ -98,9 +98,12 @@ test('phone month view keeps a compact header, day dots and readable source labe
     );
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Open month view' }).click();
+    const opener = page.getByRole('button', { name: 'Open month view' });
+    await opener.focus();
+    await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Calendar month view' });
     await expect(dialog).toBeVisible();
+    await expect(page.locator('#root')).toHaveAttribute('inert', '');
 
     const prev = await dialog.getByRole('button', { name: 'Previous month' }).boundingBox();
     const next = await dialog.getByRole('button', { name: 'Next month' }).boundingBox();
@@ -122,6 +125,11 @@ test('phone month view keeps a compact header, day dots and readable source labe
     const label = dialog.getByText('Pale source').first();
     await expect(label).toBeVisible();
     expect(await label.evaluate((el) => getComputedStyle(el).color)).not.toBe(SOURCE_COLOR);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+    await expect(page.locator('#root')).not.toHaveAttribute('inert');
   } finally {
     await page.request.put('/api/user/preferences', {
       headers,
