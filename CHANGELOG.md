@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Playwright failures keep their evidence** (#134): when the E2E check
+  fails on a pull request, CI uploads the HTML report, traces and screenshots
+  as a `playwright-report` artifact for seven days.
 - **Full-screen views behave like dialogs** (#60): the Sonos controller, the
   calendar month view and the screensaver now share one dialog behaviour.
   Focus moves into the view and stays there, Escape closes it, the page behind

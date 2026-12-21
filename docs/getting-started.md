@@ -41,6 +41,11 @@ suites. No separately running HomeDash instance is required. To target a fresh,
 disposable server managed outside Playwright instead, set
 `PLAYWRIGHT_BASE_URL` to its origin.
 
+When the Playwright check fails on a pull request, CI uploads the HTML report
+and the failing tests' traces and screenshots as the `playwright-report`
+artifact for seven days. They come from the throwaway CI server, not from a
+real install.
+
 ## Custom events in Calendar
 
 An administrator opens **Settings → Integrations → Calendars** and clicks
