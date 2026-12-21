@@ -178,7 +178,21 @@ const result = {
   foreignKeyViolations: db.prepare('pragma foreign_key_check').all().length,
   tables: {},
 };
+// Tables a migration intentionally drops. One may disappear only if it was
+// empty in the baseline, so any real data loss still fails the gate.
+const retired = new Map([['links_list_items', '0038 (#104)']]);
 for (const [table, baseline] of Object.entries(before.tables)) {
+  const exists = db
+    .prepare("select 1 from sqlite_master where type='table' and name = ?")
+    .get(table);
+  if (!exists && retired.has(table)) {
+    if (baseline.count !== 0) {
+      throw new Error(`${table} was retired by ${retired.get(table)} but held ${baseline.count} rows`);
+    }
+    console.error(`Retired table ${table} dropped by ${retired.get(table)}; baseline was empty.`);
+    result.tables[table] = baseline;
+    continue;
+  }
   const currentColumns = new Set(
     db.prepare(`pragma table_info("${table}")`).all().map((row) => row.name),
   );

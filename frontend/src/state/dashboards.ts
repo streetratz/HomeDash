@@ -12,21 +12,11 @@ import type { PublicVisibility } from './widgetVisibility.js';
 
 // ── Types (aligned with backend DashboardView) ───────────────────────────────
 
-export interface LinkView {
-  id: string;
-  orderIndex: number;
-  title: string;
-  url: string;
-  iconKey: string | null;
-  iconOverrideKey: string | null;
-}
-
 export interface WidgetView {
   id: string;
   type: string;
   orderIndex: number;
   config: unknown;
-  links: LinkView[];
   publicVisibility?: PublicVisibility;
 }
 

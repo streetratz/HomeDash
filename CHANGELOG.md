@@ -100,6 +100,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- **Legacy links table** (#104): the unused `links_list_items` table is
+  dropped (migration 0038). Links have lived in Links widget shortcuts since
+  #70.
+  - **Upgrade note:** no action needed. Widgets in dashboard responses no
+    longer include an empty `links` array, and new backups have no
+    `linksListItems` section. Older backups and dashboard exports still
+    restore and import; restoring a backup made before #70 now converts its
+    Links List and Single Link widgets into Links widgets.
 - **Sonos cloud mode** (#71): Sonos now always uses local control on your LAN,
   which was already the default. It needs no Sonos account or developer app,
   and supports more than cloud mode did (queue, library, radio and grouping).

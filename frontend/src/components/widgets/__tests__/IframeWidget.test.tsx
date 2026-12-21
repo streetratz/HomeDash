@@ -8,7 +8,7 @@ import { IframeWidget } from '../IframeWidget.js';
 
 afterEach(cleanup);
 
-const tile = (url: string) => ({ id: 'w', type: 'iframe', orderIndex: 0, config: { url }, links: [] });
+const tile = (url: string) => ({ id: 'w', type: 'iframe', orderIndex: 0, config: { url } });
 
 describe('IframeWidget (#33)', () => {
   it('renders a new-tab link card instead of a blocked frame', () => {

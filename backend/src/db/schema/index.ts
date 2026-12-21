@@ -339,7 +339,7 @@ export const appWidgetInstances = sqliteTable(
     placeholderId: text('placeholder_id')
       .notNull()
       .references(() => placeholderWidgets.id, { onDelete: 'cascade' }),
-    type: text('type').notNull(), // e.g. 'links_list'
+    type: text('type').notNull(), // e.g. 'app_shortcuts'
     orderIndex: integer('order_index').notNull().default(0),
     /** Type-specific JSON configuration. */
     configJson: text('config_json').notNull().default('{}'),
@@ -375,39 +375,8 @@ export const appWidgetInstancesRelations = relations(appWidgetInstances, ({ one,
     fields: [appWidgetInstances.publicSourceUserId],
     references: [users.id],
   }),
-  linksListItems: many(linksListItems),
   shortcutGroups: many(shortcutGroups),
   appShortcuts: many(appShortcuts),
-}));
-
-// ─── Links List Items ─────────────────────────────────────────────────────────
-
-export const linksListItems = sqliteTable(
-  'links_list_items',
-  {
-    id: text('id').primaryKey(),
-    widgetInstanceId: text('widget_instance_id')
-      .notNull()
-      .references(() => appWidgetInstances.id, { onDelete: 'cascade' }),
-    orderIndex: integer('order_index').notNull().default(0),
-    title: text('title').notNull(), // max 15 chars validated at service layer
-    url: text('url').notNull(),
-    iconKey: text('icon_key'),
-    iconOverrideKey: text('icon_override_key'),
-  },
-  (t) => ({
-    widgetOrderIdx: index('links_list_items_widget_order_idx').on(
-      t.widgetInstanceId,
-      t.orderIndex,
-    ),
-  }),
-);
-
-export const linksListItemsRelations = relations(linksListItems, ({ one }) => ({
-  widgetInstance: one(appWidgetInstances, {
-    fields: [linksListItems.widgetInstanceId],
-    references: [appWidgetInstances.id],
-  }),
 }));
 
 // ─── Uploaded Assets ──────────────────────────────────────────────────────────

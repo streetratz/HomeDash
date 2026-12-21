@@ -27,7 +27,6 @@ function widget(type: string, config: unknown = {}): WidgetView {
     type,
     orderIndex: 0,
     config,
-    links: [],
   };
 }
 

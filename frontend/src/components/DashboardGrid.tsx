@@ -429,7 +429,6 @@ function EditablePlaceholder({ draft, onEdit, onDelete }: EditablePlaceholderPro
                       type: wd.type,
                       orderIndex: wd.orderIndex,
                       config,
-                      links: wd.links ?? [],
                       publicVisibility: wd.publicVisibility,
                     }}
                   />

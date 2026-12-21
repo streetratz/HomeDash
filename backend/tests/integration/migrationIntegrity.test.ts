@@ -131,7 +131,6 @@ describe('migration relationship integrity', () => {
 
   it.each([
     'app_widget_instances',
-    'links_list_items',
     'shortcut_groups',
     'app_shortcuts',
     'pihole_instances',
@@ -212,7 +211,10 @@ describe('migration relationship integrity', () => {
     runMigrations();
 
     const raw = getSqliteDb();
-    expect(raw.prepare('SELECT COUNT(*) FROM links_list_items').pluck().get()).toBe(1);
+    // Migration 0038 (#104) drops the unused legacy links table.
+    expect(
+      raw.prepare("SELECT COUNT(*) FROM sqlite_master WHERE name = 'links_list_items'").pluck().get(),
+    ).toBe(0);
     expect(raw.prepare('SELECT COUNT(*) FROM app_shortcuts').pluck().get()).toBe(1);
     expect(raw.prepare('SELECT COUNT(*) FROM widget_connections').pluck().get()).toBe(2);
     expect(raw.pragma('foreign_keys', { simple: true })).toBe(1);

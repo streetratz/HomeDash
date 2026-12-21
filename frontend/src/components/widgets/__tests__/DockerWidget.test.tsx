@@ -31,7 +31,6 @@ const widget: WidgetView = {
   type: 'docker',
   orderIndex: 0,
   config: {},
-  links: [],
 };
 
 const container = {

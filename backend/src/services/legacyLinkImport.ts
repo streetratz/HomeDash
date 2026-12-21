@@ -86,6 +86,15 @@ function convertSingleLink(widget: DashboardExportWidget): void {
   }
 }
 
+function convertLinksList(widget: DashboardExportWidget): void {
+  widget.type = 'app_shortcuts';
+  widget.configJson = linksConfig(parseConfig(widget.configJson)['layout']);
+  widget.publicVisibility = 'visible';
+  widget.shortcutGroups = [];
+  widget.shortcuts = (widget.links ?? []).map(linkToShortcut);
+  delete widget.links;
+}
+
 /** Convert legacy link widgets in place. Call after schema validation. */
 export function upgradeLegacyLinkWidgets(payload: DashboardExport): void {
   for (const ph of payload.placeholders) {
@@ -95,12 +104,7 @@ export function upgradeLegacyLinkWidgets(payload: DashboardExport): void {
       if (widget.type === 'single_link') {
         convertSingleLink(widget);
       } else if (widget.type === 'links_list') {
-        widget.type = 'app_shortcuts';
-        widget.configJson = linksConfig(parseConfig(widget.configJson)['layout']);
-        widget.publicVisibility = 'visible';
-        widget.shortcutGroups = [];
-        widget.shortcuts = (widget.links ?? []).map(linkToShortcut);
-        delete widget.links;
+        convertLinksList(widget);
         firstLinksWidget ??= widget;
       } else {
         // Links only ever belonged to links_list widgets.
@@ -129,4 +133,77 @@ export function upgradeLegacyLinkWidgets(payload: DashboardExport): void {
       ...phLinks.map(linkToShortcut),
     ];
   }
+}
+
+type Row = Record<string, unknown>;
+
+function rowLink(row: Row): DashboardExportLink {
+  return {
+    title: typeof row['title'] === 'string' ? row['title'] : '',
+    url: typeof row['url'] === 'string' ? row['url'] : '',
+    iconKey: typeof row['iconKey'] === 'string' ? row['iconKey'] : null,
+    iconOverrideKey: null,
+    orderIndex: typeof row['orderIndex'] === 'number' ? row['orderIndex'] : 0,
+  };
+}
+
+/**
+ * #104: backups made before the Links widget hold `links_list` / `single_link`
+ * widget rows and `linksListItems`. Convert them to Links widgets and
+ * `appShortcuts` rows, reusing source ids the way migration 0036 does.
+ */
+export function upgradeLegacyBackupLinks(
+  widgetRows: Row[],
+  linkRows: Row[],
+): { widgets: Row[]; shortcuts: Row[] } {
+  const linksByWidget = new Map<unknown, Row[]>();
+  for (const link of linkRows) {
+    const list = linksByWidget.get(link['widgetInstanceId']) ?? [];
+    list.push(link);
+    linksByWidget.set(link['widgetInstanceId'], list);
+  }
+
+  const shortcuts: Row[] = [];
+  const widgets = widgetRows.map((row) => {
+    const type = row['type'];
+    if (type !== 'links_list' && type !== 'single_link') return row;
+
+    const sourceLinks = (linksByWidget.get(row['id']) ?? [])
+      .slice()
+      .sort((a, b) => rowLink(a).orderIndex - rowLink(b).orderIndex);
+    const widget: DashboardExportWidget = {
+      type,
+      orderIndex: 0,
+      configJson: typeof row['configJson'] === 'string' ? row['configJson'] : '{}',
+      links: sourceLinks.map(rowLink),
+    };
+    if (type === 'single_link') convertSingleLink(widget);
+    else convertLinksList(widget);
+
+    (widget.shortcuts ?? []).forEach((sc, index) => {
+      shortcuts.push({
+        id: type === 'single_link' ? row['id'] : sourceLinks[index]!['id'],
+        widgetInstanceId: row['id'],
+        groupId: null,
+        name: sc.name,
+        url: sc.url,
+        iconKey: sc.iconKey,
+        iconAssetId: null,
+        iconOverrideAssetId: null,
+        pingEnabled: 0,
+        orderIndex: sc.orderIndex,
+        createdAt: row['createdAt'],
+        updatedAt: row['updatedAt'],
+      });
+    });
+
+    return {
+      ...row,
+      type: widget.type,
+      configJson: widget.configJson,
+      publicVisibility: widget.publicVisibility,
+    };
+  });
+
+  return { widgets, shortcuts };
 }

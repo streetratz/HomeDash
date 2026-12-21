@@ -18,7 +18,6 @@ function clockWidget(timezone: string): WidgetView {
       showDate: true,
       showSeconds: true,
     },
-    links: [],
   };
 }
 

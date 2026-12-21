@@ -1,0 +1,6 @@
+$ bash .github/skills/pre-pr-upgrade-gate/run.sh
+Building baseline image from main...
+Building candidate image from current worktree...
+Retired table links_list_items dropped by 0038 (#104); baseline was empty.
+Upgrade gate passed: migrations 38 -> 39; 32 tables preserved; 0 FK violations.
+EXIT=0

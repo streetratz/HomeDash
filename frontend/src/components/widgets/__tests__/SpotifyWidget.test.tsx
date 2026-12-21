@@ -41,7 +41,6 @@ const widget: WidgetView = {
   type: 'spotify',
   orderIndex: 0,
   config: {},
-  links: [],
 };
 
 function nowPlayingFails(error: Error) {

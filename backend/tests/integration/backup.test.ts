@@ -50,7 +50,6 @@ const EXPECTED_DATA_KEYS = [
   'placeholderWidgets',
   'placeholderBreakpointLayouts',
   'appWidgetInstances',
-  'linksListItems',
   'calendarSources',
   'todoLists',
   'todoItems',

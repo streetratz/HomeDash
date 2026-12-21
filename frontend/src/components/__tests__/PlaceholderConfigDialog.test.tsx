@@ -30,7 +30,6 @@ const placeholder: PlaceholderDraft = {
       orderIndex: 0,
       configJson: '{}',
       publicVisibility: 'hidden',
-      links: [],
     },
     {
       draftId: 'widget-2',
@@ -38,7 +37,6 @@ const placeholder: PlaceholderDraft = {
       orderIndex: 1,
       configJson: '{}',
       publicVisibility: 'hidden',
-      links: [],
     },
   ],
 };

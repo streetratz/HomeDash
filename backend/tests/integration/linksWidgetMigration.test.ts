@@ -186,8 +186,13 @@ describe('migration 0036: links widget consolidation', () => {
     expect(shortcuts('list-h').map((sc) => [sc.id, sc.name])).toEqual([['link-3', 'Plex']]);
   });
 
-  it('deletes the migrated links_list_items rows', () => {
-    expect(getSqliteDb().prepare('SELECT COUNT(*) FROM links_list_items').pluck().get()).toBe(0);
+  it('drops the legacy links_list_items table (0038, #104)', () => {
+    expect(
+      getSqliteDb()
+        .prepare("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'links_list_items'")
+        .pluck()
+        .get(),
+    ).toBe(0);
   });
 
   it('turns single_link widgets into hero Links widgets with one shortcut', () => {

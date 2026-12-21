@@ -131,7 +131,14 @@ describe('additive collection migration', () => {
       migrate(drizzle(raw), { migrationsFolder: path.join(root, 'backend/drizzle') });
       // Later features may append nullable columns, so compare the original
       // columns and their data exactly and require any additions to be optional.
-      for (const table of before) {
+      // links_list_items is intentionally dropped by 0038 (#104).
+      const dropped = new Set(['links_list_items']);
+      for (const name of dropped) {
+        expect(
+          raw.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name = ?").get(name),
+        ).toBeUndefined();
+      }
+      for (const table of before.filter(({ name }) => !dropped.has(name))) {
         const columns = raw.prepare(`PRAGMA table_info("${table.name}")`).all() as {
           name: string;
           notnull: number;

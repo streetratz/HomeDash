@@ -24,7 +24,6 @@ export const INCLUDED_TABLES = [
   'placeholderWidgets',
   'placeholderBreakpointLayouts',
   'appWidgetInstances',
-  'linksListItems',
   'calendarSources',
   'calendarBirthdays',
   'todoLists',
@@ -93,7 +92,6 @@ export interface BackupData {
   placeholderWidgets: Record<string, unknown>[];
   placeholderBreakpointLayouts: Record<string, unknown>[];
   appWidgetInstances: Record<string, unknown>[];
-  linksListItems: Record<string, unknown>[];
   calendarSources: Record<string, unknown>[];
   calendarBirthdays: Record<string, unknown>[];
   todoLists: Record<string, unknown>[];
@@ -121,7 +119,8 @@ export interface BackupFile {
   appVersion: string;
   exportedAt: string;
   summary: BackupSummary;
-  data: BackupData;
+  /** `linksListItems` only appears in backups made before #104; converted on restore. */
+  data: BackupData & { linksListItems?: Record<string, unknown>[] | undefined };
 }
 
 export interface RestorePreview {
@@ -153,7 +152,8 @@ const backupDataSchema = z.object({
   placeholderWidgets: z.array(z.record(z.unknown())),
   placeholderBreakpointLayouts: z.array(z.record(z.unknown())),
   appWidgetInstances: z.array(z.record(z.unknown())),
-  linksListItems: z.array(z.record(z.unknown())),
+  /** Backups made before #104; converted to Links shortcuts on restore. */
+  linksListItems: z.array(z.record(z.unknown())).optional(),
   calendarSources: z.array(z.record(z.unknown())),
   calendarBirthdays: z.array(z.record(z.unknown())).optional().default([]),
   todoLists: z.array(z.record(z.unknown())),
