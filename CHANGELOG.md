@@ -41,6 +41,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Widgets load on demand** (#50): each widget type, the widget editor and
+  the screensaver are now separate chunks, fetched only when a dashboard uses
+  them. A tile shows a skeleton while its widget loads. If HomeDash was
+  updated while a tab was open, a tile offers **Reload** instead of Retry. The
+  initial dashboard download is about 179 KB gzip smaller.
 - **Smaller dashboard bundle** (#49): the full Lucide icon set is no longer
   part of the dashboard code. It loads on demand, only when a Links icon uses
   a Lucide name or the icon picker opens. The dashboard chunk drops from

@@ -17,6 +17,7 @@
  * emitted, and that no unmocked API path was requested.
  */
 
+import { Suspense } from 'react';
 import { QueryClient, QueryClientProvider, timeoutManager } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -933,7 +934,10 @@ describe.each([...widgetRegistry.values()].map((def) => [def.type, def] as const
       render(
         <QueryClientProvider client={queryClient}>
           <WidgetErrorBoundary widgetLabel={def.displayName} resetKey="smoke">
-            <DisplayComponent widget={widget} />
+            {/* Registry components are lazy (#50); a null fallback keeps assertions on real UI. */}
+            <Suspense fallback={null}>
+              <DisplayComponent widget={widget} />
+            </Suspense>
           </WidgetErrorBoundary>
         </QueryClientProvider>,
       );

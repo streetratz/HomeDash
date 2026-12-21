@@ -7,42 +7,17 @@
  * 3. Register here with registry.set(...)
  *
  * SC-008: ≤ 3 files to add a new widget type.
+ *
+ * #50: display components and config forms are lazy so each widget type is its
+ * own chunk, fetched only when a dashboard uses it or its form is opened.
+ * Render them inside <Suspense>.
  */
 
+import { lazy } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Calendar, CheckSquare, Clock, Container, FileText, Globe, Image, Link, Activity, CloudSun, Music, Shield, Speaker, TrendingUp, Router } from 'lucide-react';
 import type { WidgetView } from '../../state/dashboards.js';
 import type { WidgetDraft } from '../../state/useEditMode.js';
-import { ClockWidget } from './ClockWidget.js';
-import { ClockConfigForm } from './ClockConfigForm.js';
-import { MarkdownWidget } from './MarkdownWidget.js';
-import { MarkdownConfigForm } from './MarkdownConfigForm.js';
-import { IframeWidget } from './IframeWidget.js';
-import { IframeConfigForm } from './IframeConfigForm.js';
-import { SystemStatusWidget } from './SystemStatusWidget.js';
-import { SystemStatusConfigForm } from './SystemStatusConfigForm.js';
-import { WeatherWidget } from './WeatherWidget.js';
-import { WeatherConfigForm } from './WeatherConfigForm.js';
-import { CalendarWidget } from './CalendarWidget.js';
-import { CalendarConfigForm } from './CalendarConfigForm.js';
-import { TodoWidget } from './TodoWidget.js';
-import { TodoConfigForm } from './TodoConfigForm.js';
-import { DockerWidget } from './DockerWidget.js';
-import { DockerConfigForm } from './DockerConfigForm.js';
-import { PhotoFrameWidget } from './PhotoFrameWidget.js';
-import { PhotoFrameConfigForm } from './PhotoFrameConfigForm.js';
-import { SpotifyWidget } from './SpotifyWidget.js';
-import { SpotifyConfigForm } from './SpotifyConfigForm.js';
-import { AppShortcutsWidget } from './AppShortcutsWidget.js';
-import { AppShortcutsConfigForm } from './AppShortcutsConfigForm.js';
-import { PiholeWidget } from './PiholeWidget.js';
-import { PiholeConfigForm } from './PiholeConfigForm.js';
-import { SonosWidget } from './SonosWidget.js';
-import { SonosWidgetConfig } from './SonosWidgetConfig.js';
-import { StocksWidget } from './StocksWidget.js';
-import { StocksConfigForm } from './StocksConfigForm.js';
-import { UnifiWidget } from './UnifiWidget.js';
-import { UnifiConfigForm } from './UnifiConfigForm.js';
 
 // ── Interfaces ────────────────────────────────────────────────────────────────
 
@@ -89,8 +64,8 @@ widgetRegistry.set('clock', {
   category: 'essentials',
   icon: Clock,
   defaultConfig: { format: '12h', showDate: true, showSeconds: true },
-  DisplayComponent: ClockWidget,
-  ConfigFormComponent: ClockConfigForm,
+  DisplayComponent: lazy(() => import('./ClockWidget.js').then((m) => ({ default: m.ClockWidget }))),
+  ConfigFormComponent: lazy(() => import('./ClockConfigForm.js').then((m) => ({ default: m.ClockConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -102,8 +77,8 @@ widgetRegistry.set('markdown', {
   category: 'essentials',
   icon: FileText,
   defaultConfig: { content: '' },
-  DisplayComponent: MarkdownWidget,
-  ConfigFormComponent: MarkdownConfigForm,
+  DisplayComponent: lazy(() => import('./MarkdownWidget.js').then((m) => ({ default: m.MarkdownWidget }))),
+  ConfigFormComponent: lazy(() => import('./MarkdownConfigForm.js').then((m) => ({ default: m.MarkdownConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -115,8 +90,8 @@ widgetRegistry.set('iframe', {
   category: 'content',
   icon: Globe,
   defaultConfig: { url: '', aspectRatio: 'auto' },
-  DisplayComponent: IframeWidget,
-  ConfigFormComponent: IframeConfigForm,
+  DisplayComponent: lazy(() => import('./IframeWidget.js').then((m) => ({ default: m.IframeWidget }))),
+  ConfigFormComponent: lazy(() => import('./IframeConfigForm.js').then((m) => ({ default: m.IframeConfigForm }))),
   minW: 1,
   minH: 1,
   hiddenFromPicker: true,
@@ -129,8 +104,8 @@ widgetRegistry.set('system_status', {
   category: 'monitoring',
   icon: Activity,
   defaultConfig: { services: [], pollIntervalSeconds: 60 },
-  DisplayComponent: SystemStatusWidget,
-  ConfigFormComponent: SystemStatusConfigForm,
+  DisplayComponent: lazy(() => import('./SystemStatusWidget.js').then((m) => ({ default: m.SystemStatusWidget }))),
+  ConfigFormComponent: lazy(() => import('./SystemStatusConfigForm.js').then((m) => ({ default: m.SystemStatusConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -142,8 +117,8 @@ widgetRegistry.set('weather', {
   category: 'essentials',
   icon: CloudSun,
   defaultConfig: { temperatureUnit: 'C' },
-  DisplayComponent: WeatherWidget,
-  ConfigFormComponent: WeatherConfigForm,
+  DisplayComponent: lazy(() => import('./WeatherWidget.js').then((m) => ({ default: m.WeatherWidget }))),
+  ConfigFormComponent: lazy(() => import('./WeatherConfigForm.js').then((m) => ({ default: m.WeatherConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -155,8 +130,8 @@ widgetRegistry.set('calendar', {
   category: 'essentials',
   icon: Calendar,
   defaultConfig: { sourceIds: [], viewMode: 'expanded', daysAhead: 7, maxEvents: 25, showLocation: true },
-  DisplayComponent: CalendarWidget,
-  ConfigFormComponent: CalendarConfigForm,
+  DisplayComponent: lazy(() => import('./CalendarWidget.js').then((m) => ({ default: m.CalendarWidget }))),
+  ConfigFormComponent: lazy(() => import('./CalendarConfigForm.js').then((m) => ({ default: m.CalendarConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -168,8 +143,8 @@ widgetRegistry.set('todo', {
   category: 'essentials',
   icon: CheckSquare,
   defaultConfig: { selectedListIds: [], sortBy: 'manual', groupByList: false, maxItems: 50, showCompleted: true },
-  DisplayComponent: TodoWidget,
-  ConfigFormComponent: TodoConfigForm,
+  DisplayComponent: lazy(() => import('./TodoWidget.js').then((m) => ({ default: m.TodoWidget }))),
+  ConfigFormComponent: lazy(() => import('./TodoConfigForm.js').then((m) => ({ default: m.TodoConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -181,8 +156,8 @@ widgetRegistry.set('docker', {
   category: 'monitoring',
   icon: Container,
   defaultConfig: { pollIntervalSeconds: 30, maxContainers: 25, allowControls: false },
-  DisplayComponent: DockerWidget,
-  ConfigFormComponent: DockerConfigForm,
+  DisplayComponent: lazy(() => import('./DockerWidget.js').then((m) => ({ default: m.DockerWidget }))),
+  ConfigFormComponent: lazy(() => import('./DockerConfigForm.js').then((m) => ({ default: m.DockerConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -194,8 +169,8 @@ widgetRegistry.set('photo_frame', {
   category: 'media',
   icon: Image,
   defaultConfig: { sourceId: '', intervalSeconds: 30, transition: 'crossfade', fitMode: 'cover', shuffle: true, showCaption: false },
-  DisplayComponent: PhotoFrameWidget,
-  ConfigFormComponent: PhotoFrameConfigForm,
+  DisplayComponent: lazy(() => import('./PhotoFrameWidget.js').then((m) => ({ default: m.PhotoFrameWidget }))),
+  ConfigFormComponent: lazy(() => import('./PhotoFrameConfigForm.js').then((m) => ({ default: m.PhotoFrameConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -207,8 +182,8 @@ widgetRegistry.set('spotify', {
   category: 'media',
   icon: Music,
   defaultConfig: { showAlbumArt: true, compactMode: false },
-  DisplayComponent: SpotifyWidget,
-  ConfigFormComponent: SpotifyConfigForm,
+  DisplayComponent: lazy(() => import('./SpotifyWidget.js').then((m) => ({ default: m.SpotifyWidget }))),
+  ConfigFormComponent: lazy(() => import('./SpotifyConfigForm.js').then((m) => ({ default: m.SpotifyConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -227,8 +202,8 @@ widgetRegistry.set('app_shortcuts', {
     subtitle: null,
     background: null,
   },
-  DisplayComponent: AppShortcutsWidget,
-  ConfigFormComponent: AppShortcutsConfigForm,
+  DisplayComponent: lazy(() => import('./AppShortcutsWidget.js').then((m) => ({ default: m.AppShortcutsWidget }))),
+  ConfigFormComponent: lazy(() => import('./AppShortcutsConfigForm.js').then((m) => ({ default: m.AppShortcutsConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -240,8 +215,8 @@ widgetRegistry.set('pihole', {
   category: 'monitoring',
   icon: Shield,
   defaultConfig: { sections: ['controls', 'system', 'queries'] },
-  DisplayComponent: PiholeWidget,
-  ConfigFormComponent: PiholeConfigForm,
+  DisplayComponent: lazy(() => import('./PiholeWidget.js').then((m) => ({ default: m.PiholeWidget }))),
+  ConfigFormComponent: lazy(() => import('./PiholeConfigForm.js').then((m) => ({ default: m.PiholeConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -253,8 +228,8 @@ widgetRegistry.set('sonos_music', {
   category: 'media',
   icon: Speaker,
   defaultConfig: { showGrouping: true, compactMode: false },
-  DisplayComponent: SonosWidget,
-  ConfigFormComponent: SonosWidgetConfig,
+  DisplayComponent: lazy(() => import('./SonosWidget.js').then((m) => ({ default: m.SonosWidget }))),
+  ConfigFormComponent: lazy(() => import('./SonosWidgetConfig.js').then((m) => ({ default: m.SonosWidgetConfig }))),
   minW: 1,
   minH: 1,
 });
@@ -273,8 +248,8 @@ widgetRegistry.set('stocks', {
     showSparkline: false,
     reduceOffHours: true,
   },
-  DisplayComponent: StocksWidget,
-  ConfigFormComponent: StocksConfigForm,
+  DisplayComponent: lazy(() => import('./StocksWidget.js').then((m) => ({ default: m.StocksWidget }))),
+  ConfigFormComponent: lazy(() => import('./StocksConfigForm.js').then((m) => ({ default: m.StocksConfigForm }))),
   minW: 1,
   minH: 1,
 });
@@ -286,8 +261,8 @@ widgetRegistry.set('unifi', {
   category: 'monitoring',
   icon: Router,
   defaultConfig: { showDevices: true, showWifi: true, showIps: true, showHealth: true },
-  DisplayComponent: UnifiWidget,
-  ConfigFormComponent: UnifiConfigForm,
+  DisplayComponent: lazy(() => import('./UnifiWidget.js').then((m) => ({ default: m.UnifiWidget }))),
+  ConfigFormComponent: lazy(() => import('./UnifiConfigForm.js').then((m) => ({ default: m.UnifiConfigForm }))),
   minW: 1,
   minH: 1,
 });

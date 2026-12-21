@@ -11,15 +11,15 @@
  * - Admin users can enter drag/drop/resize editing from desktop or mobile navigation.
  */
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ShellLayout } from '../components/ShellLayout.js';
 import { DashboardGrid } from '../components/DashboardGrid.js';
 import { DashboardSkeleton } from '../components/DashboardSkeleton.js';
 import { PublicViewProvider } from '../state/publicView.js';
 import { EmptyDashboard } from '../components/EmptyDashboard.js';
-import { PlaceholderConfigDialog } from '../components/PlaceholderConfigDialog.js';
-import { ScreensaverOverlay } from '../components/ScreensaverOverlay.js';
+import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary.js';
+import { Button } from '../components/ui/button.js';
 import { useBootstrap } from '../state/bootstrap.js';
 import { useDashboard, type DashboardView } from '../state/dashboards.js';
 import { useEditMode } from '../state/useEditMode.js';
@@ -35,6 +35,16 @@ import {
   useInitTheme,
   type ThemeMode,
 } from '../state/settings.js';
+
+// #50: the widget editor and the screensaver are only fetched when first used.
+const PlaceholderConfigDialog = lazy(() =>
+  import('../components/PlaceholderConfigDialog.js').then((m) => ({
+    default: m.PlaceholderConfigDialog,
+  })),
+);
+const ScreensaverOverlay = lazy(() =>
+  import('../components/ScreensaverOverlay.js').then((m) => ({ default: m.ScreensaverOverlay })),
+);
 
 export function DashboardPage() {
   const navigate = useNavigate();
@@ -130,6 +140,9 @@ export function DashboardPage() {
   // Placeholder config dialog state — store key, derive live draft
   const [configTargetKey, setConfigTargetKey] = useState<string | null>(null);
   const [configOpen, setConfigOpen] = useState(false);
+  // Stay mounted after the first open so the dialog's close animation still runs.
+  const [editorMounted, setEditorMounted] = useState(false);
+  if (configOpen && !editorMounted) setEditorMounted(true);
   const configTarget = configTargetKey
     ? editMode.editLayout.find((d) => d.stableKey === configTargetKey) ?? null
     : null;
@@ -295,47 +308,73 @@ export function DashboardPage() {
       )}
 
       {/* Placeholder config dialog */}
-      <PlaceholderConfigDialog
-        placeholder={configTarget}
-        open={configOpen}
-        onOpenChange={setConfigOpen}
-        onSave={handleConfigSave}
-        dashboardDirty={editMode.isDirty}
-        onRestorePlaceholder={editMode.restorePlaceholder}
-        onAddWidget={(type, defaultConfig) => {
-          if (configTargetKey) editMode.addWidget(configTargetKey, type, defaultConfig);
-        }}
-        onRemoveWidget={(draftId) => {
-          if (configTargetKey) editMode.removeWidget(configTargetKey, draftId);
-        }}
-        onReorderWidgets={(orderedDraftIds) => {
-          if (configTargetKey) editMode.reorderWidgets(configTargetKey, orderedDraftIds);
-        }}
-        onUpdateWidgetConfig={(draftId, config) => {
-          if (configTargetKey) editMode.updateWidgetConfig(configTargetKey, draftId, config);
-        }}
-        onUpdateWidgetVisibility={(draftId, publicVisibility) => {
-          if (configTargetKey) {
-            editMode.updateWidgetVisibility(configTargetKey, draftId, publicVisibility);
+      {editorMounted && (
+        <ChunkErrorBoundary
+          fallback={
+            configOpen ? (
+              <div
+                role="alert"
+                className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-lg border border-border bg-card p-4 text-sm shadow-lg"
+              >
+                <p className="flex-1 text-foreground">
+                  HomeDash was updated. Save your changes, then reload to edit settings.
+                </p>
+                <Button variant="ghost" size="sm" onClick={() => setConfigOpen(false)}>
+                  Dismiss
+                </Button>
+              </div>
+            ) : null
           }
-        }}
-      />
+        >
+        <Suspense fallback={null}>
+          <PlaceholderConfigDialog
+            placeholder={configTarget}
+            open={configOpen}
+            onOpenChange={setConfigOpen}
+            onSave={handleConfigSave}
+            dashboardDirty={editMode.isDirty}
+            onRestorePlaceholder={editMode.restorePlaceholder}
+            onAddWidget={(type, defaultConfig) => {
+              if (configTargetKey) editMode.addWidget(configTargetKey, type, defaultConfig);
+            }}
+            onRemoveWidget={(draftId) => {
+              if (configTargetKey) editMode.removeWidget(configTargetKey, draftId);
+            }}
+            onReorderWidgets={(orderedDraftIds) => {
+              if (configTargetKey) editMode.reorderWidgets(configTargetKey, orderedDraftIds);
+            }}
+            onUpdateWidgetConfig={(draftId, config) => {
+              if (configTargetKey) editMode.updateWidgetConfig(configTargetKey, draftId, config);
+            }}
+            onUpdateWidgetVisibility={(draftId, publicVisibility) => {
+              if (configTargetKey) {
+                editMode.updateWidgetVisibility(configTargetKey, draftId, publicVisibility);
+              }
+            }}
+          />
+        </Suspense>
+        </ChunkErrorBoundary>
+      )}
 
       {/* Screensaver overlay */}
       {screensaverActive && (
-        <ScreensaverOverlay
-          sourceId={shellSettings?.screensaverSourceId ?? null}
-          intervalSeconds={shellSettings?.screensaverIntervalSeconds ?? 30}
-          clockFormat={shellSettings?.screensaverClockFormat ?? '12h'}
-          transition={shellSettings?.screensaverTransition ?? 'kenburns'}
-          onDismiss={handleScreensaverDismiss}
-          weatherConfig={weatherConfig ? {
-            latitude: weatherConfig.latitude,
-            longitude: weatherConfig.longitude,
-            locationName: weatherConfig.locationName,
-            temperatureUnit: weatherConfig.temperatureUnit,
-          } : undefined}
-        />
+        <ChunkErrorBoundary fallback={null}>
+        <Suspense fallback={null}>
+          <ScreensaverOverlay
+            sourceId={shellSettings?.screensaverSourceId ?? null}
+            intervalSeconds={shellSettings?.screensaverIntervalSeconds ?? 30}
+            clockFormat={shellSettings?.screensaverClockFormat ?? '12h'}
+            transition={shellSettings?.screensaverTransition ?? 'kenburns'}
+            onDismiss={handleScreensaverDismiss}
+            weatherConfig={weatherConfig ? {
+              latitude: weatherConfig.latitude,
+              longitude: weatherConfig.longitude,
+              locationName: weatherConfig.locationName,
+              temperatureUnit: weatherConfig.temperatureUnit,
+            } : undefined}
+          />
+        </Suspense>
+        </ChunkErrorBoundary>
       )}
     </ShellLayout>
     </ScreensaverActiveContext.Provider>
