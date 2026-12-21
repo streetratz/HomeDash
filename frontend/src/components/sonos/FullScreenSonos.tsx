@@ -39,8 +39,8 @@ export function FullScreenSonos({ householdId, initialGroupId, onClose }: FullSc
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="dark relative flex h-[100dvh] w-full max-w-[1400px] flex-col overflow-hidden border-0 bg-zinc-950 shadow-2xl animate-in fade-in duration-200 ease-out sm:h-[85vh] sm:w-[85vw] sm:rounded-xl sm:border sm:border-white/10 sm:bg-zinc-950/95 sm:backdrop-blur sm:zoom-in-[0.97]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-media/40 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="dark relative flex h-[100dvh] w-full max-w-[1400px] flex-col overflow-hidden border-0 bg-media shadow-2xl animate-in fade-in duration-200 ease-out sm:h-[85vh] sm:w-[85vw] sm:rounded-xl sm:border sm:border-border sm:bg-media/95 sm:backdrop-blur sm:zoom-in-[0.97]">
         {/* Ambient background */}
         {imageUrl && (
           <div className="absolute inset-0 pointer-events-none overflow-hidden sm:rounded-xl">
@@ -49,7 +49,7 @@ export function FullScreenSonos({ householdId, initialGroupId, onClose }: FullSc
               alt=""
               className="absolute inset-0 w-full h-full object-cover blur-[80px] opacity-20 scale-150"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
+            <div className="absolute inset-0 bg-gradient-to-b from-media/60 via-media/40 to-media/80" />
           </div>
         )}
 
@@ -61,17 +61,17 @@ export function FullScreenSonos({ householdId, initialGroupId, onClose }: FullSc
             disabled={modifyGroup.isPending}
             aria-label="Group all rooms"
             title="Party Mode"
-            className={`flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium text-white transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] ${accent.btnBg} ${accent.btnHover}`}
+            className={`flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-medium text-foreground transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] ${accent.btnBg} ${accent.btnHover}`}
           >
             <Users className="h-4 w-4" />
             <span className="hidden sm:inline">Party Mode</span>
           </button>
-          <h2 className="text-sm font-semibold tracking-wide text-white/80">Sonos</h2>
+          <h2 className="text-sm font-semibold tracking-wide text-foreground">Sonos</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close Sonos"
-            className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2 text-white/60 transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-white/[0.06] can-hover:hover:text-white active:scale-[0.97]"
+            className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2 text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-foreground/[0.06] can-hover:hover:text-foreground active:scale-[0.97]"
           >
             <span className="hidden text-sm font-medium sm:inline">Close</span>
             <X className="h-5 w-5" />

@@ -70,9 +70,9 @@ function PlayerVolumeRow({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
           <Speaker className={`h-3.5 w-3.5 ${accent.text}`} />
-          <span className="text-sm text-white/80">{player.name}</span>
+          <span className="text-sm text-foreground">{player.name}</span>
           {isCoordinator && (
-            <span className={`text-[8px] ${accent.text} opacity-60 px-1 rounded bg-white/5`}>
+            <span className={`text-[8px] ${accent.text} opacity-60 px-1 rounded bg-foreground/5`}>
               coordinator
             </span>
           )}
@@ -82,7 +82,7 @@ function PlayerVolumeRow({
             type="button"
             onClick={onRemove}
             disabled={removeDisabled}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-white/30 transition-[background-color,color,transform] can-hover:hover:bg-white/[0.06] can-hover:hover:text-red-400 active:scale-[0.97]"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] can-hover:hover:bg-foreground/[0.06] can-hover:hover:text-danger-fg active:scale-[0.97]"
             title="Remove from group"
           >
             <Minus className="h-3 w-3" />
@@ -91,7 +91,7 @@ function PlayerVolumeRow({
       </div>
       {pvol != null && (
         <div className="flex items-center gap-1.5 ml-4.5 mt-0.5">
-          <Volume2 className="h-3 w-3 text-white/20 shrink-0" />
+          <Volume2 aria-hidden="true" className="h-3 w-3 text-foreground/20 shrink-0" />
           <Slider
             variant="media"
             min={0}
@@ -105,7 +105,7 @@ function PlayerVolumeRow({
             accentColor={accent.range}
             className="flex-1"
           />
-          <span className="text-[10px] text-white/30 w-5 text-right tabular-nums">
+          <span className="text-[10px] text-muted-foreground w-5 text-right tabular-nums">
             {pvol.volume ?? '–'}
           </span>
         </div>
@@ -146,18 +146,18 @@ export function RoomCard({ group, isActive, players, accent, onSelect, canReset 
   return (
     <div
       className={`w-full text-left p-3 transition-[background-color] duration-150 ease-out cursor-pointer ${
-        isActive ? `${accent.bg} bg-white/[0.06]` : 'can-hover:hover:bg-white/[0.06]'
+        isActive ? `${accent.bg} bg-foreground/[0.06]` : 'can-hover:hover:bg-foreground/[0.06]'
       }`}
       onClick={onSelect}
     >
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 min-w-0">
           <div
-            className={`h-2 w-2 rounded-full shrink-0 ${isPlaying ? roomAccent.dot : 'bg-white/20'}`}
+            className={`h-2 w-2 rounded-full shrink-0 ${isPlaying ? roomAccent.dot : 'bg-foreground/20'}`}
           />
-          <span className="text-base font-medium text-white truncate">{group.name}</span>
+          <span className="text-base font-medium text-foreground truncate">{group.name}</span>
           {roomPlayers.length > 1 && (
-            <span className="text-xs text-white/40 shrink-0">
+            <span className="text-xs text-muted-foreground shrink-0">
               <Users className="h-3 w-3 inline -mt-0.5" /> {roomPlayers.length}
             </span>
           )}
@@ -171,8 +171,8 @@ export function RoomCard({ group, isActive, players, accent, onSelect, canReset 
             }}
             className={`flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,color,transform] active:scale-[0.97] ${
               showGrouping
-                ? accent.text + ' bg-white/10'
-                : 'text-white/40 hover:text-white/60 hover:bg-white/10'
+                ? accent.text + ' bg-foreground/10'
+                : 'text-muted-foreground hover:text-foreground hover:bg-foreground/10'
             }`}
             title="Edit group speakers"
           >
@@ -188,12 +188,12 @@ export function RoomCard({ group, isActive, players, accent, onSelect, canReset 
                 controls.play.mutate({ groupId: group.id });
               }
             }}
-            className="flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,transform] can-hover:hover:bg-white/10 active:scale-[0.97]"
+            className="flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,transform] can-hover:hover:bg-foreground/10 active:scale-[0.97]"
           >
             {isPlaying ? (
-              <Pause className="h-3.5 w-3.5 text-white/60" />
+              <Pause className="h-3.5 w-3.5 text-muted-foreground" />
             ) : (
-              <Play className="h-3.5 w-3.5 text-white/60 ml-0.5" />
+              <Play className="h-3.5 w-3.5 text-muted-foreground ml-0.5" />
             )}
           </button>
         </div>
@@ -205,17 +205,17 @@ export function RoomCard({ group, isActive, players, accent, onSelect, canReset 
             <img src={track.imageUrl} alt="" className="h-10 w-10 rounded shrink-0 object-cover" />
           )}
           <div className="min-w-0">
-            <p className="text-sm text-white/80 truncate">{track.name}</p>
-            <p className="text-xs text-white/40 truncate">{track.artist?.name}</p>
+            <p className="text-sm text-foreground truncate">{track.name}</p>
+            <p className="text-xs text-muted-foreground truncate">{track.artist?.name}</p>
           </div>
         </div>
       ) : (
-        <p className="text-xs text-white/30 italic">Nothing playing</p>
+        <p className="text-xs text-muted-foreground italic">Nothing playing</p>
       )}
 
       {/* Inline volume */}
       <div className="flex items-center gap-1.5 mt-2">
-        <Volume2 className="h-3 w-3 text-white/30 shrink-0" />
+        <Volume2 aria-hidden="true" className="h-3 w-3 text-foreground/30 shrink-0" />
         <Slider
           variant="media"
           min={0}
@@ -230,18 +230,18 @@ export function RoomCard({ group, isActive, players, accent, onSelect, canReset 
           accentColor={roomAccent.range}
           className="flex-1"
         />
-        <span className="text-xs text-white/30 w-6 text-right">{vol?.volume ?? '–'}%</span>
+        <span className="text-xs text-muted-foreground w-6 text-right">{vol?.volume ?? '–'}%</span>
       </div>
 
       {/* Grouping panel */}
       {showGrouping && (
         <div
-          className="mt-3 pt-3 border-t border-white/10 space-y-2 text-xs"
+          className="mt-3 pt-3 border-t border-border space-y-2 text-xs"
           onClick={(e) => e.stopPropagation()}
         >
           {/* In group */}
           <div className="space-y-1">
-            <span className="text-xs text-white/40 uppercase tracking-wider">In group</span>
+            <span className="text-xs text-muted-foreground uppercase tracking-wider">In group</span>
             {inGroup.map((p) => (
               <PlayerVolumeRow
                 key={p.id}
@@ -257,19 +257,19 @@ export function RoomCard({ group, isActive, players, accent, onSelect, canReset 
 
           {/* Available speakers */}
           {available.length > 0 && (
-            <div className="space-y-1 pt-1 border-t border-white/5">
-              <span className="text-xs text-white/40 uppercase tracking-wider">Available</span>
+            <div className="space-y-1 pt-1 border-t border-border">
+              <span className="text-xs text-muted-foreground uppercase tracking-wider">Available</span>
               {available.map((p) => (
                 <div key={p.id} className="flex items-center justify-between py-0.5">
                   <div className="flex items-center gap-1.5">
-                    <Speaker className="h-3 w-3 text-white/30" />
-                    <span className="text-white/50">{p.name}</span>
+                    <Speaker aria-hidden="true" className="h-3 w-3 text-foreground/30" />
+                    <span className="text-muted-foreground">{p.name}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => modify.mutate({ groupId: group.id, playerIdsToAdd: [p.id] })}
                     disabled={modify.isPending}
-                    className="flex h-10 w-10 items-center justify-center rounded-full text-white/30 transition-[background-color,color,transform] can-hover:hover:bg-white/[0.06] can-hover:hover:text-green-400 active:scale-[0.97]"
+                    className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] can-hover:hover:bg-foreground/[0.06] can-hover:hover:text-success-fg active:scale-[0.97]"
                     title="Add to group"
                   >
                     <Plus className="h-3 w-3" />
@@ -280,7 +280,7 @@ export function RoomCard({ group, isActive, players, accent, onSelect, canReset 
           )}
 
           {modify.isPending && (
-            <div className="flex items-center gap-1 text-[10px] text-white/40">
+            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" /> Updating…
             </div>
           )}
@@ -291,7 +291,7 @@ export function RoomCard({ group, isActive, players, accent, onSelect, canReset 
                 <button
                   type="button"
                   disabled={reset.isPending}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-red-400/20 bg-red-500/[0.06] px-3 text-xs font-medium text-red-200 transition-[background-color,border-color,transform] duration-150 ease-out can-hover:hover:border-red-400/40 can-hover:hover:bg-red-500/10 active:scale-[0.98]"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-danger/20 bg-danger/[0.06] px-3 text-xs font-medium text-danger-fg transition-[background-color,border-color,transform] duration-150 ease-out can-hover:hover:border-danger/40 can-hover:hover:bg-danger/10 active:scale-[0.98]"
                 >
                   {reset.isPending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />

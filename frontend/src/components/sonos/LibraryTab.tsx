@@ -215,8 +215,8 @@ export function LibraryTab({ groupId, accent }: BrowseTabProps) {
               onClick={() => handleSubTabChange(t.id)}
               className={`flex min-h-11 shrink-0 snap-start items-center gap-1 rounded-md px-3 py-1 text-xs font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] ${
                 subTab === t.id
-                  ? `${accent.text} bg-white/[0.08]`
-                  : 'text-white/40 can-hover:hover:bg-white/[0.04] can-hover:hover:text-white/60'
+                  ? `${accent.text} bg-foreground/[0.08]`
+                  : 'text-muted-foreground can-hover:hover:bg-foreground/[0.04] can-hover:hover:text-foreground'
               }`}
             >
               <Icon className="h-3 w-3" />
@@ -228,7 +228,7 @@ export function LibraryTab({ groupId, accent }: BrowseTabProps) {
 
       {/* Search input */}
       <div className="relative">
-        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/30" />
+        <Search aria-hidden="true" className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-foreground/30" />
         <input
           type="text"
           value={searchQuery}
@@ -237,7 +237,7 @@ export function LibraryTab({ groupId, accent }: BrowseTabProps) {
             setLoadedCount(BATCH_SIZE);
           }}
           placeholder={`Search ${LIBRARY_SUB_TABS.find((t) => t.id === subTab)?.label ?? 'library'}…`}
-          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.08] text-xs text-white placeholder:text-white/30"
+          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-foreground/[0.06] border border-border text-xs text-foreground placeholder:text-muted-foreground"
         />
       </div>
 
@@ -246,25 +246,25 @@ export function LibraryTab({ groupId, accent }: BrowseTabProps) {
         <div className="flex items-center gap-1 text-[10px]">
           <button
             onClick={goToRoot}
-            className="text-white/40 hover:text-white/60 transition-colors"
+            className="text-muted-foreground hover:text-foreground transition-colors"
           >
             Library
           </button>
           {breadcrumbs.map((crumb, i) => (
             <span key={i} className="flex items-center gap-1">
-              <ChevronRight className="h-2.5 w-2.5 text-white/20" />
+              <ChevronRight aria-hidden="true" className="h-2.5 w-2.5 text-foreground/20" />
               {i < breadcrumbs.length - 1 ? (
                 <button
                   onClick={() => {
                     setBreadcrumbs((prev) => prev.slice(0, i + 1));
                     setLoadedCount(BATCH_SIZE);
                   }}
-                  className="text-white/40 hover:text-white/60 transition-colors"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {crumb.label}
                 </button>
               ) : (
-                <span className="text-white/70 font-medium">{crumb.label}</span>
+                <span className="text-foreground font-medium">{crumb.label}</span>
               )}
             </span>
           ))}
@@ -275,7 +275,7 @@ export function LibraryTab({ groupId, accent }: BrowseTabProps) {
       {breadcrumbs.length > 0 && !deferredSearch && (
         <button
           onClick={goBack}
-          className="flex items-center gap-1 text-[10px] text-white/40 hover:text-white/60 transition-colors"
+          className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-3 w-3" />
           Back
@@ -315,8 +315,8 @@ export function LibraryTab({ groupId, accent }: BrowseTabProps) {
             {/* Infinite scroll sentinel + load more */}
             {hasMore && (
               <div ref={sentinelRef} className="flex items-center justify-center py-4">
-                <Loader2 className="h-4 w-4 animate-spin text-white/20" />
-                <span className="text-[10px] text-white/20 ml-2">
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                <span className="text-[10px] text-muted-foreground ml-2">
                   {items.length} of {totalItems}
                 </span>
               </div>

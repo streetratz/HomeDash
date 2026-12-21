@@ -33,13 +33,13 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
     <div className="flex flex-col gap-3">
       {/* Search input */}
       <div className="relative">
-        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-white/30" />
+        <Search aria-hidden="true" className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-foreground/30" />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search Spotify…"
-          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.08] text-xs text-white placeholder:text-white/30"
+          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-foreground/[0.06] border border-border text-xs text-foreground placeholder:text-muted-foreground"
         />
       </div>
 
@@ -58,27 +58,27 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
           {/* Tracks */}
           {results.tracks.length > 0 && (
             <div>
-              <h4 className="text-[10px] font-semibold text-white/50 uppercase tracking-wider mb-2">
+              <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 Tracks
               </h4>
               <div className="space-y-1">
                 {results.tracks.map((t: SpotifyTrackResult) => (
                   <div
                     key={t.uri}
-                    className="group flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/[0.06] transition-colors"
+                    className="group flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-foreground/[0.06] transition-colors"
                   >
-                    <div className="w-8 h-8 rounded overflow-hidden bg-white/[0.06] flex-shrink-0">
+                    <div className="w-8 h-8 rounded overflow-hidden bg-foreground/[0.06] flex-shrink-0">
                       {t.albumArtUrl ? (
                         <img src={t.albumArtUrl} alt="" className="w-full h-full object-cover" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
-                          <Music className="h-3 w-3 text-white/10" />
+                          <Music aria-hidden="true" className="h-3 w-3 text-foreground/10" />
                         </div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[11px] text-white/80 truncate">{t.name}</p>
-                      <p className="text-[9px] text-white/40 truncate">
+                      <p className="text-[11px] text-foreground truncate">{t.name}</p>
+                      <p className="text-[9px] text-muted-foreground truncate">
                         {t.artist} · {t.album}
                       </p>
                     </div>
@@ -86,7 +86,7 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
                       <div className="flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
                         <button
                           onClick={() => playUri.mutate({ groupId, uri: t.uri, title: t.name })}
-                          className={`flex h-9 w-9 items-center justify-center rounded-full text-white transition-transform active:scale-[0.94] ${accent.btnBg}`}
+                          className={`flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-transform active:scale-[0.94] ${accent.btnBg}`}
                           title="Play now"
                           aria-label={`Play ${t.name}`}
                         >
@@ -94,7 +94,7 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
                         </button>
                         <button
                           onClick={() => addToQueue.mutate({ groupId, uri: t.uri })}
-                          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-white transition-[background-color,transform] can-hover:hover:bg-white/30 active:scale-[0.94]"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground/20 text-foreground transition-[background-color,transform] can-hover:hover:bg-foreground/30 active:scale-[0.94]"
                           title="Add to queue"
                           aria-label={`Add ${t.name} to queue`}
                         >
@@ -111,7 +111,7 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
           {/* Albums */}
           {results.albums.length > 0 && (
             <div>
-              <h4 className="text-[10px] font-semibold text-white/50 uppercase tracking-wider mb-2">
+              <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 Albums
               </h4>
               <div className="grid grid-cols-3 gap-2">
@@ -136,7 +136,7 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
           {/* Playlists */}
           {results.playlists.length > 0 && (
             <div>
-              <h4 className="text-[10px] font-semibold text-white/50 uppercase tracking-wider mb-2">
+              <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 Playlists
               </h4>
               <div className="grid grid-cols-3 gap-2">
@@ -220,7 +220,7 @@ export function SpotifyLibraryTab({
         <button
           onClick={() => void library.fetchNextPage()}
           disabled={library.isFetchingNextPage}
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-white/60 transition-[background-color,transform] duration-150 ease-out can-hover:hover:bg-white/[0.08] active:scale-[0.98]"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-foreground/[0.04] px-3 text-xs font-medium text-muted-foreground transition-[background-color,transform] duration-150 ease-out can-hover:hover:bg-foreground/[0.08] active:scale-[0.98]"
         >
           {library.isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin" />}
           Load more

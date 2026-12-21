@@ -58,11 +58,11 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
       {(() => {
         const ag = groups.find((g) => g.id === effectiveGroupId);
         return ag ? (
-          <div className="flex items-center gap-1.5 mb-4 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.08]">
-            <Speaker className="h-3.5 w-3.5 text-white/50" />
-            <span className="text-sm font-medium text-white/70">{ag.name}</span>
+          <div className="flex items-center gap-1.5 mb-4 px-3 py-1.5 rounded-full bg-foreground/[0.06] border border-border">
+            <Speaker className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-sm font-medium text-foreground">{ag.name}</span>
             {ag.playerIds.length > 1 && (
-              <span className="text-xs text-white/40">· {ag.playerIds.length} speakers</span>
+              <span className="text-xs text-muted-foreground">· {ag.playerIds.length} speakers</span>
             )}
           </div>
         ) : null;
@@ -86,13 +86,13 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
           key={trackName}
           text={trackName}
           isPlaying={isPlaying}
-          className="text-lg lg:text-xl font-semibold text-white"
+          className="text-lg lg:text-xl font-semibold text-foreground"
         />
         <MarqueeText
           key={`${artistName}-${albumName}`}
           text={artistName + (albumName ? ` · ${albumName}` : '')}
           isPlaying={isPlaying}
-          className="text-sm text-white/50"
+          className="text-sm text-muted-foreground"
         />
         {serviceName && (
           <span
@@ -107,13 +107,13 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
       {/* Progress bar */}
       {track && (
         <div className="w-full max-w-md mb-3">
-          <div className="h-1 rounded-full bg-white/10 overflow-hidden">
+          <div className="h-1 rounded-full bg-foreground/10 overflow-hidden">
             <div
               className={`h-full rounded-full ${accent.dot} transition-[width] duration-1000 ease-linear`}
               style={{ width: `${(progress * 100).toFixed(1)}%` }}
             />
           </div>
-          <div className="flex justify-between mt-1 text-xs text-white/40">
+          <div className="flex justify-between mt-1 text-xs text-muted-foreground">
             <span>{formatClockMs(displayPosition)}</span>
             <span>{formatClockMs(track.durationMillis ?? 0)}</span>
           </div>
@@ -125,7 +125,7 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
         <button
           onClick={toggleShuffle}
           className={`p-1.5 rounded-full transition-colors ${
-            playMode?.shuffle ? `${accent.text} bg-white/10` : 'text-white/30 hover:text-white/50'
+            playMode?.shuffle ? `${accent.text} bg-foreground/10` : 'text-muted-foreground hover:text-foreground'
           }`}
           title="Shuffle"
         >
@@ -133,19 +133,19 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
         </button>
         <button
           onClick={handlePrev}
-          className="p-2.5 text-white/60 hover:text-white transition-colors"
+          className="p-2.5 text-muted-foreground hover:text-foreground transition-colors"
         >
           <SkipBack className="h-6 w-6" />
         </button>
         <button
           onClick={handlePlayPause}
-          className={`p-4 rounded-full ${accent.btnBg} ${accent.btnHover} text-white shadow-lg transition-[background-color,transform] duration-150 ease-out active:scale-95`}
+          className={`p-4 rounded-full ${accent.btnBg} ${accent.btnHover} text-foreground shadow-lg transition-[background-color,transform] duration-150 ease-out active:scale-95`}
         >
           {isPlaying ? <Pause className="h-7 w-7" /> : <Play className="h-7 w-7 ml-0.5" />}
         </button>
         <button
           onClick={handleNext}
-          className="p-2.5 text-white/60 hover:text-white transition-colors"
+          className="p-2.5 text-muted-foreground hover:text-foreground transition-colors"
         >
           <SkipForward className="h-6 w-6" />
         </button>
@@ -153,8 +153,8 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
           onClick={cycleRepeat}
           className={`p-1.5 rounded-full transition-colors ${
             playMode?.repeat || playMode?.repeatOne
-              ? `${accent.text} bg-white/10`
-              : 'text-white/30 hover:text-white/50'
+              ? `${accent.text} bg-foreground/10`
+              : 'text-muted-foreground hover:text-foreground'
           }`}
           title={
             playMode?.repeatOne ? 'Repeat One' : playMode?.repeat ? 'Repeat All' : 'Repeat Off'
@@ -168,7 +168,7 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
       <div className="flex items-center gap-3 w-full max-w-xs">
         <button
           onClick={handleMute}
-          className="p-2 text-white/40 hover:text-white transition-colors"
+          className="p-2 text-muted-foreground hover:text-foreground transition-colors"
         >
           {isMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
         </button>
@@ -183,7 +183,7 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
           accentColor={accent.range}
           className="flex-1"
         />
-        <span className="text-sm text-white/40 w-8 text-right">{vol}%</span>
+        <span className="text-sm text-muted-foreground w-8 text-right">{vol}%</span>
       </div>
 
       {/* Service legend — visible on all tabs */}
@@ -207,13 +207,13 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
           if (!entries.length) return null;
           return (
             <div className="flex flex-wrap items-center gap-3 mt-auto pt-4">
-              <span className="text-[10px] text-white/30 font-medium uppercase tracking-wider">
+              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
                 Services
               </span>
               {entries.map((e) => (
                 <div key={e.label} className="flex items-center gap-1.5">
                   <span className={`h-2 w-2 rounded-full ${getServiceAccent(e.name).btnBg}`} />
-                  <span className="text-[10px] text-white/40">{e.label}</span>
+                  <span className="text-[10px] text-muted-foreground">{e.label}</span>
                 </div>
               ))}
             </div>

@@ -17,20 +17,20 @@ export function SonosArtworkFrame({
   iconClassName,
 }: SonosArtworkFrameProps) {
   return (
-    <div className={cn('relative shrink-0 overflow-hidden rounded-lg bg-white/[0.06]', className)}>
+    <div className={cn('relative shrink-0 overflow-hidden rounded-lg bg-foreground/[0.06]', className)}>
       {imageUrl ? (
         <img src={imageUrl} alt={alt} className="h-full w-full object-cover" />
       ) : (
         <div className="flex h-full w-full items-center justify-center">
           {state === 'loading' ? (
             <Loader2
-              className={cn('h-6 w-6 animate-spin text-white/30', iconClassName)}
+              className={cn('h-6 w-6 animate-spin text-muted-foreground', iconClassName)}
               aria-label="Loading Sonos"
             />
           ) : state === 'unavailable' ? (
-            <Speaker className={cn('h-8 w-8 text-white/20', iconClassName)} aria-hidden="true" />
+            <Speaker className={cn('h-8 w-8 text-foreground/20', iconClassName)} aria-hidden="true" />
           ) : (
-            <Music className={cn('h-8 w-8 text-white/15', iconClassName)} aria-hidden="true" />
+            <Music className={cn('h-8 w-8 text-foreground/15', iconClassName)} aria-hidden="true" />
           )}
         </div>
       )}

@@ -64,12 +64,12 @@ function ProgressBar({
   accentColor?: 'green' | 'orange';
 }) {
   const pct = durationMs > 0 ? (progressMs / durationMs) * 100 : 0;
-  const barColor = accentColor === 'orange' ? 'bg-orange-400' : 'bg-green-400';
-  const textColor = accentColor === 'orange' ? 'text-orange-400/60' : 'text-white/60';
+  const barColor = accentColor === 'orange' ? 'bg-warning-fg' : 'bg-success-fg';
+  const textColor = accentColor === 'orange' ? 'text-warning-fg' : 'text-muted-foreground';
   return (
     <div className={`flex items-center gap-2 text-[10px] ${textColor}`}>
       <span className="w-8 text-right tabular-nums">{formatClockMs(progressMs)}</span>
-      <div className="relative h-1 flex-1 rounded-full bg-white/20">
+      <div className="relative h-1 flex-1 rounded-full bg-foreground/20">
         <div
           className={`absolute left-0 top-0 h-full rounded-full ${barColor} transition-[width] duration-1000 ease-linear`}
           style={{ width: `${Math.min(pct, 100)}%` }}
@@ -118,9 +118,9 @@ function TransportControls({
   onBrowseClick?: () => void;
 }) {
   const playBtnBg = accentColor === 'orange'
-    ? 'bg-orange-500 hover:bg-orange-400'
-    : 'bg-white hover:bg-white/90';
-  const playBtnText = accentColor === 'orange' ? 'text-white' : 'text-black';
+    ? 'bg-warning hover:bg-warning/90'
+    : 'bg-foreground hover:bg-foreground/90';
+  const playBtnText = accentColor === 'orange' ? 'text-warning-on' : 'text-background';
 
   return (
     <div className="flex items-center justify-center gap-3">
@@ -128,7 +128,7 @@ function TransportControls({
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 text-white/50 hover:text-white hover:bg-white/10"
+          className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-foreground/10"
           onClick={onVolumeClick}
         >
           <Volume2 className="h-4 w-4" />
@@ -137,7 +137,7 @@ function TransportControls({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8 text-white/70 hover:text-white hover:bg-white/10 disabled:opacity-30"
+        className="h-8 w-8 text-foreground hover:text-foreground hover:bg-foreground/10 disabled:opacity-30"
         onClick={() => void onPrev()}
         disabled={disabled}
       >
@@ -159,7 +159,7 @@ function TransportControls({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8 text-white/70 hover:text-white hover:bg-white/10 disabled:opacity-30"
+        className="h-8 w-8 text-foreground hover:text-foreground hover:bg-foreground/10 disabled:opacity-30"
         onClick={() => void onNext()}
         disabled={disabled}
       >
@@ -169,7 +169,7 @@ function TransportControls({
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 text-white/50 hover:text-white hover:bg-white/10"
+          className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-foreground/10"
           onClick={onBrowseClick}
         >
           <ListMusic className="h-4 w-4" />
@@ -190,9 +190,9 @@ function VolumeSlider({
   return (
     <div className="flex items-center gap-1.5">
       {vol === 0 ? (
-        <VolumeX className="h-3 w-3 text-white/60 shrink-0" />
+        <VolumeX className="h-3 w-3 text-muted-foreground shrink-0" />
       ) : (
-        <Volume2 className="h-3 w-3 text-white/60 shrink-0" />
+        <Volume2 className="h-3 w-3 text-muted-foreground shrink-0" />
       )}
       <Slider
         variant="media"
@@ -202,7 +202,7 @@ function VolumeSlider({
         onValueChange={([v = 0]) => onVolumeChange(v)}
         trackSize="xs"
         thumbSize="xs"
-        accentColor="#4ade80"
+        accentColor="hsl(var(--success-fg))"
         className="flex-1"
       />
     </div>
@@ -224,21 +224,21 @@ function PlaybackErrorBanner({
   return (
     <div
       role="alert"
-      className="absolute top-0 left-0 right-0 z-30 flex items-center justify-center gap-2 bg-amber-500/15 border-b border-amber-500/25 px-3 py-1"
+      className="absolute top-0 left-0 right-0 z-30 flex items-center justify-center gap-2 bg-warning/15 border-b border-warning/25 px-3 py-1"
     >
-      <span className="text-[10px] text-amber-200 truncate">
+      <span className="text-[10px] text-warning-fg truncate">
         {signInExpired ? 'Spotify sign-in expired' : "Spotify isn't responding"}
       </span>
       {signInExpired ? (
         <a
           href="/settings?tab=integrations"
-          className="rounded px-2 py-1 -my-1 text-[10px] font-medium text-green-400 hover:text-green-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400/70"
+          className="rounded px-2 py-1 -my-1 text-[10px] font-medium text-success-fg hover:text-foreground whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Reconnect
         </a>
       ) : (
         <button
-          className="rounded px-2 py-1 -my-1 text-[10px] font-medium text-green-400 hover:text-green-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400/70 disabled:opacity-50"
+          className="rounded px-2 py-1 -my-1 text-[10px] font-medium text-success-fg hover:text-foreground whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           onClick={onRetry}
           disabled={retrying}
         >
@@ -266,20 +266,20 @@ function DevicePicker({
   return (
     <div className="relative">
       <button
-        className="flex items-center gap-1 text-[10px] text-white/50 hover:text-white/80 transition-colors min-h-[44px] min-w-[44px] justify-center"
+        className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors min-h-[44px] min-w-[44px] justify-center"
         onClick={() => setOpen(!open)}
         title={activeDevice ? activeDevice.name : 'Devices'}
       >
         <Speaker className="h-3.5 w-3.5" />
       </button>
       {open && (
-        <div className="absolute bottom-full left-0 mb-1 w-56 rounded-md bg-zinc-800/95 border border-white/10 shadow-lg py-1 z-10">
-          <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/10">
-            <span className="text-[10px] font-medium text-white/60 uppercase tracking-wider">
+        <div className="absolute bottom-full left-0 mb-1 w-56 rounded-md bg-popover/95 border border-border shadow-lg py-1 z-10">
+          <div className="flex items-center justify-between px-3 py-1.5 border-b border-border">
+            <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
               Devices ({devices.length})
             </span>
             <button
-              className="text-white/40 hover:text-white/80 transition-colors"
+              className="text-muted-foreground hover:text-foreground transition-colors"
               onClick={(e) => {
                 e.stopPropagation();
                 onRefresh();
@@ -291,8 +291,8 @@ function DevicePicker({
           {devices.map((d) => (
             <button
               key={d.id}
-              className={`w-full text-left px-3 py-1.5 text-xs hover:bg-white/10 transition-colors flex items-center gap-2 ${
-                d.isActive ? 'text-green-400' : 'text-white/80'
+              className={`w-full text-left px-3 py-1.5 text-xs hover:bg-foreground/10 transition-colors flex items-center gap-2 ${
+                d.isActive ? 'text-success-fg' : 'text-foreground'
               }`}
               onClick={() => {
                 onTransfer(d.id);
@@ -300,7 +300,7 @@ function DevicePicker({
               }}
             >
               {d.isRestricted ? (
-                <Lock className="h-3 w-3 shrink-0 text-amber-400/60" />
+                <Lock className="h-3 w-3 shrink-0 text-warning-fg" />
               ) : (
                 <Speaker className="h-3 w-3 shrink-0" />
               )}
@@ -308,15 +308,15 @@ function DevicePicker({
                 {d.name}
               </span>
               {d.isActive && (
-                <span className="ml-auto text-[9px] text-green-400 shrink-0">●</span>
+                <span className="ml-auto text-[9px] text-success-fg shrink-0">●</span>
               )}
               {d.isRestricted && !d.isActive && (
-                <span className="ml-auto text-[9px] text-amber-400/60 shrink-0">restricted</span>
+                <span className="ml-auto text-[9px] text-warning-fg shrink-0">restricted</span>
               )}
             </button>
           ))}
           {devices.length === 0 && (
-            <div className="px-3 py-2 text-xs text-white/40">
+            <div className="px-3 py-2 text-xs text-muted-foreground">
               No devices found. Open Spotify on a phone, computer or speaker, then refresh.
             </div>
           )}
@@ -348,8 +348,8 @@ function BrowsePanel({
           <button
             className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
               tab === 'playlists'
-                ? 'bg-green-500/20 text-green-400'
-                : 'text-white/60 hover:text-white/80'
+                ? 'bg-success/20 text-success-fg'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
             onClick={() => setTab('playlists')}
           >
@@ -359,8 +359,8 @@ function BrowsePanel({
           <button
             className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
               tab === 'search'
-                ? 'bg-green-500/20 text-green-400'
-                : 'text-white/60 hover:text-white/80'
+                ? 'bg-success/20 text-success-fg'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
             onClick={() => setTab('search')}
           >
@@ -371,7 +371,7 @@ function BrowsePanel({
         <Button
           variant="ghost"
           size="icon"
-          className="h-6 w-6 text-white/60 hover:text-white hover:bg-white/10"
+          className="h-6 w-6 text-muted-foreground hover:text-foreground hover:bg-foreground/10"
           onClick={onClose}
         >
           ✕
@@ -398,27 +398,27 @@ function SearchPanel({
   return (
     <div className="flex flex-col gap-2 flex-1 min-h-0">
       <div className="relative">
-        <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-white/40" />
+        <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground" />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search Spotify…"
           autoFocus
-          className="w-full bg-white/10 rounded-md pl-7 pr-3 py-1.5 text-xs text-white placeholder:text-white/40"
+          className="w-full bg-foreground/10 rounded-md pl-7 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground"
         />
       </div>
       <div className="flex-1 overflow-y-auto min-h-0 space-y-0.5">
         {isLoading && (
           <div className="flex justify-center py-4">
-            <Loader2 className="h-4 w-4 animate-spin text-white/40" />
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           </div>
         )}
         {!isLoading &&
           data?.tracks.map((track: SpotifyTrackResult) => (
             <button
               key={track.uri}
-              className="w-full text-left px-2 py-1.5 rounded hover:bg-white/10 transition-colors flex items-center gap-2"
+              className="w-full text-left px-2 py-1.5 rounded hover:bg-foreground/10 transition-colors flex items-center gap-2"
               onClick={() => onPlay(track.uri)}
             >
               {track.albumArtUrl ? (
@@ -428,23 +428,23 @@ function SearchPanel({
                   className="h-8 w-8 rounded shrink-0 object-cover"
                 />
               ) : (
-                <div className="h-8 w-8 rounded bg-white/10 shrink-0 flex items-center justify-center">
-                  <Music className="h-3 w-3 text-white/40" />
+                <div className="h-8 w-8 rounded bg-foreground/10 shrink-0 flex items-center justify-center">
+                  <Music className="h-3 w-3 text-muted-foreground" />
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <div className="text-xs text-white truncate">{track.name}</div>
-                <div className="text-[10px] text-white/50 truncate">
+                <div className="text-xs text-foreground truncate">{track.name}</div>
+                <div className="text-[10px] text-muted-foreground truncate">
                   {track.artist}
                 </div>
               </div>
-              <span className="text-[10px] text-white/40 tabular-nums shrink-0">
+              <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
                 {formatClockMs(track.durationMs)}
               </span>
             </button>
           ))}
         {!isLoading && query.length >= 2 && data?.tracks.length === 0 && (
-          <div className="text-center py-4 text-xs text-white/40">
+          <div className="text-center py-4 text-xs text-muted-foreground">
             No results found
           </div>
         )}
@@ -464,13 +464,13 @@ function PlaylistsPanel({
     <div className="flex-1 overflow-y-auto min-h-0 space-y-0.5">
       {isLoading && (
         <div className="flex justify-center py-4">
-          <Loader2 className="h-4 w-4 animate-spin text-white/40" />
+          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
         </div>
       )}
       {data?.playlists.map((pl: SpotifyPlaylist) => (
         <button
           key={pl.id}
-          className="w-full text-left px-2 py-1.5 rounded hover:bg-white/10 transition-colors flex items-center gap-2"
+          className="w-full text-left px-2 py-1.5 rounded hover:bg-foreground/10 transition-colors flex items-center gap-2"
           onClick={() => onPlay(pl.uri)}
         >
           {pl.imageUrl ? (
@@ -480,20 +480,20 @@ function PlaylistsPanel({
               className="h-8 w-8 rounded shrink-0 object-cover"
             />
           ) : (
-            <div className="h-8 w-8 rounded bg-white/10 shrink-0 flex items-center justify-center">
-              <ListMusic className="h-3 w-3 text-white/40" />
+            <div className="h-8 w-8 rounded bg-foreground/10 shrink-0 flex items-center justify-center">
+              <ListMusic className="h-3 w-3 text-muted-foreground" />
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <div className="text-xs text-white truncate">{pl.name}</div>
-            <div className="text-[10px] text-white/50 truncate">
+            <div className="text-xs text-foreground truncate">{pl.name}</div>
+            <div className="text-[10px] text-muted-foreground truncate">
               {pl.owner} · {pl.trackCount} tracks
             </div>
           </div>
         </button>
       ))}
       {!isLoading && (data?.playlists.length ?? 0) === 0 && (
-        <div className="text-center py-4 text-xs text-white/40">
+        <div className="text-center py-4 text-xs text-muted-foreground">
           No playlists found
         </div>
       )}
@@ -577,7 +577,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
   if (statusError && !status) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-3 px-4" role="alert">
-        <AlertTriangle className="h-8 w-8 text-status-warning" aria-hidden="true" />
+        <AlertTriangle className="h-8 w-8 text-warning-fg" aria-hidden="true" />
         <p className="text-xs text-muted-foreground text-center">
           Couldn&apos;t check your Spotify connection. Make sure HomeDash is running, then try again.
         </p>
@@ -592,13 +592,13 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
   if (!connected) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
-        <Music className="h-8 w-8 text-status-success" aria-hidden="true" />
+        <Music className="h-8 w-8 text-success-fg" aria-hidden="true" />
         <p className="text-xs text-muted-foreground text-center">
           Connect your Spotify account in Settings → Integrations
         </p>
         <a
           href="/settings?tab=integrations"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-500 hover:bg-green-400 text-black text-xs font-medium transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success hover:bg-success/90 text-success-on text-xs font-medium transition-colors"
         >
           <ExternalLink className="h-3 w-3" />
           Open Settings
@@ -641,7 +641,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
 
     return (
       <div
-        className="relative flex flex-col h-full overflow-hidden cursor-pointer"
+        className="dark bg-card relative flex flex-col h-full overflow-hidden cursor-pointer"
         onClick={() => setExpanded(true)}
       >
         {/* Ambient background from album art — prominent color wash */}
@@ -651,10 +651,10 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
               className="absolute inset-0 bg-cover bg-center blur-3xl scale-[2] opacity-50"
               style={{ backgroundImage: `url(${nowPlaying.albumArtUrl})` }}
             />
-            <div className="absolute inset-0 bg-black/40" />
+            <div className="absolute inset-0 bg-media/40" />
           </>
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-b from-zinc-900/80 to-zinc-950/95" />
+          <div className="absolute inset-0 bg-gradient-to-b from-media/80 to-media/95" />
         )}
 
         {/* Centered album art with play/pause overlay */}
@@ -668,7 +668,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
               />
               {/* Play/pause overlay on art */}
               <button
-                className="absolute bottom-1.5 right-1.5 h-9 w-9 rounded-full flex items-center justify-center shadow-lg transition-colors disabled:opacity-30 bg-white/90 hover:bg-white text-black"
+                className="absolute bottom-1.5 right-1.5 h-9 w-9 rounded-full flex items-center justify-center shadow-lg transition-colors disabled:opacity-30 bg-foreground/90 hover:bg-foreground text-background"
                 onClick={(e) => {
                   e.stopPropagation();
                   void (isPlaying ? handlePause : handlePlay)();
@@ -685,8 +685,8 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
               </button>
             </div>
           ) : (
-            <div className="h-full aspect-square rounded-lg bg-white/5 flex items-center justify-center">
-              <Music className="h-8 w-8 text-white/15" />
+            <div className="h-full aspect-square rounded-lg bg-foreground/5 flex items-center justify-center">
+              <Music aria-hidden="true" className="h-8 w-8 text-foreground/15" />
             </div>
           )}
         </div>
@@ -696,18 +696,18 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
           <div className="relative z-10 shrink-0 overflow-hidden px-2 pb-1.5">
             {isPlaying ? (
               <div className="w-[200%] flex whitespace-nowrap animate-marquee">
-                <span className="w-1/2 text-center text-[11px] text-white/80 font-medium">{marqueeText}</span>
-                <span className="w-1/2 text-center text-[11px] text-white/80 font-medium">{marqueeText}</span>
+                <span className="w-1/2 text-center text-[11px] text-foreground font-medium">{marqueeText}</span>
+                <span className="w-1/2 text-center text-[11px] text-foreground font-medium">{marqueeText}</span>
               </div>
             ) : (
-              <div className="text-[11px] text-white/80 font-medium truncate text-center">
+              <div className="text-[11px] text-foreground font-medium truncate text-center">
                 {marqueeText}
               </div>
             )}
           </div>
         ) : (
           <div className="relative z-10 shrink-0 px-2 pb-1.5 text-center">
-            <span className="text-[11px] text-white/30">Tap to open player</span>
+            <span className="text-[11px] text-muted-foreground">Tap to open player</span>
           </div>
         )}
 
@@ -721,8 +721,8 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
 
         {/* Restricted banner */}
         {activeIsRestricted && activeDevice && (
-          <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-center bg-amber-500/15 px-2 py-0.5">
-            <span className="text-[9px] text-amber-300/80 truncate">
+          <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-center bg-warning/15 px-2 py-0.5">
+            <span className="text-[9px] text-warning-fg truncate">
               ⚠ {activeDevice.name} can’t be controlled remotely. Pick another device.
             </span>
           </div>
@@ -733,7 +733,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
 
   // ── Expanded mode ───────────────────────────────────────────────────────
   return (
-    <div className="relative flex flex-col h-full overflow-hidden">
+    <div className="dark bg-card relative flex flex-col h-full overflow-hidden">
       {/* Ambient background from album art */}
       {showAlbumArt && nowPlaying?.albumArtUrl ? (
         <>
@@ -741,17 +741,17 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
             className="absolute inset-0 bg-cover bg-center blur-3xl scale-[2] opacity-50"
             style={{ backgroundImage: `url(${nowPlaying.albumArtUrl})` }}
           />
-          <div className="absolute inset-0 bg-black/40" />
+          <div className="absolute inset-0 bg-media/40" />
         </>
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-b from-zinc-900/90 to-zinc-950/95" />
+        <div className="absolute inset-0 bg-gradient-to-b from-media/90 to-media/95" />
       )}
 
       <div className="relative z-10 flex flex-col h-full">
         {/* Collapse button */}
         <div className="flex justify-end px-2 pt-1">
           <button
-            className="h-8 w-8 flex items-center justify-center text-white/40 hover:text-white/70"
+            className="h-8 w-8 flex items-center justify-center text-muted-foreground hover:text-foreground"
             onClick={() => { setExpanded(false); setShowVolume(false); }}
             title="Collapse player"
           >
@@ -768,16 +768,16 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
               className="max-h-full max-w-full aspect-square rounded-lg shadow-2xl object-cover"
             />
           ) : hasTrack ? (
-            <div className="h-24 w-24 rounded-lg bg-white/5 flex items-center justify-center">
-              <Music className="h-10 w-10 text-white/20" />
+            <div className="h-24 w-24 rounded-lg bg-foreground/5 flex items-center justify-center">
+              <Music aria-hidden="true" className="h-10 w-10 text-foreground/20" />
             </div>
           ) : (
             <button
               onClick={() => setShowBrowse(true)}
               className="flex flex-col items-center gap-2"
             >
-              <Music className="h-10 w-10 text-white/15" />
-              <span className="text-xs text-white/30">Browse or search…</span>
+              <Music aria-hidden="true" className="h-10 w-10 text-foreground/15" />
+              <span className="text-xs text-muted-foreground">Browse or search…</span>
             </button>
           )}
         </div>
@@ -787,10 +787,10 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
           {/* Track info */}
           {hasTrack && (
             <div className="text-center">
-              <div className="text-sm font-semibold text-white truncate">
+              <div className="text-sm font-semibold text-foreground truncate">
                 {nowPlaying.trackName}
               </div>
-              <div className="text-xs text-white/50 truncate">
+              <div className="text-xs text-muted-foreground truncate">
                 {nowPlaying.artistName}
               </div>
             </div>
@@ -832,9 +832,9 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
           {/* Device row */}
           <div className="flex items-center justify-between">
             {/* Status dot + name */}
-            <div className="flex items-center gap-1.5 text-[11px] text-white/40 min-w-0">
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground min-w-0">
               {activeDevice && (
-                <span className="h-1.5 w-1.5 rounded-full bg-green-400 shrink-0" />
+                <span className="h-1.5 w-1.5 rounded-full bg-success-fg shrink-0" />
               )}
               <span className="truncate">{activeRoomName ?? 'No device'}</span>
             </div>
@@ -862,8 +862,8 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
 
       {/* Restricted banner */}
       {activeIsRestricted && activeDevice && (
-        <div className="absolute top-8 left-0 right-0 z-20 flex items-center justify-center bg-amber-500/10 border-b border-amber-500/20 px-3 py-1">
-          <span className="text-[10px] text-amber-300/80 truncate">
+        <div className="absolute top-8 left-0 right-0 z-20 flex items-center justify-center bg-warning/10 border-b border-warning/20 px-3 py-1">
+          <span className="text-[10px] text-warning-fg truncate">
             ⚠ {activeDevice.name} can’t be controlled remotely. Pick another device.
           </span>
         </div>

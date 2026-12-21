@@ -35,10 +35,10 @@ export function LibraryItemsView({
           {items.map((item, i) => (
             <div
               key={`${item.uri}-${i}`}
-              className="group flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-white/[0.06] transition-colors"
+              className="group flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-foreground/[0.06] transition-colors"
             >
-              <span className="text-[9px] text-white/20 w-5 text-right flex-shrink-0">{i + 1}</span>
-              <div className="w-8 h-8 rounded overflow-hidden bg-white/[0.06] flex-shrink-0">
+              <span className="text-[9px] text-muted-foreground w-5 text-right flex-shrink-0">{i + 1}</span>
+              <div className="w-8 h-8 rounded overflow-hidden bg-foreground/[0.06] flex-shrink-0">
                 {item.imageUrl ? (
                   <img
                     src={item.imageUrl}
@@ -48,14 +48,14 @@ export function LibraryItemsView({
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <Music className="h-3 w-3 text-white/10" />
+                    <Music aria-hidden="true" className="h-3 w-3 text-foreground/10" />
                   </div>
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[11px] text-white/80 truncate">{item.title}</p>
+                <p className="text-[11px] text-foreground truncate">{item.title}</p>
                 {(item.artist || item.album) && (
-                  <p className="text-[9px] text-white/40 truncate">
+                  <p className="text-[9px] text-muted-foreground truncate">
                     {[item.artist, item.album].filter(Boolean).join(' · ')}
                   </p>
                 )}
@@ -78,14 +78,14 @@ export function LibraryItemsView({
           {items.map((item, i) => (
             <div
               key={`${item.uri}-${i}`}
-              className="group relative flex flex-col items-center gap-1 p-1.5 rounded-lg bg-white/[0.03] can-hover:hover:bg-white/[0.07] transition-colors duration-150 ease-out cursor-pointer"
+              className="group relative flex flex-col items-center gap-1 p-1.5 rounded-lg bg-foreground/[0.03] can-hover:hover:bg-foreground/[0.07] transition-colors duration-150 ease-out cursor-pointer"
               onClick={() => {
                 if (item.type === 'container') {
                   onDrill(item);
                 }
               }}
             >
-              <div className="w-full aspect-square rounded-md overflow-hidden bg-white/[0.05]">
+              <div className="w-full aspect-square rounded-md overflow-hidden bg-foreground/[0.05]">
                 {item.imageUrl ? (
                   <img
                     src={item.imageUrl}
@@ -96,18 +96,18 @@ export function LibraryItemsView({
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     {item.type === 'container' ? (
-                      <FolderOpen className="h-5 w-5 text-white/10" />
+                      <FolderOpen aria-hidden="true" className="h-5 w-5 text-foreground/10" />
                     ) : (
-                      <Music className="h-5 w-5 text-white/10" />
+                      <Music aria-hidden="true" className="h-5 w-5 text-foreground/10" />
                     )}
                   </div>
                 )}
               </div>
-              <span className="w-full truncate text-center text-[11px] leading-tight text-white/60">
+              <span className="w-full truncate text-center text-[11px] leading-tight text-muted-foreground">
                 {item.title}
               </span>
               {item.artist && (
-                <span className="-mt-0.5 w-full truncate text-center text-[10px] leading-tight text-white/30">
+                <span className="-mt-0.5 w-full truncate text-center text-[10px] leading-tight text-muted-foreground">
                   {item.artist}
                 </span>
               )}
@@ -129,7 +129,7 @@ export function LibraryItemsView({
               )}
               {item.type === 'container' && !groupId && (
                 <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <ChevronRight className="h-3.5 w-3.5 text-white/50" />
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
               )}
               {item.type === 'track' && groupId && (
