@@ -7,7 +7,7 @@
  */
 
 import crypto from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 import { getDb } from '../db/drizzle.js';
 import { groups, groupPermissions, userGroupMemberships } from '../db/schema/index.js';
 import { BUILT_IN_GROUP_SLUGS } from '../lib/permissions.js';
@@ -50,23 +50,38 @@ export interface UpdateGroupInput {
 export function listGroups(): GroupWithPermissions[] {
   const db = getDb();
 
+  // Three queries regardless of group count (#54), instead of 1 + 2 per group.
   const allGroups = db.select().from(groups).orderBy(groups.name).all();
 
-  return allGroups.map((g) => {
-    const perms = db
-      .select({ category: groupPermissions.category, level: groupPermissions.level })
-      .from(groupPermissions)
-      .where(eq(groupPermissions.groupId, g.id))
-      .all();
+  const permsByGroup = new Map<string, Array<{ category: string; level: string }>>();
+  const permRows = db
+    .select({
+      groupId: groupPermissions.groupId,
+      category: groupPermissions.category,
+      level: groupPermissions.level,
+    })
+    .from(groupPermissions)
+    .all();
+  for (const { groupId, category, level } of permRows) {
+    const list = permsByGroup.get(groupId) ?? [];
+    list.push({ category, level });
+    permsByGroup.set(groupId, list);
+  }
 
-    const memberCount = db
-      .select({ id: userGroupMemberships.id })
+  const memberCounts = new Map(
+    db
+      .select({ groupId: userGroupMemberships.groupId, members: count() })
       .from(userGroupMemberships)
-      .where(eq(userGroupMemberships.groupId, g.id))
-      .all().length;
+      .groupBy(userGroupMemberships.groupId)
+      .all()
+      .map((row) => [row.groupId, row.members] as const),
+  );
 
-    return { ...g, permissions: perms, memberCount };
-  });
+  return allGroups.map((g) => ({
+    ...g,
+    permissions: permsByGroup.get(g.id) ?? [],
+    memberCount: memberCounts.get(g.id) ?? 0,
+  }));
 }
 
 /**

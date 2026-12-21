@@ -12,7 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { getEnv } from '../config/env.js';
 import { getDb } from '../db/drizzle.js';
 import { photoSources } from '../db/schema/index.js';
@@ -79,11 +79,11 @@ export function getSource(id: string): PhotoSource | null {
   return row ? rowToSource(row) : null;
 }
 
-export function createSource(
+export async function createSource(
   name: string,
   type: 'folder' | 'url_list',
   config: FolderSourceConfig | UrlListSourceConfig,
-): PhotoSource {
+): Promise<PhotoSource> {
   const db = getDb();
   const id = randomUUID();
   const now = new Date().toISOString();
@@ -121,7 +121,7 @@ export function createSource(
 
   // Auto-scan so images are available immediately
   try {
-    scanSource(id);
+    await scanSource(id);
   } catch {
     // Scan failure is non-fatal — source is still created
   }
@@ -162,7 +162,7 @@ export function deleteSource(id: string): void {
  * Get or build the image manifest for a source.
  * Returns cached manifest if available, otherwise triggers scan.
  */
-export function getManifest(sourceId: string): PhotoManifest {
+export async function getManifest(sourceId: string): Promise<PhotoManifest> {
   const db = getDb();
   const row = db.select().from(photoSources).where(eq(photoSources.id, sourceId)).get();
   if (!row) throw new Error('Photo source not found');
@@ -183,21 +183,38 @@ export function getManifest(sourceId: string): PhotoManifest {
 }
 
 /**
- * Rescan a source and update its manifest.
+ * Concurrent scans of one source with the same config share a single folder
+ * walk (#54). The key includes the config so a rescan after the folder is
+ * changed never reuses a walk of the old folder.
  */
-export function scanSource(sourceId: string): PhotoManifest {
-  const db = getDb();
-  const row = db.select().from(photoSources).where(eq(photoSources.id, sourceId)).get();
-  if (!row) throw new Error('Photo source not found');
+const scansInFlight = new Map<string, Promise<PhotoManifest>>();
 
+/**
+ * Rescan a source and update its manifest. The folder walk is asynchronous,
+ * so a large library does not block other requests.
+ */
+export function scanSource(sourceId: string): Promise<PhotoManifest> {
+  const row = getDb().select().from(photoSources).where(eq(photoSources.id, sourceId)).get();
+  if (!row) return Promise.reject(new Error('Photo source not found'));
+
+  const key = JSON.stringify([sourceId, row.configJson]);
+  const pending = scansInFlight.get(key);
+  if (pending) return pending;
+  const scan = runScan(row).finally(() => scansInFlight.delete(key));
+  scansInFlight.set(key, scan);
+  return scan;
+}
+
+async function runScan(row: typeof photoSources.$inferSelect): Promise<PhotoManifest> {
+  const db = getDb();
+  const sourceId = row.id;
   const config = JSON.parse(row.configJson) as FolderSourceConfig | UrlListSourceConfig;
-  const now = new Date().toISOString();
   let images: string[];
   let total: number;
 
   if (row.type === 'folder') {
     const fc = config as FolderSourceConfig;
-    const allImages = scanFolder(fc.path, fc.recursive !== false);
+    const allImages = await scanFolder(fc.path, fc.recursive !== false);
     total = allImages.length;
     images = sampleImages(allImages, MAX_MANIFEST_SIZE);
   } else {
@@ -206,11 +223,13 @@ export function scanSource(sourceId: string): PhotoManifest {
     images = uc.urls.slice(0, MAX_MANIFEST_SIZE);
   }
 
+  const now = new Date().toISOString();
   const manifest: ManifestCache = { images, total, scannedAt: now };
 
+  // Skip the write if the source's config changed during the walk.
   db.update(photoSources)
     .set({ manifestJson: JSON.stringify(manifest), lastScannedAt: now })
-    .where(eq(photoSources.id, sourceId))
+    .where(and(eq(photoSources.id, sourceId), eq(photoSources.configJson, row.configJson)))
     .run();
 
   return { sourceId, images, total, scannedAt: now };
@@ -345,24 +364,22 @@ function isWithinDir(realBase: string, realTarget: string): boolean {
   return realTarget === realBase || realTarget.startsWith(realBase + path.sep);
 }
 
-function scanFolder(folderPath: string, recursive: boolean): string[] {
+async function scanFolder(folderPath: string, recursive: boolean): Promise<string[]> {
   const basePath = path.resolve(folderPath);
   const images: string[] = [];
 
-  if (!fs.existsSync(basePath)) return images;
-
-  function walk(dir: string) {
+  async function walk(dir: string): Promise<void> {
     let entries: fs.Dirent[];
     try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
+      entries = await fs.promises.readdir(dir, { withFileTypes: true });
     } catch {
-      return; // Permission denied etc.
+      return; // Missing folder, permission denied etc.
     }
 
     for (const entry of entries) {
       const fullPath = path.join(dir, entry.name);
       if (entry.isDirectory() && recursive) {
-        walk(fullPath);
+        await walk(fullPath);
       } else if (entry.isFile()) {
         const ext = path.extname(entry.name).toLowerCase();
         if (IMAGE_EXTENSIONS.has(ext)) {
@@ -373,7 +390,7 @@ function scanFolder(folderPath: string, recursive: boolean): string[] {
     }
   }
 
-  walk(basePath);
+  await walk(basePath);
   return images.sort();
 }
 

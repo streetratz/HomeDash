@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   shared by every page drops from 157 KB to 117 KB (53 KB to 37 KB gzip). If
   HomeDash is updated while Settings is open, a section that can't load asks
   you to reload, including in Firefox.
+- **Less blocking work** (#54): the dashboard no longer re-renders on every
+  mouse move while you use it, and photo folders are scanned without
+  blocking other requests (two scans of the same source now share one pass).
+  Listing groups and saving layouts also use fewer database queries.
 
 ## [3.3.0] - 2026-12-21
 

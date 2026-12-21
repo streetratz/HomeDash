@@ -61,9 +61,10 @@ export const photoKeyQuerySchema = z.object({ key: z.string().min(1).max(1024) }
 
 // ── Shared responders ───────────────────────────────────────────────────────
 
-export function sendPhotoManifest(reply: FastifyReply, sourceId: string) {
+export async function sendPhotoManifest(reply: FastifyReply, sourceId: string) {
   try {
-    return reply.header('Cache-Control', 'no-store').send(getManifest(sourceId));
+    const manifest = await getManifest(sourceId);
+    return reply.header('Cache-Control', 'no-store').send(manifest);
   } catch {
     return reply.status(404).send({ error: 'Photo source not found' });
   }
@@ -130,7 +131,7 @@ export function registerPhotoRoutes(app: FastifyInstance): void {
     }
 
     try {
-      const source = createSource(parsed.data.name, parsed.data.type, parsed.data.config);
+      const source = await createSource(parsed.data.name, parsed.data.type, parsed.data.config);
       return reply.status(201).send(source);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unknown error';
@@ -174,7 +175,7 @@ export function registerPhotoRoutes(app: FastifyInstance): void {
     { preHandler: [requireAdmin, assertCsrf] },
     async (req, reply) => {
       try {
-        const manifest = scanSource(req.params.id);
+        const manifest = await scanSource(req.params.id);
         return reply.send(manifest);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Unknown error';

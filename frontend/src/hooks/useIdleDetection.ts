@@ -30,74 +30,75 @@ export function useIdleDetection(
   }
   const isIdle = idleState.enabled === enabled && idleState.isIdle;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastActivityRef = useRef(0);
   const onIdleRef = useRef(onIdle);
   useEffect(() => { onIdleRef.current = onIdle; });
+  const activityRef = useRef<() => void>(() => {});
   const timeoutMs = timeoutMinutes * 60 * 1000;
 
-  const resetTimer = useCallback(() => {
-    if (!enabled) return;
-    setIdleState({ enabled, isIdle: false });
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      setIdleState({ enabled, isIdle: true });
-      onIdleRef.current?.();
-    }, timeoutMs);
-  }, [enabled, timeoutMs]);
-
-  const resetIdle = useCallback(() => {
-    setIdleState({ enabled, isIdle: false });
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (enabled) {
-      timerRef.current = setTimeout(() => {
-        setIdleState({ enabled, isIdle: true });
-        onIdleRef.current?.();
-      }, timeoutMs);
-    }
-  }, [enabled, timeoutMs]);
-
+  // Activity only records a timestamp (#54). React state changes on the
+  // idle/active transitions alone, and the single pending timer re-arms
+  // itself for the remaining time instead of being recreated on every event.
   useEffect(() => {
-    if (!enabled) {
+    const clear = () => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
+    };
+    if (!enabled) {
+      clear();
+      activityRef.current = () => setIdleState((prev) => (prev.isIdle ? { enabled, isIdle: false } : prev));
       return;
     }
 
-    // Start initial timer
-    timerRef.current = setTimeout(() => {
+    const check = () => {
+      const remaining = timeoutMs - (Date.now() - lastActivityRef.current);
+      if (remaining > 0) {
+        timerRef.current = setTimeout(check, remaining);
+        return;
+      }
+      timerRef.current = null;
       setIdleState({ enabled, isIdle: true });
       onIdleRef.current?.();
-    }, timeoutMs);
+    };
+
+    const markActive = () => {
+      lastActivityRef.current = Date.now();
+      setIdleState((prev) => (prev.isIdle ? { enabled, isIdle: false } : prev));
+      if (!timerRef.current) timerRef.current = setTimeout(check, timeoutMs);
+    };
+    activityRef.current = markActive;
+
+    lastActivityRef.current = Date.now();
+    timerRef.current = setTimeout(check, timeoutMs);
 
     // Activity listeners on window (catches iframe bubble-up)
-    const handleActivity = () => resetTimer();
     for (const event of ACTIVITY_EVENTS) {
-      window.addEventListener(event, handleActivity, { passive: true });
+      window.addEventListener(event, markActive, { passive: true });
     }
 
     // Visibility change: pause when hidden, reset when visible
     const handleVisibility = () => {
       if (document.hidden) {
-        // Tab hidden — clear timer (don't trigger screensaver while away)
-        if (timerRef.current) clearTimeout(timerRef.current);
+        // Tab hidden — don't trigger the screensaver while away
+        clear();
       } else {
-        // Tab visible again — restart timer
-        resetTimer();
+        markActive();
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
-
-    // Focus/blur events
-    const handleFocus = () => resetTimer();
-    window.addEventListener('focus', handleFocus);
+    window.addEventListener('focus', markActive);
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      clear();
       for (const event of ACTIVITY_EVENTS) {
-        window.removeEventListener(event, handleActivity);
+        window.removeEventListener(event, markActive);
       }
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('focus', markActive);
     };
-  }, [enabled, timeoutMs, resetTimer]);
+  }, [enabled, timeoutMs]);
+
+  const resetIdle = useCallback(() => activityRef.current(), []);
 
   return { isIdle, resetIdle };
 }
