@@ -42,16 +42,16 @@
     --radius: 0.5rem;
 
     /* Status pairs: -fg is text on a surface, the base is a fill, -on is text on the fill. */
-    --success-fg: 142 72% 29%;
+    --success-fg: 142 72% 24%;
     --success: 142 72% 29%;
     --success-on: 0 0% 100%;
-    --warning-fg: 26 90% 37%;
+    --warning-fg: 26 90% 32%;
     --warning: 38 92% 50%;
     --warning-on: 240 10% 3.9%;
-    --danger-fg: 0 72% 51%;
+    --danger-fg: 0 74% 42%;
     --danger: 0 72% 51%;
     --danger-on: 0 0% 100%;
-    --info-fg: 221 83% 53%;
+    --info-fg: 224 76% 45%;
     --info: 221 83% 53%;
     --info-on: 0 0% 100%;
 

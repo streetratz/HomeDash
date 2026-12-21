@@ -127,7 +127,7 @@ export function DockerConnectionForm({ connection, onClose }: DockerConnectionFo
           </p>
         </div>
         {saveError && (
-          <p role="alert" className="text-xs text-red-500">
+          <p role="alert" className="text-xs text-danger-fg">
             {saveError}
           </p>
         )}
@@ -147,13 +147,13 @@ export function DockerConnectionForm({ connection, onClose }: DockerConnectionFo
         </Button>
 
         {testStatus === 'success' && (
-          <span className="flex items-center gap-1 text-xs text-green-500">
+          <span className="flex items-center gap-1 text-xs text-success-fg">
             <CheckCircle2 className="h-3.5 w-3.5" />
             {testMessage}
           </span>
         )}
         {testStatus === 'error' && (
-          <span role="alert" className="flex items-start gap-1 break-words text-xs text-red-500">
+          <span role="alert" className="flex items-start gap-1 break-words text-xs text-danger-fg">
             <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {testMessage}
           </span>

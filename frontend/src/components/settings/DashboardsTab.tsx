@@ -167,9 +167,9 @@ export function DashboardsTab() {
       ) : dashboards.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-            <Globe className="mb-3 h-10 w-10 text-muted-foreground/40" />
+            <Globe className="mb-3 h-10 w-10 text-muted-foreground/40" aria-hidden="true" />
             <p className="text-sm font-medium text-muted-foreground">No dashboards yet</p>
-            <p className="mt-1 text-xs text-muted-foreground/70">
+            <p className="mt-1 text-xs text-muted-foreground">
               Create your first dashboard to get started
             </p>
             <Button variant="outline" size="sm" className="mt-4" onClick={() => setCreateOpen(true)}>

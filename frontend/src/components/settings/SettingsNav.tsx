@@ -14,6 +14,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '../ui/sheet.js';
 import { getVisibleGroups, type SettingsGroup } from './settingsNavConfig.js';
+import { navItemStateClasses } from './navItemState.js';
 
 /** Shared id linking {@link SettingsRailToggle}'s `aria-controls` to the rail. */
 const SETTINGS_RAIL_ID = 'settings-primary-rail';
@@ -44,7 +45,7 @@ function NavList({
               <div className="mx-auto mb-2 h-px w-6 bg-border/60" aria-hidden="true" />
             )
           ) : (
-            <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+            <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {group.label}
             </p>
           )}
@@ -59,13 +60,9 @@ function NavList({
                 aria-current={isActive ? 'page' : undefined}
                 aria-label={collapsed ? leaf.label : undefined}
                 title={collapsed ? leaf.label : undefined}
-                className={`flex min-h-11 w-full items-center gap-2 whitespace-nowrap rounded-md py-2 text-sm font-medium transition-colors ${
+                className={`flex min-h-11 w-full items-center gap-2 whitespace-nowrap rounded-md py-2 text-sm transition-colors ${
                   collapsed ? 'justify-center px-0' : 'px-3'
-                } ${
-                  isActive
-                    ? 'bg-accent text-accent-foreground'
-                    : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-                }`}
+                } ${navItemStateClasses(isActive)}`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {!collapsed && <span>{leaf.label}</span>}

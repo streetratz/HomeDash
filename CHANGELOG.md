@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   when it changes. The sign-in page now has a theme toggle too. The header
   toggle still switches between light and dark. No database migration is
   needed: the API now also accepts `system` for `themeMode`.
+- **Settings contrast** (#82): Settings labels and helper text are no longer
+  dimmed, and status messages, warnings and status dots use the tested
+  success/warning/danger colours. Light-mode status text is slightly darker
+  so it stays readable on tinted panels too. The current Settings section is
+  now marked with bold text and a leading bar as well as the highlight.
 
 ## [3.3.0] - 2026-12-21
 

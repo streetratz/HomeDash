@@ -278,7 +278,7 @@ export function CalendarSourceList() {
 
               <div className="mt-3 flex min-w-0 items-center gap-2 rounded-lg bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
                 <DetailIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="shrink-0 font-medium text-foreground/70">{detail.label}</span>
+                <span className="shrink-0 font-medium text-muted-foreground">{detail.label}</span>
                 <span className="truncate" title={detail.value}>
                   {detail.value}
                 </span>
