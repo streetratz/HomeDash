@@ -141,24 +141,24 @@ function WeatherIcon({ theme }: { theme: string }) {
   const cls = "h-5 w-5 drop-shadow-sm";
   switch (theme) {
     case 'clear':
-      return <Sun className={`${cls} text-yellow-300`} />;
+      return <Sun className={`${cls} text-warning-fg`} />;
     case 'night':
-      return <Moon className={`${cls} text-blue-200`} />;
+      return <Moon className={`${cls} text-info-fg`} />;
     case 'partly-cloudy':
     case 'cloudy':
-      return <Cloud className={`${cls} text-white/80`} />;
+      return <Cloud className={`${cls} text-foreground`} />;
     case 'fog':
-      return <CloudFog className={`${cls} text-white/70`} />;
+      return <CloudFog className={`${cls} text-foreground`} />;
     case 'drizzle':
-      return <CloudDrizzle className={`${cls} text-blue-200`} />;
+      return <CloudDrizzle className={`${cls} text-info-fg`} />;
     case 'rain':
-      return <CloudRain className={`${cls} text-blue-300`} />;
+      return <CloudRain className={`${cls} text-info-fg`} />;
     case 'snow':
-      return <CloudSnow className={`${cls} text-white/90`} />;
+      return <CloudSnow className={`${cls} text-foreground`} />;
     case 'storm':
-      return <CloudLightning className={`${cls} text-yellow-200`} />;
+      return <CloudLightning className={`${cls} text-warning-fg`} />;
     default:
-      return <Cloud className={`${cls} text-white/80`} />;
+      return <Cloud className={`${cls} text-foreground`} />;
   }
 }
 
@@ -189,7 +189,7 @@ export function WeatherWidget({ widget }: WidgetDisplayProps) {
 
   if (error || !data) {
     return (
-      <div className="flex h-full items-center justify-center text-status-danger text-sm" data-testid="weather-widget-error">
+      <div className="flex h-full items-center justify-center text-danger-fg text-sm" data-testid="weather-widget-error">
         Weather unavailable
       </div>
     );
@@ -201,7 +201,7 @@ export function WeatherWidget({ widget }: WidgetDisplayProps) {
   const isSnow = theme === 'snow';
 
   return (
-    <div className={`weather-bg weather-bg--${theme} relative flex h-full flex-col overflow-hidden rounded-lg`} data-testid="weather-widget">
+    <div className={`dark weather-bg weather-bg--${theme} relative flex h-full flex-col overflow-hidden rounded-lg`} data-testid="weather-widget">
       {/* Layer 1: Animated particles */}
       <div className="weather-particles" aria-hidden="true">
         {isRain && <RainDrops count={theme === 'drizzle' ? 12 : theme === 'storm' ? 40 : 25} />}
@@ -219,6 +219,9 @@ export function WeatherWidget({ widget }: WidgetDisplayProps) {
       {/* Lightning overlay (above glass for flash effect) */}
       {theme === 'storm' && <div className="weather-lightning" aria-hidden="true" />}
 
+      {/* Scrim keeps the metadata legible on the lighter skies */}
+      <div className="absolute inset-x-0 bottom-0 z-[3] h-2/3 bg-gradient-to-t from-media/50 to-transparent" aria-hidden="true" />
+
       {/* Layer 3: Content */}
       <div className="relative z-10 flex flex-col h-full p-4">
         {/* Spacer to push content down */}
@@ -231,32 +234,32 @@ export function WeatherWidget({ widget }: WidgetDisplayProps) {
             <div className="flex flex-col gap-0.5">
               <div className="flex items-center gap-1.5">
                 <WeatherIcon theme={theme} />
-                <p className="text-sm text-white/85" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.4)' }}>
+                <p className="text-sm text-foreground" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.4)' }}>
                   {wmoCondition(data.weatherCode)}
                 </p>
               </div>
               {config.locationName && (
-                <p className="text-[11px] text-white/60 font-medium" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.5)' }}>
+                <p className="text-[11px] text-foreground font-medium" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.5)' }}>
                   {config.locationName}
                 </p>
               )}
             </div>
-            <p className="text-5xl sm:text-6xl font-light text-white leading-none" style={{ textShadow: '0 2px 12px rgba(0,0,0,0.5)' }}>
+            <p className="text-5xl sm:text-6xl font-light text-foreground leading-none" style={{ textShadow: '0 2px 12px rgba(0,0,0,0.5)' }}>
               {Math.round(data.temperature)}°
             </p>
           </div>
 
           {/* Stats bar */}
-          <div className="flex items-center gap-4 pt-2 border-t border-white/10">
-            <span className="text-xs text-white/70 flex items-center gap-1">
+          <div className="flex items-center gap-4 pt-2 border-t border-foreground/10">
+            <span className="text-xs text-foreground flex items-center gap-1">
               <span className="opacity-80">💧</span> {data.humidity}%
             </span>
             {data.precipitation != null && data.precipitation > 0 && (
-              <span className="text-xs text-white/70 flex items-center gap-1">
+              <span className="text-xs text-foreground flex items-center gap-1">
                 <span className="opacity-80">🌧</span> {data.precipitation}mm
               </span>
             )}
-            <span className="text-xs text-white/70 flex items-center gap-1">
+            <span className="text-xs text-foreground flex items-center gap-1">
               <span className="opacity-80">💨</span> {data.windSpeed} km/h
             </span>
           </div>

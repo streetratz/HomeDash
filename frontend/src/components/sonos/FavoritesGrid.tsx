@@ -33,24 +33,24 @@ export function FavoritesGrid({
     <div className="h-full overflow-y-auto scrollbar-hide">
       {isLoading ? (
         <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-5 w-5 animate-spin text-white/30" />
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       ) : isError ? (
         <div className="flex flex-col items-center gap-3 py-8 text-center">
-          <TriangleAlert className="h-6 w-6 text-amber-300/70" />
-          <p className="text-sm text-white/60">Could not load Sonos favorites.</p>
+          <TriangleAlert className="h-6 w-6 text-warning-fg" />
+          <p className="text-sm text-muted-foreground">Could not load Sonos favorites.</p>
           <button
             type="button"
             onClick={onRetry}
             disabled={isFetching}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.06] px-4 text-sm font-medium text-white/70 transition-[background-color,transform] duration-150 ease-out can-hover:hover:bg-white/[0.1] active:scale-[0.97] disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-foreground/[0.06] px-4 text-sm font-medium text-foreground transition-[background-color,transform] duration-150 ease-out can-hover:hover:bg-foreground/[0.1] active:scale-[0.97] disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
             Retry
           </button>
         </div>
       ) : !favorites?.length ? (
-        <p className="text-xs text-white/30 italic text-center py-8">
+        <p className="text-xs text-muted-foreground italic text-center py-8">
           No favorites found. Add favorites in the Sonos app.
         </p>
       ) : (
@@ -62,9 +62,9 @@ export function FavoritesGrid({
                 onPlay(fav.id);
               }}
               disabled={!canPlay || isPending}
-              className="group flex flex-col items-center gap-1.5 p-2 rounded-xl bg-white/[0.04] can-hover:hover:bg-white/[0.08] transition-colors duration-150 ease-out text-center"
+              className="group flex flex-col items-center gap-1.5 p-2 rounded-xl bg-foreground/[0.04] can-hover:hover:bg-foreground/[0.08] transition-colors duration-150 ease-out text-center"
             >
-              <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-white/[0.06]">
+              <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-foreground/[0.06]">
                 {fav.imageUrl ? (
                   <img
                     src={fav.imageUrl}
@@ -73,7 +73,7 @@ export function FavoritesGrid({
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <Music className="h-6 w-6 text-white/10" />
+                    <Music aria-hidden="true" className="h-6 w-6 text-foreground/10" />
                   </div>
                 )}
                 {/* Service color dot with account label tooltip */}
@@ -84,13 +84,13 @@ export function FavoritesGrid({
                     const label = svc.sn != null ? serviceLabels[String(svc.sn)] : undefined;
                     return (
                       <span
-                        className={`absolute bottom-1 right-1 h-3 w-3 rounded-full ${getServiceAccent(svc.name).btnBg} shadow-md ring-1 ring-black/30`}
+                        className={`absolute bottom-1 right-1 h-3 w-3 rounded-full ${getServiceAccent(svc.name).btnBg} shadow-md ring-1 ring-media/30`}
                         title={label ?? getServiceAccent(svc.name).label}
                       />
                     );
                   })()}
               </div>
-              <span className="text-[10px] text-white/60 truncate w-full leading-tight">
+              <span className="text-[10px] text-muted-foreground truncate w-full leading-tight">
                 {fav.name}
               </span>
             </button>

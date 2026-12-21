@@ -62,14 +62,14 @@ export function SonosRightPanel({ sonos, householdId, canReset }: SonosRightPane
               aria-pressed={isActive}
               className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg px-1 text-[10px] font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] sm:min-h-0 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs ${
                 isActive
-                  ? `${accent.text} bg-white/[0.08]`
-                  : 'text-white/40 can-hover:hover:bg-white/[0.04] can-hover:hover:text-white/60'
+                  ? `${accent.text} bg-foreground/[0.08]`
+                  : 'text-muted-foreground can-hover:hover:bg-foreground/[0.04] can-hover:hover:text-foreground'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
               {tab.label}
               {tab.id === 'rooms' && (
-                <span className="rounded-full bg-white/[0.06] px-1.5 text-[9px] leading-4 text-white/40">
+                <span className="rounded-full bg-foreground/[0.06] px-1.5 text-[9px] leading-4 text-muted-foreground">
                   {groups.length}
                 </span>
               )}
@@ -84,7 +84,7 @@ export function SonosRightPanel({ sonos, householdId, canReset }: SonosRightPane
               if (rightTab === 'rooms') void refetchGroups();
               else void refetchFavorites();
             }}
-            className="ml-auto hidden min-h-8 min-w-8 items-center justify-center rounded-lg text-white/30 transition-colors can-hover:hover:bg-white/[0.04] can-hover:hover:text-white/60 sm:flex"
+            className="ml-auto hidden min-h-8 min-w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors can-hover:hover:bg-foreground/[0.04] can-hover:hover:text-foreground sm:flex"
             title={`Refresh ${rightTab}`}
           >
             <RefreshCw
@@ -109,7 +109,7 @@ export function SonosRightPanel({ sonos, householdId, canReset }: SonosRightPane
                 if (rightTab === 'rooms') void refetchGroups();
                 else void refetchFavorites();
               }}
-              className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-medium text-white/50 transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-white/[0.06] can-hover:hover:text-white/70 active:scale-[0.97]"
+              className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-medium text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-foreground/[0.06] can-hover:hover:text-foreground active:scale-[0.97]"
             >
               <RefreshCw
                 className={`h-4 w-4 ${
@@ -127,7 +127,7 @@ export function SonosRightPanel({ sonos, householdId, canReset }: SonosRightPane
           <div className="h-full overflow-y-auto scrollbar-hide">
             <div className="space-y-3">
               {groups.map((g) => (
-                <div key={g.id} className="rounded-xl bg-white/[0.04] overflow-hidden">
+                <div key={g.id} className="rounded-xl bg-foreground/[0.04] overflow-hidden">
                   <RoomCard
                     key={g.id}
                     group={g}

@@ -50,6 +50,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   readable in light mode as well as dark. The light-mode Stocks header uses
   the standard panel header. Long Docker states such as "restarting" no
   longer overlap the action buttons.
+- **Media widget colours** (#81, part 2): Spotify, Sonos and Weather now use
+  theme colours. Their album-art and sky views keep a deliberate dark media
+  look in both themes, while browse lists and connection messages follow
+  the active theme. The compact Sonos tile can now be opened from the
+  keyboard, and its play/pause control is announced as Play or Pause.
 
 ## [3.3.0] - 2026-12-21
 

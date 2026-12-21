@@ -101,8 +101,8 @@ export function BrowsePanel({
             aria-pressed={s.id === activeService}
             className={`${mobilePrimaryIds.has(s.id) ? 'flex' : 'hidden sm:flex'} min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] sm:flex-none sm:justify-start sm:px-3 ${
               s.id === activeService
-                ? `${accent.text} bg-white/[0.10] ring-1 ring-white/[0.15]`
-                : 'bg-white/[0.05] text-white/50 can-hover:hover:bg-white/[0.08] can-hover:hover:text-white/70'
+                ? `${accent.text} bg-foreground/[0.10] ring-1 ring-border`
+                : 'bg-foreground/[0.05] text-muted-foreground can-hover:hover:bg-foreground/[0.08] can-hover:hover:text-foreground'
             }`}
           >
             <ServiceIcon kind={s.kind} className="h-3.5 w-3.5 shrink-0" />
@@ -113,8 +113,8 @@ export function BrowsePanel({
           <label
             className={`relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium sm:hidden ${
               mobileServices.overflow.some((service) => service.id === activeService)
-                ? `${accent.text} bg-white/[0.10] ring-1 ring-white/[0.15]`
-                : 'bg-white/[0.05] text-white/50'
+                ? `${accent.text} bg-foreground/[0.10] ring-1 ring-border`
+                : 'bg-foreground/[0.05] text-muted-foreground'
             }`}
           >
             <Tag className="h-3.5 w-3.5 shrink-0" />
@@ -144,7 +144,7 @@ export function BrowsePanel({
 
       {discoveredServices?.completeness === 'observed' &&
         discoveredServices.services.length > 0 && (
-          <p className="mb-3 hidden text-[10px] text-white/30 sm:block">
+          <p className="mb-3 hidden text-[10px] text-muted-foreground sm:block">
             Services are inferred from Sonos favorites and recent playback.
           </p>
         )}
@@ -169,8 +169,8 @@ export function BrowsePanel({
               onClick={() => setSpotifySubTab(id)}
               className={`flex min-h-11 shrink-0 snap-start items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] ${
                 spotifySubTab === id
-                  ? `${accent.text} bg-white/[0.08]`
-                  : 'text-white/40 can-hover:hover:bg-white/[0.04] can-hover:hover:text-white/60'
+                  ? `${accent.text} bg-foreground/[0.08]`
+                  : 'text-muted-foreground can-hover:hover:bg-foreground/[0.04] can-hover:hover:text-foreground'
               }`}
             >
               <Icon className="h-3 w-3" />

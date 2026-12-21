@@ -29,32 +29,32 @@ export function QueuePanel({ groupId, accent }: QueuePanelProps) {
   const playFrom = usePlayFromQueue();
 
   if (!groupId) {
-    return <p className="text-xs text-white/30 italic text-center py-8">Select a room first</p>;
+    return <p className="text-xs text-muted-foreground italic text-center py-8">Select a room first</p>;
   }
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <Loader2 className="h-5 w-5 animate-spin text-white/30" />
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   if (!data?.items.length) {
-    return <p className="text-xs text-white/30 italic text-center py-8">Queue is empty</p>;
+    return <p className="text-xs text-muted-foreground italic text-center py-8">Queue is empty</p>;
   }
 
   return (
     <div className="flex flex-col h-full">
       {/* Header with clear button */}
       <div className="flex items-center justify-between mb-2 px-1">
-        <span className="text-[10px] text-white/40">{data.items.length} tracks</span>
+        <span className="text-[10px] text-muted-foreground">{data.items.length} tracks</span>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <button
               type="button"
               disabled={clearQueue.isPending}
-              className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs text-white/50 transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-red-500/10 can-hover:hover:text-red-300 active:scale-[0.97]"
+              className="flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-danger/10 can-hover:hover:text-danger-fg active:scale-[0.97]"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Clear queue
@@ -92,7 +92,7 @@ export function QueuePanel({ groupId, accent }: QueuePanelProps) {
                 onClick={() => playFrom.mutate({ groupId, trackNumber: item.trackNumber })}
                 disabled={playFrom.isPending}
                 className={`w-full flex items-center gap-2 p-2 rounded-lg text-left transition-colors duration-150 ease-out group ${
-                  isCurrent ? `${accent.text} bg-white/[0.06]` : 'can-hover:hover:bg-white/[0.04]'
+                  isCurrent ? `${accent.text} bg-foreground/[0.06]` : 'can-hover:hover:bg-foreground/[0.04]'
                 }`}
               >
                 {/* Track number / play icon */}
@@ -100,12 +100,12 @@ export function QueuePanel({ groupId, accent }: QueuePanelProps) {
                   {isCurrent ? (
                     <span className={`text-xs font-bold ${accent.text}`}>▶</span>
                   ) : (
-                    <span className="text-[10px] text-white/30 group-hover:hidden">
+                    <span className="text-[10px] text-muted-foreground group-hover:hidden">
                       {item.trackNumber}
                     </span>
                   )}
                   {!isCurrent && (
-                    <Play className="h-3 w-3 text-white/40 hidden group-hover:block mx-auto" />
+                    <Play className="h-3 w-3 text-muted-foreground hidden group-hover:block mx-auto" />
                   )}
                 </div>
 
@@ -117,21 +117,21 @@ export function QueuePanel({ groupId, accent }: QueuePanelProps) {
                     className="h-8 w-8 rounded shrink-0 object-cover"
                   />
                 ) : (
-                  <div className="h-8 w-8 rounded bg-white/[0.06] flex items-center justify-center shrink-0">
-                    <Music className="h-3 w-3 text-white/10" />
+                  <div className="h-8 w-8 rounded bg-foreground/[0.06] flex items-center justify-center shrink-0">
+                    <Music aria-hidden="true" className="h-3 w-3 text-foreground/10" />
                   </div>
                 )}
 
                 {/* Info */}
                 <div className="min-w-0 flex-1">
-                  <p className={`text-xs truncate ${isCurrent ? accent.text : 'text-white/80'}`}>
+                  <p className={`text-xs truncate ${isCurrent ? accent.text : 'text-foreground'}`}>
                     {item.title}
                   </p>
-                  <p className="text-[10px] text-white/40 truncate">{item.artist}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{item.artist}</p>
                 </div>
 
                 {/* Duration */}
-                <span className="text-[10px] text-white/30 shrink-0">
+                <span className="text-[10px] text-muted-foreground shrink-0">
                   {item.duration ? formatClock(item.duration) : ''}
                 </span>
               </button>

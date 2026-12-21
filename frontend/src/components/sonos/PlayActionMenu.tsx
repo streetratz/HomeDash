@@ -52,7 +52,7 @@ export function PlayActionMenu({ onAction, accent, compact, isLoading, container
           if (!isLoading) setOpen(!open);
         }}
         disabled={isLoading}
-        className={`${compact ? 'p-1' : 'p-1.5'} rounded-full ${accent.btnBg} text-white flex items-center gap-0.5 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+        className={`${compact ? 'p-1' : 'p-1.5'} rounded-full ${accent.btnBg} text-foreground flex items-center gap-0.5 ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
         title="Play options"
       >
         {isLoading ? (
@@ -64,7 +64,7 @@ export function PlayActionMenu({ onAction, accent, compact, isLoading, container
       </button>
 
       {open && !isLoading && (
-        <div className="absolute right-0 top-full mt-1 z-50 bg-zinc-900 border border-white/10 rounded-lg shadow-xl py-1 min-w-[140px]">
+        <div className="absolute right-0 top-full mt-1 z-50 bg-card border border-border rounded-lg shadow-xl py-1 min-w-[140px]">
           {actions.map((a) => {
             const Icon = a.icon;
             return (
@@ -75,7 +75,7 @@ export function PlayActionMenu({ onAction, accent, compact, isLoading, container
                   onAction(a.id);
                   setOpen(false);
                 }}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-white/70 hover:text-white hover:bg-white/[0.08] transition-colors"
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-foreground hover:text-foreground hover:bg-foreground/[0.08] transition-colors"
               >
                 <Icon className="h-3 w-3" />
                 {a.label}

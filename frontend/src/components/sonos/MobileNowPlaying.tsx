@@ -60,15 +60,15 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
             onClick={() => setMobileControlsOpen((open) => !open)}
             aria-expanded={mobileControlsOpen}
             aria-label={mobileControlsOpen ? 'Hide playback controls' : 'Show playback controls'}
-            className="mb-2 flex min-h-11 max-w-full items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.06] px-3 text-white/70 transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]"
+            className="mb-2 flex min-h-11 max-w-full items-center gap-2 rounded-full border border-border bg-foreground/[0.06] px-3 text-foreground transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]"
           >
-            <Speaker className="h-3 w-3 text-white/50" />
+            <Speaker className="h-3 w-3 text-muted-foreground" />
             <span className="min-w-0 truncate text-xs font-medium">{ag.name}</span>
-            <Settings2 className="h-3.5 w-3.5 shrink-0 text-white/40" />
+            <Settings2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           </button>
         ) : null;
       })()}
-      <div className="flex items-center gap-3 rounded-xl bg-white/[0.04] border border-white/[0.08] p-3">
+      <div className="flex items-center gap-3 rounded-xl bg-foreground/[0.04] border border-border p-3">
         {/* Tiny album art */}
         <div
           className="relative w-14 h-14 rounded-lg overflow-hidden shrink-0 shadow-lg touch-pan-y"
@@ -87,9 +87,9 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
             key={trackName}
             text={trackName}
             isPlaying={isPlaying}
-            className="text-sm font-semibold text-white"
+            className="text-sm font-semibold text-foreground"
           />
-          <p className="text-xs text-white/50 truncate">
+          <p className="text-xs text-muted-foreground truncate">
             {artistName}
             {albumName ? ` · ${albumName}` : ''}
           </p>
@@ -100,7 +100,7 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
             type="button"
             onClick={handlePrev}
             aria-label="Previous track"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-white/60 transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-white/[0.06] can-hover:hover:text-white active:scale-[0.97]"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-foreground/[0.06] can-hover:hover:text-foreground active:scale-[0.97]"
           >
             <SkipBack className="h-4 w-4" />
           </button>
@@ -108,7 +108,7 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
             type="button"
             onClick={handlePlayPause}
             aria-label={isPlaying ? 'Pause' : 'Play'}
-            className={`flex h-12 w-12 items-center justify-center rounded-full ${accent.btnBg} ${accent.btnHover} text-white shadow-lg transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]`}
+            className={`flex h-12 w-12 items-center justify-center rounded-full ${accent.btnBg} ${accent.btnHover} text-foreground shadow-lg transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]`}
           >
             {isPlaying ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 ml-0.5" />}
           </button>
@@ -116,7 +116,7 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
             type="button"
             onClick={handleNext}
             aria-label="Next track"
-            className="flex h-11 w-11 items-center justify-center rounded-full text-white/60 transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-white/[0.06] can-hover:hover:text-white active:scale-[0.97]"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-foreground/[0.06] can-hover:hover:text-foreground active:scale-[0.97]"
           >
             <SkipForward className="h-4 w-4" />
           </button>
@@ -125,16 +125,16 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
       {/* Progress bar (mobile) */}
       {progress > 0 && (
         <div className="mt-1.5 flex items-center gap-2 px-1">
-          <span className="text-[10px] tabular-nums text-white/40 w-8">
+          <span className="text-[10px] tabular-nums text-muted-foreground w-8">
             {formatClockMs(displayPosition)}
           </span>
-          <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden cursor-pointer">
+          <div className="flex-1 h-1 rounded-full bg-foreground/10 overflow-hidden cursor-pointer">
             <div
               className="h-full rounded-full transition-[width] duration-1000 ease-linear"
               style={{ width: `${progress * 100}%`, backgroundColor: accent.dot }}
             />
           </div>
-          <span className="text-[10px] tabular-nums text-white/40 w-8 text-right">
+          <span className="text-[10px] tabular-nums text-muted-foreground w-8 text-right">
             {formatClockMs(track?.durationMillis ?? 0)}
           </span>
         </div>
@@ -143,13 +143,13 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
       {mobileControlsOpen && (
         <div
           data-testid="sonos-mobile-secondary-controls"
-          className="mt-2 flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.03] px-1 py-1"
+          className="mt-2 flex items-center gap-2 rounded-xl border border-border bg-foreground/[0.03] px-1 py-1"
         >
           <button
             type="button"
             onClick={handleMute}
             aria-label={isMuted ? 'Unmute' : 'Mute'}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/40 transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-white/[0.06] can-hover:hover:text-white active:scale-[0.97]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-foreground/[0.06] can-hover:hover:text-foreground active:scale-[0.97]"
           >
             {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
           </button>
@@ -164,15 +164,15 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
             accentColor={accent.range}
             className="flex-1"
           />
-          <span className="w-7 text-right text-[10px] text-white/40">{vol}%</span>
+          <span className="w-7 text-right text-[10px] text-muted-foreground">{vol}%</span>
           <button
             type="button"
             onClick={toggleShuffle}
             aria-label={playMode?.shuffle ? 'Disable shuffle' : 'Enable shuffle'}
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] ${
               playMode?.shuffle
-                ? `${accent.text} bg-white/10`
-                : 'text-white/30 can-hover:hover:text-white/50'
+                ? `${accent.text} bg-foreground/10`
+                : 'text-muted-foreground can-hover:hover:text-foreground'
             }`}
           >
             <Shuffle className="h-3.5 w-3.5" />
@@ -189,8 +189,8 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
             }
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] ${
               playMode?.repeat || playMode?.repeatOne
-                ? `${accent.text} bg-white/10`
-                : 'text-white/30 can-hover:hover:text-white/50'
+                ? `${accent.text} bg-foreground/10`
+                : 'text-muted-foreground can-hover:hover:text-foreground'
             }`}
           >
             {playMode?.repeatOne ? (
