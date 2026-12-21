@@ -7,9 +7,10 @@ This document covers operational procedures for HomeDash administrators.
 ## Revoking Public Widget Access
 
 Public integration widgets are explicitly exposed per widget and are
-read-only. To revoke access, enter dashboard edit mode, open the widget
-settings, set **Public dashboard visibility** to **Hidden**, and save the
-layout. The public snapshot cache is invalidated immediately, and the widget is
+read-only. To revoke access, open the tile's settings (the gear on the tile or
+**Settings → Widgets**), set the widget's **Public dashboard visibility** to
+**Hidden**, and select **Save**. In dashboard edit mode, save the layout
+instead. The public snapshot cache is invalidated immediately, and the widget is
 removed from the next anonymous bootstrap response.
 
 Changing or clearing the public web/mobile dashboard in **Settings** also

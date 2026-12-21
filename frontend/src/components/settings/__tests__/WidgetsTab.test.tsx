@@ -21,13 +21,41 @@ vi.mock('../../../state/adminDashboards.js', () => ({
   }),
 }));
 
+vi.mock('../../../state/dashboards.js', () => ({
+  useDashboard: () => ({
+    data: {
+      placeholders: [
+        { stableKey: 'tile-1', title: 'Network', widgets: [{ type: 'clock' }] },
+        { stableKey: 'tile-2', title: null, widgets: [{ type: 'clock' }] },
+      ],
+    },
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}));
+
+vi.mock('../../TileConfigDialog.js', () => ({
+  TileConfigDialog: ({ placeholder }: { placeholder: { stableKey: string } | null }) =>
+    placeholder ? <div role="dialog">editing {placeholder.stableKey}</div> : null,
+}));
+
 afterEach(() => {
   cleanup();
   navigate.mockReset();
 });
 
 describe('WidgetsTab', () => {
-  it('routes widget management to the dashboard editor', () => {
+  it('opens a tile for configuration without the dashboard editor', () => {
+    render(<WidgetsTab />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Configure Network' }));
+
+    expect(screen.getByRole('dialog').textContent).toBe('editing tile-1');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('still routes layout changes to the dashboard editor', () => {
     render(<WidgetsTab />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Dashboard Editor' }));

@@ -193,8 +193,9 @@ An administrator can select separate public dashboards for web and mobile
 visitors. Self-contained widgets such as clocks, weather, calendars, links,
 notes, iframes, and photo frames appear with that dashboard.
 
-Integration widgets are **hidden by default**. In dashboard edit mode, open a
-widget's settings and choose its **Public dashboard visibility**:
+Integration widgets are **hidden by default**. Open the tile's settings (the
+gear on the tile, **Settings → Widgets**, or dashboard edit mode) and choose the
+widget's **Public dashboard visibility**:
 
 - **Hidden** — anonymous visitors do not receive the widget or its data.
 - **Read-only** — anonymous visitors can see a server-projected snapshot.

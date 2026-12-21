@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Change widget settings without Edit Mode** (#20): admins can open a tile's
+  settings from a gear button on the live dashboard, or from the new tile list
+  in **Settings → Widgets**. **Save** applies widgets, visibility, title,
+  border and background straight away without touching the layout. Position
+  and size still change only in Edit Mode. If the tile changed elsewhere since
+  you opened it, the save is refused rather than overwriting the other change.
+  Also fixed: reopening a tile's settings after **Cancel** showed the canceled
+  values.
+
 - **Reduce motion and pause controls** (#63): weather, header and Pi-hole
   effects now stay still when your system asks for reduced motion. A new
   **Reduce motion** switch in **Settings → General** does the same on just

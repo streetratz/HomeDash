@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.3.27-blue)
+![Main Version](https://img.shields.io/badge/main-v3.3.28-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.3.0-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -53,6 +53,15 @@ HomeDash ships with **15 widget types** that you can place on any dashboard:
 On a phone, Edit Mode shows the containers as a list instead of the grid. Use the
 up and down arrows to set the order phones show them in; the desktop layout stays
 as it is.
+
+### Changing a Widget's Settings
+
+You don't need Edit Mode to change what a tile shows. As an admin, hover a tile
+(or tap it on a touch screen) and select the gear button, or go to
+**Settings → Widgets** and select **Configure**. Change its widgets, visibility,
+title, border or background, then select **Save**. The change applies straight
+away and the tile keeps its position and size. If someone else changed the same
+tile in the meantime, HomeDash tells you so instead of overwriting their change.
 
 ---
 

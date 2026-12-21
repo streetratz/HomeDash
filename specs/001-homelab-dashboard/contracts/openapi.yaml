@@ -325,6 +325,46 @@ paths:
         '200':
           description: Updated
 
+  /api/admin/dashboards/{dashboardId}/placeholders/{stableKey}/config:
+    put:
+      tags: [admin]
+      summary: Save one tile's styling and widgets without a layout save (#20)
+      description: >-
+        Never changes position or size. Send the tile's `updatedAt` as
+        `expectedUpdatedAt`; a stale value returns 409 and nothing is saved.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: dashboardId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: stableKey
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceholderConfigUpdateRequest'
+      responses:
+        '200':
+          description: Updated dashboard view
+        '400':
+          description: A widget id belongs to another tile
+        '404':
+          description: Dashboard tile not found
+        '409':
+          description: The tile changed since it was loaded
+        '422':
+          description: Validation error
+
   /api/admin/icons/refresh:
     post:
       tags: [admin]
@@ -872,6 +912,49 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlaceholderLayoutInput'
+
+    PlaceholderConfigUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedUpdatedAt, borderColor, borderSize, showBorder, title, showTitle, titleStyle, childLayout, opacity, backgroundStyle, backgroundColor, widgets]
+      properties:
+        expectedUpdatedAt:
+          type: string
+        borderColor:
+          type: string
+        borderSize:
+          type: integer
+          minimum: 1
+          maximum: 8
+        showBorder:
+          type: boolean
+        title:
+          type: string
+          nullable: true
+          maxLength: 64
+        showTitle:
+          type: boolean
+        titleStyle:
+          type: string
+          enum: [header, pill]
+        childLayout:
+          type: string
+          enum: [stacked, side-by-side]
+        opacity:
+          type: number
+          minimum: 0
+          maximum: 1
+        backgroundStyle:
+          type: string
+          enum: [solid, aurora, aurora-australis]
+        backgroundColor:
+          type: string
+          nullable: true
+        widgets:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/WidgetInstanceInput'
 
     PlaceholderLayoutInput:
       type: object

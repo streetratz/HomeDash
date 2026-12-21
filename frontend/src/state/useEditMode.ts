@@ -18,9 +18,18 @@ import { toast } from 'sonner';
 import { apiClient } from '../lib/apiClient.js';
 import { generateUUID } from '../lib/uuid.js';
 import { stackPhoneLayout } from '../lib/gridFit.js';
-import { dashboardKeys, type PlaceholderView, type WidgetView } from './dashboards.js';
+import { dashboardKeys, type PlaceholderView } from './dashboards.js';
 import { bootstrapKeys } from './bootstrap.js';
 import type { PublicVisibility } from './widgetVisibility.js';
+import {
+  addWidgetDraft,
+  removeWidgetDraft,
+  reorderWidgetDrafts,
+  setWidgetDraftConfig,
+  setWidgetDraftVisibility,
+  toPlaceholderDraft,
+  toWidgetPayload,
+} from './widgetDraftOps.js';
 
 // ── Draft types ──────────────────────────────────────────────────────────────
 
@@ -90,38 +99,8 @@ export interface EditModeState {
 
 const BREAKPOINT_ORDER = ['lg', 'md', 'sm', 'xs', 'xxs'];
 
-function toWidgetDrafts(widgets: WidgetView[]): WidgetDraft[] {
-  return widgets.map((w) => ({
-    persistedId: w.id,
-    draftId: w.id,
-    type: w.type,
-    orderIndex: w.orderIndex,
-    configJson: typeof w.config === 'string' ? w.config : JSON.stringify(w.config ?? {}),
-    publicVisibility: w.publicVisibility ?? 'hidden',
-  }));
-}
-
 function toDrafts(placeholders: PlaceholderView[]): PlaceholderDraft[] {
-  return placeholders.map((ph) => ({
-    persistedId: ph.id,
-    stableKey: ph.stableKey,
-    x: ph.x,
-    y: ph.y,
-    w: ph.w,
-    h: ph.h,
-    borderColor: ph.borderColor,
-    borderSize: ph.borderSize,
-    showBorder: ph.showBorder,
-    title: ph.title,
-    showTitle: ph.showTitle,
-    titleStyle: ph.titleStyle ?? 'header',
-    childLayout: ph.childLayout ?? 'stacked',
-    opacity: ph.opacity,
-    backgroundStyle: ph.backgroundStyle ?? 'solid',
-    backgroundColor: ph.backgroundColor ?? null,
-    widgets: toWidgetDrafts(ph.widgets),
-    layouts: ph.layouts,
-  }));
+  return placeholders.map(toPlaceholderDraft);
 }
 
 /** Map over widgets of a specific placeholder */
@@ -153,13 +132,7 @@ export function buildLayoutPayload(drafts: PlaceholderDraft[]) {
       opacity: d.opacity,
       backgroundStyle: d.backgroundStyle,
       backgroundColor: d.backgroundColor,
-      widgets: d.widgets.map((w) => ({
-        id: w.persistedId,
-        type: w.type,
-        orderIndex: w.orderIndex,
-        configJson: w.configJson,
-        publicVisibility: w.publicVisibility,
-      })),
+      widgets: toWidgetPayload(d.widgets),
       layouts: d.layouts,
     })),
   };
@@ -358,16 +331,9 @@ export function useEditMode(
   const addWidget = useCallback(
     (stableKey: string, type: string, initialConfig: Record<string, unknown>) => {
       setEditLayout((prev) =>
-        mapPlaceholderWidgets(prev, stableKey, (widgets) => [
-          ...widgets,
-          {
-            draftId: generateUUID(),
-            type,
-            orderIndex: widgets.length,
-            configJson: JSON.stringify(initialConfig),
-            publicVisibility: 'hidden',
-          },
-        ]),
+        mapPlaceholderWidgets(prev, stableKey, (widgets) =>
+          addWidgetDraft(widgets, type, initialConfig),
+        ),
       );
       markDirty();
     },
@@ -377,11 +343,7 @@ export function useEditMode(
   const removeWidget = useCallback(
     (stableKey: string, draftId: string) => {
       setEditLayout((prev) =>
-        mapPlaceholderWidgets(prev, stableKey, (widgets) =>
-          widgets
-            .filter((w) => w.draftId !== draftId)
-            .map((w, i) => ({ ...w, orderIndex: i })),
-        ),
+        mapPlaceholderWidgets(prev, stableKey, (widgets) => removeWidgetDraft(widgets, draftId)),
       );
       markDirty();
     },
@@ -391,18 +353,9 @@ export function useEditMode(
   const reorderWidgets = useCallback(
     (stableKey: string, orderedDraftIds: string[]) => {
       setEditLayout((prev) =>
-        mapPlaceholderWidgets(prev, stableKey, (widgets) => {
-          // Safety: only apply if same set of IDs (prevents accidental deletion)
-          const currentIds = new Set(widgets.map((w) => w.draftId));
-          const newIds = new Set(orderedDraftIds);
-          if (currentIds.size !== newIds.size || [...currentIds].some((id) => !newIds.has(id))) {
-            return widgets;
-          }
-          const byId = new Map(widgets.map((w) => [w.draftId, w]));
-          return orderedDraftIds
-            .map((id) => byId.get(id)!)
-            .map((w, i) => ({ ...w, orderIndex: i }));
-        }),
+        mapPlaceholderWidgets(prev, stableKey, (widgets) =>
+          reorderWidgetDrafts(widgets, orderedDraftIds),
+        ),
       );
       markDirty();
     },
@@ -413,9 +366,7 @@ export function useEditMode(
     (stableKey: string, draftId: string, config: Record<string, unknown>) => {
       setEditLayout((prev) =>
         mapPlaceholderWidgets(prev, stableKey, (widgets) =>
-          widgets.map((w) =>
-            w.draftId === draftId ? { ...w, configJson: JSON.stringify(config) } : w,
-          ),
+          setWidgetDraftConfig(widgets, draftId, config),
         ),
       );
       markDirty();
@@ -427,7 +378,7 @@ export function useEditMode(
     (stableKey: string, draftId: string, publicVisibility: PublicVisibility) => {
       setEditLayout((prev) =>
         mapPlaceholderWidgets(prev, stableKey, (widgets) =>
-          widgets.map((w) => (w.draftId === draftId ? { ...w, publicVisibility } : w)),
+          setWidgetDraftVisibility(widgets, draftId, publicVisibility),
         ),
       );
       markDirty();

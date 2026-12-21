@@ -15,6 +15,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, useCallback } from 'react
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ShellLayout } from '../components/ShellLayout.js';
 import { DashboardGrid } from '../components/DashboardGrid.js';
+import { TileConfigDialog } from '../components/TileConfigDialog.js';
 import { DashboardSkeleton } from '../components/DashboardSkeleton.js';
 import { PublicViewProvider } from '../state/publicView.js';
 import { EmptyDashboard } from '../components/EmptyDashboard.js';
@@ -76,6 +77,14 @@ export function DashboardPage() {
   const configTarget = configTargetKey
     ? editMode.editLayout.find((d) => d.stableKey === configTargetKey) ?? null
     : null;
+
+  // #20: configure a live tile without entering edit mode.
+  const [liveConfigKey, setLiveConfigKey] = useState<string | null>(null);
+  const liveConfigTarget =
+    liveConfigKey && !editMode.isEditing
+      ? activeDashboard?.placeholders.find((p) => p.stableKey === liveConfigKey) ?? null
+      : null;
+  const closeLiveConfig = useCallback(() => setLiveConfigKey(null), []);
 
   const handleEditFab = useCallback(() => {
     editMode.enterEdit();
@@ -146,11 +155,11 @@ export function DashboardPage() {
   useIdleDetection(
     screensaverIdleMinutes,
     useCallback(() => {
-      if (screensaverEnabled && !editMode.isEditing) {
+      if (screensaverEnabled && !editMode.isEditing && !liveConfigTarget) {
         setScreensaverActive(true);
       }
-    }, [screensaverEnabled, editMode.isEditing]),
-    screensaverEnabled && !editMode.isEditing,
+    }, [screensaverEnabled, editMode.isEditing, liveConfigTarget]),
+    screensaverEnabled && !editMode.isEditing && !liveConfigTarget,
   );
 
   // Weather config for screensaver — use shell settings (explicit config)
@@ -226,6 +235,7 @@ export function DashboardPage() {
             onPlaceholderEdit={handlePlaceholderEdit}
             onPlaceholderDelete={handlePlaceholderDelete}
             onPhoneOrderChange={editMode.setPhoneOrder}
+            {...(isAdmin && !editMode.isEditing ? { onPlaceholderConfigure: setLiveConfigKey } : {})}
           />
         </PublicViewProvider>
       ) : (
@@ -283,6 +293,14 @@ export function DashboardPage() {
           />
         </Suspense>
         </ChunkErrorBoundary>
+      )}
+
+      {isAdmin && (
+        <TileConfigDialog
+          dashboardId={activeDashboard?.id ?? null}
+          placeholder={liveConfigTarget}
+          onClose={closeLiveConfig}
+        />
       )}
 
       {/* Screensaver overlay */}

@@ -28,6 +28,7 @@ import {
   listDashboards,
   createDashboard,
   getDashboardWithChildren,
+  updatePlaceholderConfig,
   updateDashboard,
   deleteDashboard,
   updateLayout,
@@ -50,6 +51,7 @@ import {
   type CreateWidgetInput,
   type UpdateWidgetInput,
   type LayoutPlaceholderInput,
+  type PlaceholderConfigInput,
   type VisibilityMutationContext,
 } from '../services/dashboardService.js';
 
@@ -114,6 +116,23 @@ const LayoutPlaceholderInputSchema = z.object({
 const LayoutUpdateSchema = z
   .object({
     placeholders: z.array(LayoutPlaceholderInputSchema),
+  })
+  .strict();
+
+const PlaceholderConfigSchema = z
+  .object({
+    expectedUpdatedAt: z.string().min(1).max(64),
+    borderColor: ThemeColorSchema,
+    borderSize: z.number().int().min(1).max(8),
+    showBorder: z.boolean(),
+    title: z.string().max(64).nullable(),
+    showTitle: z.boolean(),
+    titleStyle: z.enum(['header', 'pill']),
+    childLayout: z.enum(['stacked', 'side-by-side']),
+    opacity: OpacitySchema,
+    backgroundStyle: z.enum(['solid', 'aurora', 'aurora-australis']),
+    backgroundColor: ThemeColorSchema.nullable(),
+    widgets: z.array(LayoutWidgetInputSchema.strict()).max(50),
   })
   .strict();
 
@@ -304,6 +323,27 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
     );
     return reply.status(200).send(view);
   });
+
+  // #20: configure one tile without a layout save. Geometry is not accepted.
+  app.put(
+    '/api/admin/dashboards/:dashboardId/placeholders/:stableKey/config',
+    { preHandler: [requireAdmin, assertCsrf] },
+    async (request, reply) => {
+      const dashboardId = param(request, 'dashboardId');
+      const stableKey = validate(UuidSchema, param(request, 'stableKey'));
+      const body = validate(PlaceholderConfigSchema, request.body);
+      for (const w of body.widgets) {
+        if (w.configJson) w.configJson = normaliseWidgetConfig(w.type, w.configJson);
+      }
+      const view = updatePlaceholderConfig(
+        dashboardId,
+        stableKey,
+        body as PlaceholderConfigInput,
+        visibilityContext(request),
+      );
+      return reply.status(200).send(view);
+    },
+  );
 
   // ── Placeholder CRUD ──────────────────────────────────────────────────────
 

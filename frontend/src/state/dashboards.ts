@@ -46,6 +46,8 @@ export interface PlaceholderView {
   backgroundColor: string | null;
   widgets: WidgetView[];
   layouts?: Partial<Record<string, BreakpointLayout>> | undefined;
+  /** Concurrency token for live tile config saves (#20); absent on public views. */
+  updatedAt?: string;
 }
 
 export interface DashboardView {
