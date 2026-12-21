@@ -213,6 +213,7 @@ export function DashboardGrid({
         className="relative flex min-h-full flex-col gap-3 overflow-x-clip p-3"
         style={mobileBackgroundStyle}
         data-testid="dashboard-grid"
+        data-auto-height
       >
         {sorted.map((ph) => (
           <div key={ph.stableKey} className="min-w-0" data-testid={`placeholder-${ph.stableKey}`}>
