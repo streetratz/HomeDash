@@ -10,7 +10,7 @@
  * Route: /settings?tab=<leaf>&panel=<sub>
  */
 
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBootstrap } from '../state/bootstrap.js';
 import {
@@ -22,19 +22,63 @@ import {
 import { apiClient, setCsrfToken } from '../lib/apiClient.js';
 import { queryClient } from '../state/queryClient.js';
 import { ShellLayout } from '../components/ShellLayout.js';
-import { GeneralTab } from '../components/settings/GeneralTab.js';
-import { AppearancePanelContent } from '../components/settings/AppearanceTab.js';
-import { DashboardsTab } from '../components/settings/DashboardsTab.js';
-import { GroupsTab } from '../components/settings/GroupsTab.js';
-import { UsersTab } from '../components/settings/UsersTab.js';
-import { IntegrationsTab } from '../components/settings/IntegrationsTab.js';
-import { WidgetsTab } from '../components/settings/WidgetsTab.js';
-import { TimezoneSelector } from '../components/settings/TimezoneSelector.js';
-import { ScheduledJobsTab } from '../components/settings/ScheduledJobsTab.js';
-import { BackupRestoreSection } from '../components/settings/BackupRestoreSection.js';
-import { AboutTab } from '../components/settings/AboutTab.js';
+import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary.js';
+import { SettingsErrorState, SettingsLoadingState } from '../components/settings/SettingsDataState.js';
 import { SettingsNav, SettingsNavTrigger, SettingsRailToggle } from '../components/settings/SettingsNav.js';
 import { getLeaf, resolveLeafId } from '../components/settings/settingsNavConfig.js';
+
+// Each leaf is its own chunk, fetched the first time it is opened (#53).
+const GeneralTab = lazy(() =>
+  import('../components/settings/GeneralTab.js').then((m) => ({ default: m.GeneralTab })),
+);
+const AppearancePanelContent = lazy(() =>
+  import('../components/settings/AppearanceTab.js').then((m) => ({
+    default: m.AppearancePanelContent,
+  })),
+);
+const DashboardsTab = lazy(() =>
+  import('../components/settings/DashboardsTab.js').then((m) => ({ default: m.DashboardsTab })),
+);
+const GroupsTab = lazy(() =>
+  import('../components/settings/GroupsTab.js').then((m) => ({ default: m.GroupsTab })),
+);
+const UsersTab = lazy(() =>
+  import('../components/settings/UsersTab.js').then((m) => ({ default: m.UsersTab })),
+);
+const IntegrationsTab = lazy(() =>
+  import('../components/settings/IntegrationsTab.js').then((m) => ({
+    default: m.IntegrationsTab,
+  })),
+);
+const WidgetsTab = lazy(() =>
+  import('../components/settings/WidgetsTab.js').then((m) => ({ default: m.WidgetsTab })),
+);
+const TimezoneSelector = lazy(() =>
+  import('../components/settings/TimezoneSelector.js').then((m) => ({
+    default: m.TimezoneSelector,
+  })),
+);
+const ScheduledJobsTab = lazy(() =>
+  import('../components/settings/ScheduledJobsTab.js').then((m) => ({
+    default: m.ScheduledJobsTab,
+  })),
+);
+const BackupRestoreSection = lazy(() =>
+  import('../components/settings/BackupRestoreSection.js').then((m) => ({
+    default: m.BackupRestoreSection,
+  })),
+);
+const AboutTab = lazy(() =>
+  import('../components/settings/AboutTab.js').then((m) => ({ default: m.AboutTab })),
+);
+
+const leafLoadError = (
+  <SettingsErrorState
+    message="HomeDash was updated. Reload to open this section."
+    onRetry={() => window.location.reload()}
+    retryLabel="Reload"
+  />
+);
 
 export function SettingsPage() {
   const navigate = useNavigate();
@@ -206,7 +250,9 @@ export function SettingsPage() {
             )}
             {[...mountedLeaves].map((leafId) => (
               <div key={leafId} hidden={activeLeaf !== leafId}>
-                {renderLeaf(leafId)}
+                <ChunkErrorBoundary fallback={leafLoadError}>
+                  <Suspense fallback={<SettingsLoadingState />}>{renderLeaf(leafId)}</Suspense>
+                </ChunkErrorBoundary>
               </div>
             ))}
           </div>

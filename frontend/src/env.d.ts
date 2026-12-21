@@ -4,7 +4,11 @@ declare const __APP_VERSION__: string;
 declare const __BUILD_DATE__: string;
 declare const __GIT_COMMIT__: string;
 declare const __GIT_REPO__: string;
-declare const __CHANGELOG__: string;
+
+declare module 'virtual:changelog' {
+  const changelog: string;
+  export default changelog;
+}
 
 // Ambient modules for @fontsource CSS-only packages (no TS types)
 declare module '@fontsource-variable/inter';

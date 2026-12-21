@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import fs from 'fs';
@@ -23,6 +23,20 @@ function readChangelog(): string {
   }
 }
 
+/**
+ * `virtual:changelog` exports CHANGELOG.md as a string. About imports it
+ * dynamically, so it is its own chunk instead of part of the shell (#53).
+ */
+function changelogPlugin(): Plugin {
+  const id = 'virtual:changelog';
+  const resolved = `\0${id}`;
+  return {
+    name: 'homedash-changelog',
+    resolveId: (source) => (source === id ? resolved : null),
+    load: (source) => (source === resolved ? `export default ${JSON.stringify(readChangelog())};` : null),
+  };
+}
+
 function getAppVersion(): string {
   const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf-8')) as { version?: string };
   return pkg.version ?? '0.0.0';
@@ -30,13 +44,12 @@ function getAppVersion(): string {
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), changelogPlugin()],
   define: {
     __APP_VERSION__: JSON.stringify(getAppVersion()),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
     __GIT_COMMIT__: JSON.stringify(getGitCommit()),
     __GIT_REPO__: JSON.stringify('streetratz/HomeDash'),
-    __CHANGELOG__: JSON.stringify(readChangelog()),
   },
   resolve: {
     alias: {

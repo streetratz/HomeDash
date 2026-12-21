@@ -21,9 +21,9 @@ import {
   BUILD_DATE,
   GIT_COMMIT,
   COMMIT_URL,
-  CHANGELOG,
   RELEASES_URL,
 } from '../../lib/buildInfo.js';
+import { SettingsLoadingState } from './SettingsDataState.js';
 
 /** Runtime fields are returned to admins only. */
 interface SystemInfo {
@@ -139,8 +139,19 @@ function ServerInfoSection() {
   );
 }
 
+function useChangelog() {
+  return useQuery({
+    queryKey: ['changelog'],
+    queryFn: async () => (await import('virtual:changelog')).default,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  });
+}
+
 function ChangelogSection() {
-  if (!CHANGELOG) {
+  const { data: changelog, isPending, isError } = useChangelog();
+  if (!isPending && !isError && !changelog) {
     return null;
   }
 
@@ -150,9 +161,17 @@ function ChangelogSection() {
         Changelog
       </h3>
       <div className="rounded-lg border bg-card p-4">
-        <div className="prose prose-sm dark:prose-invert max-w-none">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{CHANGELOG}</ReactMarkdown>
-        </div>
+        {isPending ? (
+          <SettingsLoadingState label="Loading changelog…" />
+        ) : isError ? (
+          <p className="text-sm text-muted-foreground">
+            The changelog could not be loaded. Reload the page to try again.
+          </p>
+        ) : (
+          <div className="prose prose-sm dark:prose-invert max-w-none">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{changelog}</ReactMarkdown>
+          </div>
+        )}
         <div className="mt-4 border-t pt-3">
           <a
             href={RELEASES_URL}

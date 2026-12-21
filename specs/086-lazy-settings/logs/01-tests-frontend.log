@@ -1,0 +1,83 @@
+
+ RUN  v1.6.1 <repo>/frontend
+
+ ✓ tests/unit/useVisibility.test.ts  (5 tests) 9ms
+ ✓ src/hooks/__tests__/useDocker.test.ts  (17 tests) 76ms
+ ✓ src/components/sonos/__tests__/FullScreenSonos.test.tsx  (2 tests) 212ms
+ ✓ src/components/sonos/__tests__/BrowsePanel.test.tsx  (12 tests) 326ms
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ tests/unit/collectionCalendar.test.tsx  (7 tests) 355ms
+ ✓ src/components/settings/__tests__/CalendarSourceEditing.test.tsx  (3 tests) 261ms
+ ✓ tests/unit/CollectionManager.test.tsx  (5 tests) 413ms
+ ✓ src/components/widgets/__tests__/publicWidgetMode.test.tsx  (2 tests) 78ms
+ ✓ tests/unit/CollectionStreamEditor.test.tsx  (7 tests) 550ms
+ ✓ tests/unit/agendaView.test.tsx  (3 tests) 173ms
+ ✓ src/components/widgets/__tests__/SpotifyWidget.test.tsx  (4 tests) 111ms
+ ✓ src/hooks/__tests__/useTextOverflow.test.ts  (7 tests) 20ms
+ ✓ src/components/widgets/__tests__/DockerWidget.test.tsx  (3 tests) 50ms
+ ✓ src/components/widgets/__tests__/widgetSmoke.test.tsx  (56 tests) 1345ms
+ ✓ src/components/widgets/__tests__/AppShortcutsWidget.test.tsx  (4 tests) 170ms
+ ✓ src/components/settings/__tests__/SettingsSubNav.test.tsx  (3 tests) 125ms
+ ✓ src/components/settings/__tests__/SettingsNav.test.tsx  (5 tests) 186ms
+ ✓ src/components/__tests__/PlaceholderConfigDialog.test.tsx  (3 tests) 247ms
+ ✓ src/components/widgets/__tests__/StocksConfigForm.ui.test.tsx  (1 test) 237ms
+ ✓ src/hooks/__tests__/useIdleDetection.test.ts  (6 tests) 20ms
+ ✓ src/hooks/__tests__/usePolledQuery.test.tsx  (4 tests) 24ms
+ ✓ src/components/widgets/__tests__/WidgetListEditor.test.tsx  (2 tests) 284ms
+ ✓ src/hooks/__tests__/useLocalDay.test.ts  (7 tests) 21ms
+ ✓ src/components/widgets/__tests__/DockerConnectionPicker.test.tsx  (2 tests) 180ms
+ ✓ src/components/settings/__tests__/ManagementActionAccessibility.test.tsx  (2 tests) 244ms
+ ✓ src/components/__tests__/WidgetErrorBoundary.test.tsx  (3 tests) 132ms
+ ✓ src/state/__tests__/themeInit.test.tsx  (5 tests) 15ms
+ ✓ src/components/__tests__/WidgetRenderer.test.tsx  (2 tests) 129ms
+ ✓ src/components/__tests__/widgetVisibility.test.tsx  (3 tests) 76ms
+ ✓ src/state/__tests__/appShortcutHooks.test.ts  (1 test) 18ms
+ ✓ src/hooks/__tests__/useStatusCheck.test.tsx  (2 tests) 157ms
+stderr | src/pages/LoginPage.test.tsx > LoginPage password visibility > reveals and re-masks the password without changing its value
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/pages/LoginPage.test.tsx  (12 tests) 172ms
+ ✓ src/components/__tests__/ChunkErrorBoundary.test.tsx  (4 tests) 49ms
+ ✓ src/components/widgets/__tests__/ClockWidget.test.tsx  (2 tests) 26ms
+ ✓ tests/unit/collectionHooks.test.tsx  (7 tests) 3361ms
+ ✓ tests/unit/CollectionExceptionEditor.test.tsx  (1 test) 165ms
+ ✓ src/components/sonos/__tests__/QueuePanel.test.tsx  (1 test) 195ms
+ ✓ src/components/widgets/__tests__/WidgetPicker.ui.test.tsx  (1 test) 229ms
+ ✓ src/components/widgets/__tests__/ShortcutIcon.test.tsx  (2 tests) 35ms
+ ✓ src/components/__tests__/EmptyDashboard.test.tsx  (2 tests) 146ms
+stderr | src/components/__tests__/EmptyDashboard.test.tsx > EmptyDashboard > gives administrators a direct path to dashboard settings
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/components/widgets/__tests__/IframeWidget.test.tsx  (2 tests) 41ms
+ ✓ tests/unit/CollectionExplicitDatesEditor.test.tsx  (1 test) 92ms
+ ✓ src/lib/lucideIcons.test.ts  (1 test) 154ms
+ ✓ src/hooks/__tests__/useAdaptivePoll.test.ts  (9 tests) 4ms
+ ✓ tests/unit/browseServices.test.ts  (9 tests) 3ms
+ ✓ tests/unit/polling.test.ts  (12 tests) 2ms
+ ✓ src/lib/format.test.ts  (30 tests) 2ms
+ ✓ src/components/settings/__tests__/settingsNavConfig.test.ts  (9 tests) 2ms
+ ✓ src/components/sonos/__tests__/selectPreferredSonosGroup.test.ts  (5 tests) 2ms
+ ✓ tests/unit/collectionRefresh.test.tsx  (1 test) 2ms
+ ✓ src/components/widgets/__tests__/WeatherWidget.test.tsx  (2 tests) 21ms
+ ✓ tests/unit/collectionVisibility.test.tsx  (1 test) 2ms
+ ✓ src/components/widgets/__tests__/registry.contract.test.ts  (18 tests) 8ms
+ ✓ tests/unit/collectionDates.test.ts  (5 tests) 7ms
+ ✓ src/lib/parse-yahoo-csv.test.ts  (4 tests) 4ms
+ ✓ src/components/widgets/__tests__/WidgetPicker.test.ts  (4 tests) 5ms
+ ✓ src/hooks/__tests__/usePhotoFrame.test.ts  (3 tests) 1ms
+ ✓ tests/unit/collectionRestoreWarning.test.tsx  (1 test) 48ms
+ ✓ src/lib/calendarDates.test.ts  (1 test) 1ms
+ ✓ src/components/settings/__tests__/SettingsDataState.test.tsx  (2 tests) 126ms
+ ✓ src/components/settings/__tests__/WidgetsTab.test.tsx  (1 test) 122ms
+ ✓ src/components/widgets/__tests__/WidgetConfigControls.test.tsx  (1 test) 321ms
+ ✓ src/components/settings/__tests__/GroupsTab.test.ts  (1 test) 1ms
+ ✓ src/components/widgets/__tests__/StocksConfigForm.test.ts  (6 tests) 1ms
+
+ Test Files  64 passed (64)
+      Tests  349 passed (349)
+   Start at  21:01:43
+   Duration  5.38s (transform 2.25s, setup 3ms, collect 12.06s, tests 11.59s, environment 21.89s, prepare 3.18s)
