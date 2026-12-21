@@ -87,7 +87,8 @@ export function PiholeConfigForm({ config, onChange, widget }: WidgetConfigFormP
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            Auto adapts based on widget width.
+            Auto puts panels side by side when the tile is wide enough. Side by Side wraps a
+            panel to the next line when it would get too narrow.
           </p>
         </div>
       )}

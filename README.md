@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.3.26-blue)
+![Main Version](https://img.shields.io/badge/main-v3.3.27-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.3.0-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -80,6 +80,7 @@ connections before saving.
 
 ### Pi-hole
 Connect one or more Pi-hole instances to view DNS stats, blocking status, and system health.
+Panels reflow to the tile width, and wide panels split their stats into two columns.
 
 ### Calendars
 Add an iCalendar (`.ics`) URL for a live feed, upload a static `.ics` file, or create a
