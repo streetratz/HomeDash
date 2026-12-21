@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-21
+
 ### Security
 
 - **App Shortcut URLs** (#94): shortcuts can no longer use `javascript:`,
@@ -190,6 +192,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
     on the minute (#45).
   - Signed-in users with no dashboard preference see the first dashboard that
     applies to their device, including a newly created first dashboard (#46).
+
+## [3.2.18] - 2026-10-24
+
+### Fixed
 
 - **Calendar agenda layout and Today highlight** (#25) — Today now stands out with
   a larger date number and a "Today" label, marked `aria-current="date"`. Bin
