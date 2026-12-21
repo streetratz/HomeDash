@@ -3,6 +3,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { usePolledQuery } from '../hooks/usePolledQuery.js';
 import { apiClient } from '../lib/apiClient.js';
 import { toast } from 'sonner';
 
@@ -109,7 +110,7 @@ export function useUnifiConfig(widgetInstanceId: string | undefined) {
 }
 
 export function useUnifiStats(widgetInstanceId: string | undefined, pollInterval?: number) {
-  return useQuery<UnifiStats>({
+  return usePolledQuery<UnifiStats>({
     queryKey: ['unifi', 'stats', widgetInstanceId],
     queryFn: () => apiClient.get<UnifiStats>(`/api/unifi/stats/${widgetInstanceId}`),
     enabled: !!widgetInstanceId,

@@ -2,7 +2,7 @@
  * T041 (US8): useWeather — TanStack Query hook for weather data.
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { usePolledQuery } from './usePolledQuery.js';
 import type { WeatherResponse } from '../state/dashboards.js';
 import { useAuthMe } from '../state/bootstrap.js';
 import { apiClient } from '../lib/apiClient.js';
@@ -29,7 +29,7 @@ export function useWeather(
   const auth = useAuthMe();
   const authenticated = auth.isSuccess && !!auth.data;
   const scopeKey = scope.kind === 'widget' ? scope.widgetId : scope.kind;
-  return useQuery<WeatherResponse>({
+  return usePolledQuery<WeatherResponse>({
     queryKey: ['weather', authenticated ? 'user' : `public:${scopeKey}`, latitude, longitude, temperatureUnit],
     queryFn: async () => {
       const params = new URLSearchParams({

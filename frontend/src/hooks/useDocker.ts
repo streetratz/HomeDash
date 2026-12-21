@@ -4,6 +4,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { usePolledQuery } from './usePolledQuery.js';
 import { apiClient, ApiRequestError } from '../lib/apiClient.js';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -110,7 +111,7 @@ export function useDockerContainers(
   pollIntervalSeconds = 30,
   enabled = true,
 ) {
-  return useQuery<DockerContainersResponse>({
+  return usePolledQuery<DockerContainersResponse>({
     queryKey: dockerKeys.containers(widgetInstanceId, connectionId),
     queryFn: () => {
       // Through apiClient, not bare fetch: it carries the session cookie and

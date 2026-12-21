@@ -2,7 +2,7 @@
  * T033 (US7): useStatusCheck — TanStack Query hook for system status polling.
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { usePolledQuery } from './usePolledQuery.js';
 import { apiClient } from '../lib/apiClient.js';
 import type { ServiceEntry, StatusCheckResult } from '../state/dashboards.js';
 
@@ -19,7 +19,7 @@ export function useStatusCheck(
   pollIntervalSeconds: number,
   enabled = true,
 ) {
-  return useQuery<StatusCheckResponse>({
+  return usePolledQuery<StatusCheckResponse>({
     queryKey: ['status-check', services],
     queryFn: async () => {
       return apiClient.post<StatusCheckResponse>('/api/admin/status-check', { services });

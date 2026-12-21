@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Moves are announced to screen readers and focus stays on the moved widget.
   The separate drag-and-drop library is removed, and the widget editor's code
   drops from 117 KB to 21 KB (36 KB to 6 KB gzip).
+- **Widgets you can't see stop polling** (#52): tiles scrolled off screen or
+  under the screensaver no longer call their services, in addition to the
+  existing pause for hidden tabs. A tile you come back to refreshes straight
+  away if its data is out of date. System Status checks are shared for
+  15 seconds, so several open dashboards probe each service once.
 
 ## [3.3.0] - 2026-12-21
 

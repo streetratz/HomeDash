@@ -9,7 +9,11 @@
  * FR-026: Hosts one or more app widgets.
  */
 
+import { useRef } from 'react';
 import type { PlaceholderView } from '../state/dashboards.js';
+import { WidgetActiveContext } from '../hooks/usePolledQuery.js';
+import { useScreensaverActive } from '../hooks/useScreensaverActive.js';
+import { useWidgetVisibility } from '../hooks/useWidgetVisibility.js';
 import { WidgetRenderer } from './WidgetRenderer.js';
 import { WidgetHeaderProvider, useWidgetHeaderCollector } from './WidgetHeaderContext.js';
 
@@ -28,69 +32,75 @@ export function PlaceholderWidget({ placeholder, autoHeight }: PlaceholderWidget
   const isSingleWidget = widgets.length === 1;
   const useAurora = backgroundStyle === 'aurora';
   const useAustralis = backgroundStyle === 'aurora-australis';
+  const cellRef = useRef<HTMLDivElement>(null);
+  const onScreen = useWidgetVisibility(cellRef);
+  const screensaverActive = useScreensaverActive();
 
   return (
-    <div
-      className={`relative flex w-full flex-col overflow-visible rounded-lg ${autoHeight ? '' : 'h-full'}`}
-      style={{ border: showBorder ? `${borderSize}px solid ${borderColor}` : `${borderSize}px solid transparent` }}
-    >
-      {/* Pill title — floating overlay badge on border */}
-      {visibleTitle && usePill && (
-        <div
-          className="absolute -top-3 left-3 z-20 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md shadow-sm"
-          style={{
-            borderColor,
-            backgroundColor: 'hsl(var(--card) / 0.7)',
-            color: 'hsl(var(--foreground))',
-          }}
-        >
-          {visibleTitle}
-        </div>
-      )}
-
-      {/* Translucent background layer */}
-      {useAurora ? (
-        <div
-          className="pointer-events-none absolute inset-0 rounded-[8px] ss-aurora-bg"
-          aria-hidden="true"
-        />
-      ) : useAustralis ? (
-        <div
-          className="pointer-events-none absolute inset-0 rounded-[8px] ss-aurora-australis-bg"
-          aria-hidden="true"
-        />
-      ) : (
-        <div
-          className={`pointer-events-none absolute inset-0 rounded-[8px] light-card-readability ${backgroundColor ? '' : 'bg-card'}`}
-          style={{ opacity: bgOpacity, ...(backgroundColor ? { backgroundColor } : {}) }}
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Content layer */}
-      <div className={`relative z-10 flex flex-col overflow-hidden rounded-[8px] ${autoHeight ? '' : 'h-full'}`}>
-        {widgets.length === 0 ? (
-          <div className="flex h-full items-center justify-center p-2">
-            <span className="text-xs text-muted-foreground/60">Empty</span>
+    <WidgetActiveContext.Provider value={onScreen && !screensaverActive}>
+      <div
+        ref={cellRef}
+        className={`relative flex w-full flex-col overflow-visible rounded-lg ${autoHeight ? '' : 'h-full'}`}
+        style={{ border: showBorder ? `${borderSize}px solid ${borderColor}` : `${borderSize}px solid transparent` }}
+      >
+        {/* Pill title — floating overlay badge on border */}
+        {visibleTitle && usePill && (
+          <div
+            className="absolute -top-3 left-3 z-20 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md shadow-sm"
+            style={{
+              borderColor,
+              backgroundColor: 'hsl(var(--card) / 0.7)',
+              color: 'hsl(var(--foreground))',
+            }}
+          >
+            {visibleTitle}
           </div>
-        ) : isSingleWidget ? (
-          <SingleWidgetContent
-            widget={widgets[0]!}
-            useHeader={useHeader}
-            visibleTitle={visibleTitle}
-            autoHeight={!!autoHeight}
+        )}
+
+        {/* Translucent background layer */}
+        {useAurora ? (
+          <div
+            className="pointer-events-none absolute inset-0 rounded-[8px] ss-aurora-bg"
+            aria-hidden="true"
+          />
+        ) : useAustralis ? (
+          <div
+            className="pointer-events-none absolute inset-0 rounded-[8px] ss-aurora-australis-bg"
+            aria-hidden="true"
           />
         ) : (
-          <MultiWidgetContent
-            widgets={widgets}
-            useHeader={useHeader}
-            visibleTitle={visibleTitle}
-            childLayout={childLayout}
-            autoHeight={!!autoHeight}
+          <div
+            className={`pointer-events-none absolute inset-0 rounded-[8px] light-card-readability ${backgroundColor ? '' : 'bg-card'}`}
+            style={{ opacity: bgOpacity, ...(backgroundColor ? { backgroundColor } : {}) }}
+            aria-hidden="true"
           />
         )}
+
+        {/* Content layer */}
+        <div className={`relative z-10 flex flex-col overflow-hidden rounded-[8px] ${autoHeight ? '' : 'h-full'}`}>
+          {widgets.length === 0 ? (
+            <div className="flex h-full items-center justify-center p-2">
+              <span className="text-xs text-muted-foreground/60">Empty</span>
+            </div>
+          ) : isSingleWidget ? (
+            <SingleWidgetContent
+              widget={widgets[0]!}
+              useHeader={useHeader}
+              visibleTitle={visibleTitle}
+              autoHeight={!!autoHeight}
+            />
+          ) : (
+            <MultiWidgetContent
+              widgets={widgets}
+              useHeader={useHeader}
+              visibleTitle={visibleTitle}
+              childLayout={childLayout}
+              autoHeight={!!autoHeight}
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </WidgetActiveContext.Provider>
   );
 }
 

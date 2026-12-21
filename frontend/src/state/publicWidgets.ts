@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { usePolledQuery } from '../hooks/usePolledQuery.js';
 import { apiClient } from '../lib/apiClient.js';
 
 export interface PublicWidgetSnapshot<T> {
@@ -21,7 +21,7 @@ export function usePublicWidgetSnapshot<T>(
   widgetType: string,
   enabled: boolean,
 ) {
-  return useQuery<PublicWidgetSnapshot<T>>({
+  return usePolledQuery<PublicWidgetSnapshot<T>>({
     queryKey: ['public-widget', widgetId],
     queryFn: () =>
       apiClient.get<PublicWidgetSnapshot<T>>(`/api/public/widgets/${widgetId}`),
