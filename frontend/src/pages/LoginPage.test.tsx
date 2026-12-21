@@ -3,6 +3,7 @@
  */
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LoginPage, normalizeReturnTo } from './LoginPage.js';
@@ -12,9 +13,11 @@ afterEach(cleanup);
 describe('LoginPage password visibility', () => {
   it('reveals and re-masks the password without changing its value', () => {
     render(
-      <MemoryRouter>
-        <LoginPage />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <LoginPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
 
     const password = screen.getByLabelText('Password');

@@ -66,7 +66,7 @@ export const HttpUrlSchema = z
   });
 
 /** Theme mode */
-export const ThemeModeSchema = z.enum(['light', 'dark']);
+export const ThemeModeSchema = z.enum(['light', 'dark', 'system']);
 
 /** Dashboard applicability */
 export const ApplicabilitySchema = z.enum(['web', 'mobile', 'both']);

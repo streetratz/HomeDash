@@ -211,7 +211,7 @@ export const userPreferences = sqliteTable('user_preferences', {
   userId: text('user_id')
     .primaryKey()
     .references(() => users.id, { onDelete: 'cascade' }),
-  themeMode: text('theme_mode', { enum: ['light', 'dark'] }).notNull().default('dark'),
+  themeMode: text('theme_mode', { enum: ['light', 'dark', 'system'] }).notNull().default('dark'),
   webDashboardId: text('web_dashboard_id').references(() => dashboards.id, {
     onDelete: 'set null',
   }),

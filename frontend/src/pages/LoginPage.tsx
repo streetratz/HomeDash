@@ -11,6 +11,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/button.js';
+import { ThemeToggle } from '../components/ThemeToggle.js';
 import {
   Card,
   CardContent,
@@ -86,7 +87,10 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background px-4">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle user={null} />
+      </div>
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <CardTitle className="text-2xl">HomeDash</CardTitle>

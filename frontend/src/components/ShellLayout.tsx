@@ -42,8 +42,6 @@ const FONT_STACKS: Record<string, string> = {
 interface ShellLayoutProps {
   shell: ShellSettings | null;
   user?: AuthUser | null;
-  themeMode?: 'light' | 'dark';
-  onThemeToggle?: (newMode: 'light' | 'dark') => void;
   onLogout?: () => void;
   /** Callback to enter dashboard edit mode — shown as a header button when provided. */
   onEditDashboard?: () => void;
@@ -69,8 +67,6 @@ interface ShellLayoutProps {
 export function ShellLayout({
   shell,
   user,
-  themeMode = 'dark',
-  onThemeToggle,
   onEditDashboard,
   onScreensaver,
   editMode,
@@ -204,11 +200,7 @@ export function ShellLayout({
                   <MonitorPlay className="h-4 w-4" />
                 </Button>
               )}
-              <ThemeToggle
-                mode={themeMode}
-                user={user ?? null}
-                {...(onThemeToggle ? { onToggle: onThemeToggle } : {})}
-              />
+              <ThemeToggle user={user ?? null} />
               <nav aria-label="User navigation">
                 {user ? (
                   <UserMenu user={user} onLogout={onLogout ?? (() => undefined)} />
@@ -309,11 +301,7 @@ export function ShellLayout({
                   </Button>
                 )}
                 <div className="flex items-center gap-2 px-2 py-1.5">
-                  <ThemeToggle
-                    mode={themeMode}
-                    user={user ?? null}
-                    {...(onThemeToggle ? { onToggle: onThemeToggle } : {})}
-                  />
+                  <ThemeToggle user={user ?? null} />
                   <span className="text-sm text-muted-foreground">Theme</span>
                 </div>
                 <Separator />

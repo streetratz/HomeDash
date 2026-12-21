@@ -29,11 +29,7 @@ import { useIdleDetection } from '../hooks/useIdleDetection.js';
 import { ScreensaverActiveContext } from '../hooks/useScreensaverActive.js';
 import {
   useUserPreferences,
-  applyTheme,
-  storeTheme,
-  getStoredTheme,
   useInitTheme,
-  type ThemeMode,
 } from '../state/settings.js';
 
 // #50: the widget editor and the screensaver are only fetched when first used.
@@ -85,19 +81,6 @@ export function DashboardPage() {
     (isAuthenticated && prefsQuery.isLoading) ||
     (needsOverride && overrideQuery.isLoading);
 
-  // Local theme state — derives from server prefs or localStorage
-  const resolvedTheme = useMemo(
-    () => serverTheme ?? getStoredTheme(),
-    [serverTheme],
-  );
-  const [themeMode, setThemeMode] = useState<ThemeMode>(resolvedTheme);
-
-  // Sync when server prefs load (resolvedTheme changes)
-  if (themeMode !== resolvedTheme && serverTheme) {
-    setThemeMode(resolvedTheme);
-  }
-
-  // Apply theme to document on mount / change
   useInitTheme(serverTheme);
 
   // Redirect to first-run page when no admin account exists yet
@@ -106,12 +89,6 @@ export function DashboardPage() {
       navigate('/first-run', { replace: true });
     }
   }, [isReady, isFirstRun, navigate]);
-
-  function handleThemeToggle(newMode: ThemeMode) {
-    setThemeMode(newMode);
-    applyTheme(newMode);
-    storeTheme(newMode);
-  }
 
   async function handleLogout() {
     try {
@@ -264,8 +241,6 @@ export function DashboardPage() {
     <ShellLayout
       shell={bootstrap?.shell ?? null}
       user={isAuthenticated ? user : null}
-      themeMode={themeMode}
-      onThemeToggle={handleThemeToggle}
       fullBleed
       {...(isAuthenticated ? { onLogout: () => void handleLogout() } : {})}
       {...(isAdmin && !editMode.isEditing && activeDashboard ? { onEditDashboard: handleEditFab } : {})}
