@@ -1,5 +1,6 @@
 # Promote main → release branch (manual trigger only)
-# Promotes the exact versions.json Main Version, commits to main, then fast-forwards release.
+# Promotes the exact versions.json Main Version, dates the CHANGELOG [Unreleased]
+# entries under it, commits to main, then fast-forwards release.
 # This triggers the docker-publish workflow to build & push with the new version tag.
 
 name: Promote to Release
@@ -69,7 +70,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-          NEW_VERSION=$(node scripts/version-state.mjs promote)
+          NEW_VERSION=$(node scripts/version-state.mjs promote "$(date -u +%F)")
           if git rev-parse --verify --quiet "refs/tags/v${NEW_VERSION}"; then
             echo "::error::Tag v${NEW_VERSION} already exists"
             exit 1
@@ -80,7 +81,7 @@ jobs:
 
       - name: Commit promoted version to main
         run: |
-          git add versions.json package.json README.md
+          git add versions.json package.json README.md CHANGELOG.md
           git commit -m "release: v${{ steps.version.outputs.version }}"
           git push origin HEAD:main
 

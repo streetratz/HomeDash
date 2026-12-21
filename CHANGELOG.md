@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Releases** (#29): **Promote to Release** now moves the `[Unreleased]`
+  entries in `CHANGELOG.md` under the new version and date, and uses them as the
+  GitHub Release notes. A separate "prepare release" pull request is no longer
+  needed.
+
 ### Fixed
 
 - **Media widgets** (#120): the compact Spotify tile opens its player from a

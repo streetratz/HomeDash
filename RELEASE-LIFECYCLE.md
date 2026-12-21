@@ -13,7 +13,7 @@ Feature Branch ──PR──► main ──Promote──► release ──► G
                          ▼    ▼             ▼
                      version sync      git tag vX.Y.Z
                      committed         GitHub Release created
-                                       (auto-generated changelog)
+                                       (notes from CHANGELOG.md)
 ```
 
 ---
@@ -60,11 +60,11 @@ The workflow performs these steps automatically:
 | 2 | Verify upgrade | Starts the pinned candidate on the current `release` database |
 | 3 | Owner approval | The protected `release` environment requires owner approval |
 | 4 | Revalidate main | Fails if `main` changed while approval was pending |
-| 5 | Promote Main Version | Copies exact `versions.json.main` into `versions.json.release`, `package.json`, and the Release badge; Main remains unchanged |
+| 5 | Promote Main Version | Copies exact `versions.json.main` into `versions.json.release`, `package.json`, and the Release badge; Main remains unchanged. Moves the `CHANGELOG.md` `[Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD` (UTC). A section that already exists for that version is left as is, so a hand-prepared release still works |
 | 6 | Commit to main | `release: vX.Y.Z` commit pushed to `main` |
 | 7 | Fast-forward release | `release` branch moves to the same promoted commit |
 | 8 | Create git tag | `vX.Y.Z` tag pushed to the repository |
-| 9 | Create GitHub Release | Auto-generated changelog from merged PRs since last tag |
+| 9 | Create GitHub Release | Notes from the `CHANGELOG.md` section for this version; auto-generated from merged PRs only if that section is missing (for example, when `[Unreleased]` was empty) |
 | 10 | Build and publish Docker image | Calls the reusable "Build & Push to GHCR" workflow once |
 
 ### 3. Docker Build & Push
@@ -115,7 +115,7 @@ Each promotion creates a GitHub Release at:
 `https://github.com/streetratz/HomeDash/releases/tag/vX.Y.Z`
 
 The release includes:
-- **Auto-generated changelog** — lists merged PRs since previous tag
+- **Release notes** — the `CHANGELOG.md` section for this version, plus a compare link to the previous tag (auto-generated from merged PRs if the section is missing)
 - **Tag reference** — points to the exact promoted commit
 - **Source archives** — auto-attached `.zip` and `.tar.gz`
 

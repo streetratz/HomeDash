@@ -129,7 +129,41 @@ export function prepareMainBump(files) {
   };
 }
 
-export function preparePromotion(files) {
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const UNRELEASED_HEADING = '## [Unreleased]';
+
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Moves the [Unreleased] entries under a dated heading for `version`.
+ * Leaves the text unchanged when that version already has a section (a
+ * hand-prepared release) or when [Unreleased] is empty.
+ */
+export function promoteChangelog(changelogText, version, date) {
+  if (!ISO_DATE_PATTERN.test(date)) {
+    throw new Error(`Release date must be YYYY-MM-DD; received "${date}"`);
+  }
+  if (new RegExp(`^## \\[${escapeRegExp(version)}\\]`, 'm').test(changelogText)) {
+    return changelogText;
+  }
+
+  const lines = changelogText.split('\n');
+  const start = lines.findIndex((line) => line.trim() === UNRELEASED_HEADING);
+  if (start === -1) {
+    throw new Error(`CHANGELOG.md must contain a "${UNRELEASED_HEADING}" heading`);
+  }
+  const next = lines.findIndex((line, index) => index > start && line.startsWith('## '));
+  const end = next === -1 ? lines.length : next;
+  const body = lines.slice(start + 1, end).join('\n').trim();
+  if (!body) return changelogText;
+
+  const section = [UNRELEASED_HEADING, '', `## [${version}] - ${date}`, '', body, ''];
+  return [...lines.slice(0, start), ...section, ...lines.slice(end)].join('\n');
+}
+
+export function preparePromotion(files, date = new Date().toISOString().slice(0, 10)) {
   const { versions, packageJson } = readVersionState(files);
   if (compareSemver(versions.main, versions.release) <= 0) {
     throw new Error(
@@ -149,6 +183,9 @@ export function preparePromotion(files) {
     versionsText: `${JSON.stringify(updatedVersions, null, 2)}\n`,
     packageText: `${JSON.stringify(packageJson, null, 2)}\n`,
     readmeText: updatedReadme,
+    ...(files.changelogText === undefined
+      ? {}
+      : { changelogText: promoteChangelog(files.changelogText, versions.main, date) }),
   };
 }
 
@@ -188,6 +225,7 @@ function writeRepositoryFiles(result) {
   writeFileSync('versions.json', result.versionsText);
   writeFileSync('package.json', result.packageText);
   writeFileSync('README.md', result.readmeText);
+  if (result.changelogText !== undefined) writeFileSync('CHANGELOG.md', result.changelogText);
 }
 
 function run(command, argument) {
@@ -202,7 +240,10 @@ function run(command, argument) {
     return result.version;
   }
   if (command === 'promote') {
-    const result = preparePromotion(files);
+    const changelogText = readFileSync('CHANGELOG.md', 'utf8');
+    const result = argument
+      ? preparePromotion({ ...files, changelogText }, argument)
+      : preparePromotion({ ...files, changelogText });
     writeRepositoryFiles(result);
     return result.version;
   }
