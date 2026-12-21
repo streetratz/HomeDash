@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-22
+
 ### Added
 
 - **Change widget settings without Edit Mode** (#20): admins can open a tile's
