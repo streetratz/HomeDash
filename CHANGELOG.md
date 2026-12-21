@@ -29,6 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   mouse move while you use it, and photo folders are scanned without
   blocking other requests (two scans of the same source now share one pass).
   Listing groups and saving layouts also use fewer database queries.
+- **Clearer theme tokens and focus** (#79): light mode now uses an off-white
+  page behind white cards, and form control borders are clearly visible.
+  Dark-mode cards and menus sit slightly lighter than the page. Keyboard
+  focus shows a 2 px blue outline everywhere. Sliders on normal cards use
+  the accent colour, and new status colour tokens (success, warning,
+  danger, info) are checked for contrast in both themes.
 
 ## [3.3.0] - 2026-12-21
 

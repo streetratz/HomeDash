@@ -11,7 +11,17 @@ interface SliderProps
   trackSize?: "xs" | "sm" | "md";
   /** Thumb diameter variant */
   thumbSize?: "xs" | "sm" | "md";
+  /**
+   * `default` follows the theme. `media` is the white-on-dark look for media
+   * players, which stay dark in both themes.
+   */
+  variant?: "default" | "media";
 }
+
+const variantStyles = {
+  default: { track: "bg-primary/20", range: "bg-primary", thumb: "border-2 border-primary bg-background" },
+  media: { track: "bg-white/10", range: "bg-white/30", thumb: "bg-white" },
+} as const;
 
 const trackSizeMap = { xs: "h-0.5", sm: "h-1", md: "h-1.5" } as const;
 const thumbSizeMap = {
@@ -30,6 +40,7 @@ const Slider = React.forwardRef<
       accentColor,
       trackSize = "sm",
       thumbSize = "sm",
+      variant = "default",
       ...props
     },
     ref,
@@ -44,19 +55,20 @@ const Slider = React.forwardRef<
     >
       <SliderPrimitive.Track
         className={cn(
-          "relative w-full grow overflow-hidden rounded-full bg-white/10",
+          "relative w-full grow overflow-hidden rounded-full",
+          variantStyles[variant].track,
           trackSizeMap[trackSize],
         )}
       >
         <SliderPrimitive.Range
-          className="absolute h-full rounded-full bg-white/30"
+          className={cn("absolute h-full rounded-full", variantStyles[variant].range)}
           style={accentColor ? { backgroundColor: accentColor } : undefined}
         />
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
         className={cn(
-          "block rounded-full bg-white shadow-md transition-[color,transform] duration-150 ease-out active:scale-90",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50",
+          "block rounded-full shadow-md transition-[color,transform] duration-150 ease-out active:scale-90",
+          variantStyles[variant].thumb,
           "disabled:pointer-events-none disabled:opacity-50",
           thumbSizeMap[thumbSize],
         )}

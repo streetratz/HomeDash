@@ -39,7 +39,7 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search Spotify…"
-          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.08] text-xs text-white placeholder:text-white/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.08] text-xs text-white placeholder:text-white/30"
         />
       </div>
 

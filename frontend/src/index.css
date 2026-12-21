@@ -11,16 +11,12 @@
     --shell-font-size: 1rem;
     --shell-accent-color: #6366f1;
 
-    /* Widget layer tokens — semantic colors for dark-bg widgets */
-    --widget-fg: 0 0% 100%;
-    --widget-fg-muted: 0 0% 100% / 0.6;
-    --widget-fg-dim: 0 0% 100% / 0.4;
-    --widget-bg-subtle: 0 0% 100% / 0.06;
-    --widget-bg-hover: 0 0% 100% / 0.08;
-    --widget-border: 0 0% 100% / 0.08;
-
-    /* shadcn/ui design tokens — zinc palette, light mode */
-    --background: 0 0% 100%;
+    /*
+     * Theme tokens. Every text/surface pair below is AA-checked in both themes
+     * by tests/unit/themeTokens.test.ts.
+     * Surfaces rise by lightness: background (page) < card < popover.
+     */
+    --background: 0 0% 98%;
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
     --card-foreground: 240 10% 3.9%;
@@ -38,9 +34,31 @@
     --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 0 0% 98%;
     --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
+    /* Control borders (inputs, outline buttons): >=3:1 against every surface. */
+    --border-strong: 240 4% 56%;
+    --input: var(--border-strong);
+    /* Focus ring: >=3:1 against every surface. */
+    --ring: 221 83% 53%;
     --radius: 0.5rem;
+
+    /* Status pairs: -fg is text on a surface, the base is a fill, -on is text on the fill. */
+    --success-fg: 142 72% 29%;
+    --success: 142 72% 29%;
+    --success-on: 0 0% 100%;
+    --warning-fg: 26 90% 37%;
+    --warning: 38 92% 50%;
+    --warning-on: 240 10% 3.9%;
+    --danger-fg: 0 72% 51%;
+    --danger: 0 72% 51%;
+    --danger-on: 0 0% 100%;
+    --info-fg: 221 83% 53%;
+    --info: 221 83% 53%;
+    --info-on: 0 0% 100%;
+
+    /* Media players (Sonos, Spotify) stay dark in both themes. */
+    --surface-media: 240 10% 3.9%;
+    --on-media: 0 0% 98%;
+    --on-media-muted: 240 5% 70%;
 
     /* Semantic status colors — light mode (darker for contrast on white) */
     --status-info: 212 92% 45%;
@@ -69,9 +87,9 @@
   .dark {
     --background: 240 10% 3.9%;
     --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
+    --card: 240 6% 10%;
     --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
+    --popover: 240 5% 13%;
     --popover-foreground: 0 0% 98%;
     --primary: 0 0% 98%;
     --primary-foreground: 240 5.9% 10%;
@@ -84,8 +102,22 @@
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
     --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
+    --border-strong: 240 4% 46%;
+    --input: var(--border-strong);
+    --ring: 213 94% 68%;
+
+    --success-fg: 142 69% 58%;
+    --success: 142 72% 29%;
+    --success-on: 0 0% 100%;
+    --warning-fg: 43 96% 56%;
+    --warning: 38 92% 50%;
+    --warning-on: 240 10% 3.9%;
+    --danger-fg: 0 91% 71%;
+    --danger: 0 72% 51%;
+    --danger-on: 0 0% 100%;
+    --info-fg: 213 94% 68%;
+    --info: 221 83% 53%;
+    --info-on: 0 0% 100%;
 
     /* Semantic status colors — dark mode (brighter for contrast on dark) */
     --status-info: 211 100% 67%;
@@ -123,6 +155,12 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  /* One visible focus indicator for every focusable element (WCAG 2.4.7/1.4.11). */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 }
 

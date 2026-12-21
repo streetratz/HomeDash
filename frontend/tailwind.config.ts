@@ -18,7 +18,10 @@ const config: Config = {
         ],
       },
       colors: {
-        border: 'hsl(var(--border))',
+        border: {
+          DEFAULT: 'hsl(var(--border))',
+          strong: 'hsl(var(--border-strong))',
+        },
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
         background: 'hsl(var(--background))',
@@ -76,13 +79,30 @@ const config: Config = {
           purple: 'hsl(var(--status-purple))',
           cyan: 'hsl(var(--status-cyan))',
         },
-        widget: {
-          fg: 'hsl(var(--widget-fg))',
-          'fg-muted': 'hsl(var(--widget-fg-muted))',
-          'fg-dim': 'hsl(var(--widget-fg-dim))',
-          'bg-subtle': 'hsl(var(--widget-bg-subtle))',
-          'bg-hover': 'hsl(var(--widget-bg-hover))',
-          border: 'hsl(var(--widget-border))',
+        success: {
+          DEFAULT: 'hsl(var(--success))',
+          fg: 'hsl(var(--success-fg))',
+          on: 'hsl(var(--success-on))',
+        },
+        warning: {
+          DEFAULT: 'hsl(var(--warning))',
+          fg: 'hsl(var(--warning-fg))',
+          on: 'hsl(var(--warning-on))',
+        },
+        danger: {
+          DEFAULT: 'hsl(var(--danger))',
+          fg: 'hsl(var(--danger-fg))',
+          on: 'hsl(var(--danger-on))',
+        },
+        info: {
+          DEFAULT: 'hsl(var(--info))',
+          fg: 'hsl(var(--info-fg))',
+          on: 'hsl(var(--info-on))',
+        },
+        media: {
+          DEFAULT: 'hsl(var(--surface-media))',
+          fg: 'hsl(var(--on-media))',
+          'fg-muted': 'hsl(var(--on-media-muted))',
         },
       },
       borderRadius: {

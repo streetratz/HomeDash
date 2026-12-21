@@ -577,6 +577,7 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
                     )}
                   </button>
                   <Slider
+                    variant="media"
                     min={0}
                     max={100}
                     value={[vol]}

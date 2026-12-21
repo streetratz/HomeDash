@@ -33,7 +33,7 @@ export function TodoAddInput({ listId, onAdd }: TodoAddInputProps) {
       <input
         ref={inputRef}
         type="text"
-        className="flex-1 bg-transparent text-sm placeholder:text-muted-foreground/50 outline-none"
+        className="flex-1 bg-transparent text-sm placeholder:text-muted-foreground/50"
         placeholder="Add a task…"
         value={value}
         onChange={(e) => setValue(e.target.value)}

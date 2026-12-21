@@ -109,7 +109,7 @@ export function ColorPicker({
               onChange={(e) => handleCustomChange(e.target.value)}
               placeholder="#3b82f6"
               maxLength={7}
-              className="h-7 w-[5.5rem] rounded border border-border bg-background px-2 text-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="h-7 w-[5.5rem] rounded border border-border bg-background px-2 text-xs"
             />
             <input
               type="color"

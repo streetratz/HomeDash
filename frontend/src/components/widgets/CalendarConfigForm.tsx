@@ -181,7 +181,7 @@ export function CalendarConfigForm({ config, onChange }: WidgetConfigFormProps) 
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
                       onBlur={() => saveRename(source.id)}
-                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      className="flex-1 rounded border border-border bg-background px-1.5 py-0.5 text-sm"
                     />
                     <button
                       type="submit"
