@@ -44,6 +44,9 @@ describe('status and control labels (#62)', () => {
     expect(screen.getByText('Up')).toBeTruthy();
     expect(screen.getByText('Down')).toBeTruthy();
     expect(screen.getByText('Unknown')).toBeTruthy();
+    expect(screen.getByText('4ms')).toBeTruthy();
+    // A Down service with no response shows no time (#142).
+    expect(screen.getByText('NAS').parentElement?.textContent).not.toMatch(/\d+ms/);
   });
 
   it('Stocks group headers report and control their expanded state', () => {

@@ -55,3 +55,33 @@ describe('status check cache (#52)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 });
+
+describe('status check response time (#142)', () => {
+  beforeEach(() => {
+    clearStatusCheckCache();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reports no response time when the connection fails or times out', async () => {
+    const refused = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+    const timeout = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => Promise.reject(url.includes('refused') ? refused : timeout)),
+    );
+
+    const [a, b] = await executeChecks([svc('A', 'http://refused.lan/'), svc('B', 'http://slow.lan/')]);
+    expect(a).toMatchObject({ status: 'down', responseTimeMs: null, error: 'fetch failed' });
+    expect(b).toMatchObject({ status: 'down', responseTimeMs: null });
+  });
+
+  it('keeps the measured time when the service answers with the wrong status', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))));
+
+    const [r] = await executeChecks([svc('A')]);
+    expect(r).toMatchObject({ status: 'down', error: 'Expected 200, got 503' });
+    expect(typeof r?.responseTimeMs).toBe('number');
+  });
+});
