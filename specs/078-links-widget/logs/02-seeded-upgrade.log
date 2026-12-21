@@ -1,0 +1,120 @@
+Building images...
+{"id":"710bc1a4-7f37-4cfe-b6e5-597914179d70"}
+== BEFORE (main) ==
+{
+ "widgets": [
+  {
+   "id": "511d69d9-02e0-4da4-9328-d8e868775e1d",
+   "type": "links_list",
+   "config_json": "{\"layout\":\"horizontal\"}",
+   "public_visibility": "hidden"
+  },
+  {
+   "id": "8eab2e51-3e63-48ac-ae6b-2f7d0334347d",
+   "type": "links_list",
+   "config_json": "{\"layout\":\"vertical\"}",
+   "public_visibility": "hidden"
+  },
+  {
+   "id": "5cd76708-308a-42ba-95ab-c64332cd5594",
+   "type": "single_link",
+   "config_json": "{\"url\":\"https://plex.lan\",\"label\":\"Plex\",\"iconKey\":\"Tv\",\"subtitle\":\"Media\",\"background\":\"gradient-ocean\"}",
+   "public_visibility": "hidden"
+  },
+  {
+   "id": "0243a1d8-761e-4803-8937-ea33e5b94b37",
+   "type": "single_link",
+   "config_json": "{\"url\":\"\",\"label\":\"\",\"iconKey\":null,\"subtitle\":null,\"background\":\"#ff8800\"}",
+   "public_visibility": "hidden"
+  }
+ ],
+ "links": [
+  {
+   "id": "2289e24c-a627-426e-b1d4-31d4e19a9a9a",
+   "widget_instance_id": "511d69d9-02e0-4da4-9328-d8e868775e1d",
+   "title": "Router"
+  },
+  {
+   "id": "bb56960f-1041-4dcf-9404-66ff606052fa",
+   "widget_instance_id": "8eab2e51-3e63-48ac-ae6b-2f7d0334347d",
+   "title": "Wiki"
+  },
+  {
+   "id": "33f3b5de-8a7c-4456-88e3-1c0d61290211",
+   "widget_instance_id": "511d69d9-02e0-4da4-9328-d8e868775e1d",
+   "title": "NAS"
+  }
+ ],
+ "shortcuts": [],
+ "fk": 0
+}
+== AFTER (candidate) ==
+{
+ "widgets": [
+  {
+   "id": "511d69d9-02e0-4da4-9328-d8e868775e1d",
+   "type": "app_shortcuts",
+   "config_json": "{\"preset\":\"grid\",\"columns\":4,\"iconSize\":\"sm\",\"showLabels\":true,\"subtitle\":null,\"background\":null}",
+   "public_visibility": "visible"
+  },
+  {
+   "id": "8eab2e51-3e63-48ac-ae6b-2f7d0334347d",
+   "type": "app_shortcuts",
+   "config_json": "{\"preset\":\"list\",\"columns\":4,\"iconSize\":\"md\",\"showLabels\":true,\"subtitle\":null,\"background\":null}",
+   "public_visibility": "visible"
+  },
+  {
+   "id": "5cd76708-308a-42ba-95ab-c64332cd5594",
+   "type": "app_shortcuts",
+   "config_json": "{\"preset\":\"hero\",\"columns\":4,\"iconSize\":\"md\",\"showLabels\":true,\"subtitle\":\"Media\",\"background\":\"gradient-ocean\"}",
+   "public_visibility": "visible"
+  },
+  {
+   "id": "0243a1d8-761e-4803-8937-ea33e5b94b37",
+   "type": "app_shortcuts",
+   "config_json": "{\"preset\":\"hero\",\"columns\":4,\"iconSize\":\"md\",\"showLabels\":true,\"subtitle\":null,\"background\":\"#ff8800\"}",
+   "public_visibility": "visible"
+  }
+ ],
+ "links": [],
+ "shortcuts": [
+  {
+   "id": "2289e24c-a627-426e-b1d4-31d4e19a9a9a",
+   "widget_instance_id": "511d69d9-02e0-4da4-9328-d8e868775e1d",
+   "name": "Router",
+   "url": "http://192.168.1.1",
+   "icon_key": "House",
+   "order_index": 0
+  },
+  {
+   "id": "33f3b5de-8a7c-4456-88e3-1c0d61290211",
+   "widget_instance_id": "511d69d9-02e0-4da4-9328-d8e868775e1d",
+   "name": "NAS",
+   "url": "https://nas.lan",
+   "icon_key": null,
+   "order_index": 1
+  },
+  {
+   "id": "5cd76708-308a-42ba-95ab-c64332cd5594",
+   "widget_instance_id": "5cd76708-308a-42ba-95ab-c64332cd5594",
+   "name": "Plex",
+   "url": "https://plex.lan",
+   "icon_key": "Tv",
+   "order_index": 0
+  },
+  {
+   "id": "bb56960f-1041-4dcf-9404-66ff606052fa",
+   "widget_instance_id": "8eab2e51-3e63-48ac-ae6b-2f7d0334347d",
+   "name": "Wiki",
+   "url": "https://wiki.lan",
+   "icon_key": null,
+   "order_index": 0
+  }
+ ],
+ "fk": 0
+}
+0243a1d8-761e-4803-8937-ea33e5b94b37 shortcuts API: []
+511d69d9-02e0-4da4-9328-d8e868775e1d shortcuts API: ["Router","NAS"]
+5cd76708-308a-42ba-95ab-c64332cd5594 shortcuts API: ["Plex"]
+8eab2e51-3e63-48ac-ae6b-2f7d0334347d shortcuts API: ["Wiki"]
+Seeded upgrade check complete.

@@ -16,12 +16,12 @@ import {
   BackgroundDisplayModeSchema,
   HexColorSchema,
   OpacitySchema,
-  HttpUrlSchema,
   DashboardImportSchema,
   normaliseWidgetConfig,
   WidgetTypeSchema,
 } from '../lib/validation.js';
 import { executeChecks } from '../services/statusCheckService.js';
+import { upgradeLegacyLinkWidgets } from '../services/legacyLinkImport.js';
 import {
   listDashboards,
   createDashboard,
@@ -37,10 +37,6 @@ import {
   getWidget,
   deleteWidget,
   reorderWidgets,
-  createLink,
-  updateLink,
-  deleteLink,
-  reorderLinks,
   exportDashboard,
   importDashboard,
   duplicateDashboard,
@@ -51,8 +47,6 @@ import {
   type UpdatePlaceholderInput,
   type CreateWidgetInput,
   type UpdateWidgetInput,
-  type CreateLinkInput,
-  type UpdateLinkInput,
   type LayoutPlaceholderInput,
   type VisibilityMutationContext,
 } from '../services/dashboardService.js';
@@ -173,26 +167,6 @@ const ReorderSchema = z
   })
   .strict();
 
-const CreateLinkSchema = z
-  .object({
-    title: z.string().min(1).max(15),
-    url: HttpUrlSchema,
-    iconKey: z.string().max(128).nullable().optional(),
-    iconOverrideKey: z.string().max(128).nullable().optional(),
-    orderIndex: z.number().int().min(0).optional(),
-  })
-  .strict();
-
-const UpdateLinkSchema = z
-  .object({
-    title: z.string().min(1).max(15).optional(),
-    url: HttpUrlSchema.optional(),
-    iconKey: z.string().max(128).nullable().optional(),
-    iconOverrideKey: z.string().max(128).nullable().optional(),
-    orderIndex: z.number().int().min(0).optional(),
-  })
-  .strict();
-
 // ── Param extraction helper ───────────────────────────────────────────────────
 
 function param(request: FastifyRequest, name: string): string {
@@ -284,7 +258,9 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
   // ── Dashboard Import ─────────────────────────────────────────────────────
 
   app.post('/api/admin/dashboards/import', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
-    const payload = validate(DashboardImportSchema, request.body);
+    const payload = validate(DashboardImportSchema, request.body) as unknown as DashboardExport &
+      Pick<z.infer<typeof DashboardImportSchema>, 'overrideName'>;
+    upgradeLegacyLinkWidgets(payload);
     for (const ph of payload.placeholders) {
       for (const w of ph.widgets) w.configJson = normaliseWidgetConfig(w.type, w.configJson);
     }
@@ -302,7 +278,7 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
       });
     }
 
-    const dashboard = importDashboard(payload as unknown as DashboardExport, overrideName);
+    const dashboard = importDashboard(payload, overrideName, request.user!.id);
     return reply.status(201).send(dashboard);
   });
 
@@ -383,35 +359,6 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
     const body = validate(ReorderSchema, request.body);
     const widgets = reorderWidgets(placeholderId, body.orderedIds);
     return reply.status(200).send(widgets);
-  });
-
-  // ── Link CRUD ─────────────────────────────────────────────────────────────
-
-  app.post('/api/admin/widgets/:widgetId/links', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
-    const widgetId = param(request, 'widgetId');
-    const input = validate(CreateLinkSchema, request.body) as CreateLinkInput;
-    const link = createLink(widgetId, input);
-    return reply.status(201).send(link);
-  });
-
-  app.put('/api/admin/links/:linkId', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
-    const id = param(request, 'linkId');
-    const input = validate(UpdateLinkSchema, request.body) as UpdateLinkInput;
-    const updated = updateLink(id, input);
-    return reply.status(200).send(updated);
-  });
-
-  app.delete('/api/admin/links/:linkId', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
-    const id = param(request, 'linkId');
-    deleteLink(id);
-    return reply.status(204).send();
-  });
-
-  app.put('/api/admin/widgets/:widgetId/links/reorder', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
-    const widgetId = param(request, 'widgetId');
-    const body = validate(ReorderSchema, request.body);
-    const links = reorderLinks(widgetId, body.orderedIds);
-    return reply.status(200).send(links);
   });
 
   // ── T032 (US7): POST /api/admin/status-check ─────────────────────────────

@@ -7,7 +7,7 @@
  * - Layout update (diff/upsert by stableKey)
  * - Placeholder create/update/delete
  * - Widget create/update/delete/reorder
- * - Link create/update/delete/reorder
+ * - Retired link widget types are rejected (078, #70)
  * - Auth guards (401/403 for non-admin)
  * - Validation errors (422)
  * - Cascade deletes
@@ -295,12 +295,22 @@ describe('Widget CRUD', () => {
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken))
       .set('Content-Type', 'application/json')
-      .send({ type: 'links_list' });
+      .send({ type: 'app_shortcuts' });
     expect(res.status).toBe(201);
     const body = res.body as Record<string, unknown>;
-    expect(body['type']).toBe('links_list');
+    expect(body['type']).toBe('app_shortcuts');
     expect(body['publicVisibility']).toBe('hidden');
     expect(body).not.toHaveProperty('publicSourceUserId');
+  });
+
+  it.each(['links_list', 'single_link'])('POST rejects the retired %s type', async (type) => {
+    const res = await testApp.request
+      .post(`/api/admin/placeholders/${placeholderId}/widgets`)
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send({ type });
+    expect(res.status).toBe(422);
   });
 
   it('persists public visibility and binds it to the acting admin', async () => {
@@ -373,7 +383,7 @@ describe('Widget CRUD', () => {
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken))
       .set('Content-Type', 'application/json')
-      .send({ type: 'links_list' });
+      .send({ type: 'app_shortcuts' });
     const widgetId = (createRes.body as Record<string, unknown>)['id'] as string;
 
     const res = await testApp.request
@@ -381,9 +391,11 @@ describe('Widget CRUD', () => {
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken))
       .set('Content-Type', 'application/json')
-      .send({ configJson: '{"layout":"horizontal"}' });
+      .send({ configJson: '{"preset":"list"}' });
     expect(res.status).toBe(200);
-    expect((res.body as Record<string, unknown>)['configJson']).toBe('{"layout":"horizontal"}');
+    expect(JSON.parse((res.body as { configJson: string }).configJson)).toMatchObject({
+      preset: 'list',
+    });
   });
 
   it('DELETE removes a widget', async () => {
@@ -392,7 +404,7 @@ describe('Widget CRUD', () => {
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken))
       .set('Content-Type', 'application/json')
-      .send({ type: 'links_list' });
+      .send({ type: 'app_shortcuts' });
     const widgetId = (createRes.body as Record<string, unknown>)['id'] as string;
 
     const res = await testApp.request
@@ -409,7 +421,7 @@ describe('Widget CRUD', () => {
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken))
       .set('Content-Type', 'application/json')
-      .send({ type: 'links_list' });
+      .send({ type: 'app_shortcuts' });
     const w1Id = (w1Res.body as Record<string, unknown>)['id'] as string;
 
     const w2Res = await testApp.request
@@ -417,7 +429,7 @@ describe('Widget CRUD', () => {
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken))
       .set('Content-Type', 'application/json')
-      .send({ type: 'links_list' });
+      .send({ type: 'app_shortcuts' });
     const w2Id = (w2Res.body as Record<string, unknown>)['id'] as string;
 
     // Reorder: swap
@@ -430,135 +442,6 @@ describe('Widget CRUD', () => {
     // Note: reorder may include previously created widgets too, so we check status
     // If there are other widgets from earlier tests, this will fail validation.
     // Let's just check it's either 200 or 422 (meaning validation caught extra widgets).
-    expect([200, 422]).toContain(res.status);
-  });
-});
-
-// ── Link CRUD ─────────────────────────────────────────────────────────────────
-
-describe('Link CRUD', () => {
-  let testApp: TestApp;
-  let sessionCookie: string;
-  let csrfToken: string;
-  let widgetId: string;
-
-  beforeAll(async () => {
-    testApp = await createTestApp();
-    await setupAdmin(testApp);
-    const auth = await loginAdmin(testApp);
-    sessionCookie = auth.sessionCookie;
-    csrfToken = auth.csrfToken;
-
-    const dashRes = await testApp.request
-      .post('/api/admin/dashboards')
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ name: 'Link Test' });
-    const dashboardId = (dashRes.body as Record<string, unknown>)['id'] as string;
-
-    const phRes = await testApp.request
-      .post(`/api/admin/dashboards/${dashboardId}/placeholders`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ x: 0, y: 0, w: 4, h: 3 });
-    const placeholderId = (phRes.body as Record<string, unknown>)['id'] as string;
-
-    const wRes = await testApp.request
-      .post(`/api/admin/placeholders/${placeholderId}/widgets`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ type: 'links_list' });
-    widgetId = (wRes.body as Record<string, unknown>)['id'] as string;
-  });
-
-  afterAll(async () => {
-    await testApp.close();
-  });
-
-  it('POST creates a link', async () => {
-    const res = await testApp.request
-      .post(`/api/admin/widgets/${widgetId}/links`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ title: 'Portainer', url: 'https://portainer.local:9443' });
-    expect(res.status).toBe(201);
-    expect((res.body as Record<string, unknown>)['title']).toBe('Portainer');
-  });
-
-  it('POST rejects title > 15 chars', async () => {
-    const res = await testApp.request
-      .post(`/api/admin/widgets/${widgetId}/links`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ title: 'This title is way too long', url: 'https://example.com' });
-    expect(res.status).toBe(422);
-  });
-
-  it('PUT updates a link', async () => {
-    const createRes = await testApp.request
-      .post(`/api/admin/widgets/${widgetId}/links`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ title: 'Traefik', url: 'https://traefik.local' });
-    const linkId = (createRes.body as Record<string, unknown>)['id'] as string;
-
-    const res = await testApp.request
-      .put(`/api/admin/links/${linkId}`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ title: 'Traefik v3' });
-    expect(res.status).toBe(200);
-    expect((res.body as Record<string, unknown>)['title']).toBe('Traefik v3');
-  });
-
-  it('DELETE removes a link', async () => {
-    const createRes = await testApp.request
-      .post(`/api/admin/widgets/${widgetId}/links`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ title: 'Pi-hole', url: 'http://pihole.local/admin' });
-    const linkId = (createRes.body as Record<string, unknown>)['id'] as string;
-
-    const res = await testApp.request
-      .delete(`/api/admin/links/${linkId}`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken));
-    expect(res.status).toBe(204);
-  });
-
-  it('PUT reorder links works with exact set', async () => {
-    const l1Res = await testApp.request
-      .post(`/api/admin/widgets/${widgetId}/links`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ title: 'Link A', url: 'https://a.local' });
-    const l1Id = (l1Res.body as Record<string, unknown>)['id'] as string;
-
-    const l2Res = await testApp.request
-      .post(`/api/admin/widgets/${widgetId}/links`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ title: 'Link B', url: 'https://b.local' });
-    const l2Id = (l2Res.body as Record<string, unknown>)['id'] as string;
-
-    // Need to include ALL links for this widget for exact set match
-    // There may be existing links from previous tests, so we check status
-    const res = await testApp.request
-      .put(`/api/admin/widgets/${widgetId}/links/reorder`)
-      .set('Cookie', sessionCookie)
-      .set(csrfHeader(csrfToken))
-      .set('Content-Type', 'application/json')
-      .send({ orderedIds: [l2Id, l1Id] });
     expect([200, 422]).toContain(res.status);
   });
 });
@@ -882,7 +765,7 @@ describe('Widget config validation in layout save', () => {
     expect((res.body as Record<string, unknown>)['message']).toContain('Invalid JSON');
   });
 
-  it('skips validation for links_list (no schema)', async () => {
+  it('accepts a valid Links (app_shortcuts) config', async () => {
     const res = await testApp.request
       .put(layoutUrl())
       .set('Cookie', sessionCookie)
@@ -890,10 +773,20 @@ describe('Widget config validation in layout save', () => {
       .set('Content-Type', 'application/json')
       .send(
         makeLayout([
-          { type: 'links_list', orderIndex: 0, configJson: JSON.stringify({ layout: 'vertical' }) },
+          { type: 'app_shortcuts', orderIndex: 0, configJson: JSON.stringify({ preset: 'list' }) },
         ]),
       );
     expect(res.status).toBe(200);
+  });
+
+  it.each(['links_list', 'single_link'])('rejects the retired %s type', async (type) => {
+    const res = await testApp.request
+      .put(layoutUrl())
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send(makeLayout([{ type, orderIndex: 0, configJson: '{}' }]));
+    expect(res.status).toBe(422);
   });
 
   it('skips validation when configJson is absent', async () => {
@@ -904,7 +797,7 @@ describe('Widget config validation in layout save', () => {
       .set('Content-Type', 'application/json')
       .send(
         makeLayout([
-          { type: 'links_list', orderIndex: 0 },
+          { type: 'clock', orderIndex: 0 },
         ]),
       );
     expect(res.status).toBe(200);

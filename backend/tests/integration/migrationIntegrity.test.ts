@@ -27,6 +27,7 @@ describe('migration relationship integrity', () => {
       throw new Error('Could not find migration 0026_good_tomorrow_man');
     }
 
+    // Columns beyond the relationships are the ones later migrations (0036) read or write.
     raw.exec(`
       CREATE TABLE users (
         id TEXT PRIMARY KEY NOT NULL
@@ -45,7 +46,11 @@ describe('migration relationship integrity', () => {
       );
       CREATE TABLE links_list_items (
         id TEXT PRIMARY KEY NOT NULL,
-        widget_instance_id TEXT NOT NULL REFERENCES app_widget_instances(id) ON DELETE CASCADE
+        widget_instance_id TEXT NOT NULL REFERENCES app_widget_instances(id) ON DELETE CASCADE,
+        order_index INTEGER NOT NULL DEFAULT 0,
+        title TEXT NOT NULL DEFAULT '',
+        url TEXT NOT NULL DEFAULT '',
+        icon_key TEXT
       );
       CREATE TABLE shortcut_groups (
         id TEXT PRIMARY KEY NOT NULL,
@@ -53,7 +58,15 @@ describe('migration relationship integrity', () => {
       );
       CREATE TABLE app_shortcuts (
         id TEXT PRIMARY KEY NOT NULL,
-        widget_instance_id TEXT NOT NULL REFERENCES app_widget_instances(id) ON DELETE CASCADE
+        widget_instance_id TEXT NOT NULL REFERENCES app_widget_instances(id) ON DELETE CASCADE,
+        group_id TEXT REFERENCES shortcut_groups(id) ON DELETE SET NULL,
+        name TEXT NOT NULL DEFAULT '',
+        url TEXT NOT NULL DEFAULT '',
+        icon_key TEXT,
+        ping_enabled INTEGER NOT NULL DEFAULT 0,
+        order_index INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT ''
       );
       CREATE TABLE pihole_instances (
         id TEXT PRIMARY KEY NOT NULL,
@@ -86,7 +99,7 @@ describe('migration relationship integrity', () => {
       INSERT INTO app_widget_instances (
         id, placeholder_id, type, order_index, config_json, created_at, updated_at
       ) VALUES (
-        'widget-1', 'placeholder-1', 'links_list', 0, '{}', '2026-09-17', '2026-09-17'
+        'widget-1', 'placeholder-1', 'clock', 0, '{}', '2026-09-17', '2026-09-17'
       );
       INSERT INTO links_list_items (id, widget_instance_id) VALUES ('link-1', 'widget-1');
       INSERT INTO shortcut_groups (id, widget_instance_id) VALUES ('group-1', 'widget-1');

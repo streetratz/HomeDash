@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.2.27-blue)
+![Main Version](https://img.shields.io/badge/main-v3.2.28-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.2.18-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -35,12 +35,11 @@ HomeDash ships with **15 widget types** that you can place on any dashboard:
 | **Calendar** | Upcoming events from iCalendar URLs or uploaded `.ics` files — including static birthday calendars |
 | **Weather** | Current conditions for any location with °C/°F toggle |
 | **Todo List** | Task lists with sorting, grouping, and completion tracking. Optional Microsoft To Do sync. |
-| **Links List** | Quick-access bookmarks in grid or list layout with icons from the selfh.st icon library |
-| **App Shortcuts** | Application launcher grid with configurable columns and icon display |
+| **Links** | Links to your apps and sites as an icon grid, a compact list, or one large hero tile, with icons from the selfh.st icon library. Replaces the former Links List, Single Link and App Shortcuts widgets. |
 | **Photo Frame** | Rotating slideshow from local folders with crossfade transitions, shuffle, and captions |
 | **Clock / Date** | Time and date display for any timezone; 12/24-hour format with optional seconds |
 | **Markdown / Notes** | Formatted text display — notes, documentation, reference info |
-| **Iframe (legacy)** | No longer offered for new tiles: the security policy blocks embedding, so existing tiles open their URL in a new tab. Use **Single Link** instead. |
+| **Iframe (legacy)** | No longer offered for new tiles: the security policy blocks embedding, so existing tiles open their URL in a new tab. Use **Links** (hero style) instead. |
 | **System Status** | Health monitoring for any HTTP/TCP service with polling and status indicators |
 
 ### Adding Widgets

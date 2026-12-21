@@ -147,32 +147,6 @@ export interface VisibilityChange {
   actorUserId: string;
 }
 
-export interface LinkRow {
-  id: string;
-  widgetInstanceId: string;
-  orderIndex: number;
-  title: string;
-  url: string;
-  iconKey: string | null;
-  iconOverrideKey: string | null;
-}
-
-export interface CreateLinkInput {
-  title: string;
-  url: string;
-  iconKey?: string | null;
-  iconOverrideKey?: string | null;
-  orderIndex?: number;
-}
-
-export interface UpdateLinkInput {
-  title?: string;
-  url?: string;
-  iconKey?: string | null;
-  iconOverrideKey?: string | null;
-  orderIndex?: number;
-}
-
 /** Full nested dashboard view for read endpoints */
 export interface DashboardView {
   id: string;
@@ -270,6 +244,8 @@ export interface DashboardExportWidget {
   orderIndex: number;
   configJson: string;
   links?: DashboardExportLink[];
+  /** Set only by legacy link conversion on import; exports never include it. */
+  publicVisibility?: PublicVisibility;
   shortcutGroups?: DashboardExportShortcutGroup[];
   shortcuts?: DashboardExportShortcut[];
   connections?: DashboardExportConnection[];
@@ -753,7 +729,11 @@ function existingAssetIds(ids: (string | null)[]): Set<string> {
 
 // ── Dashboard Import ─────────────────────────────────────────────────────────
 
-export function importDashboard(payload: DashboardExport, overrideName?: string): DashboardRow {
+export function importDashboard(
+  payload: DashboardExport,
+  overrideName?: string,
+  actorUserId?: string,
+): DashboardRow {
   const db = getDb();
   const sqlite = getSqliteDb();
   const now = new Date().toISOString();
@@ -828,8 +808,6 @@ export function importDashboard(payload: DashboardExport, overrideName?: string)
           .run();
       }
 
-      let linksTargetWidgetId: string | null = null;
-
       for (const w of ph.widgets) {
         const wId = crypto.randomUUID();
         db.insert(appWidgetInstances)
@@ -839,27 +817,14 @@ export function importDashboard(payload: DashboardExport, overrideName?: string)
             type: w.type,
             orderIndex: w.orderIndex,
             configJson: w.configJson,
+            publicVisibility: w.publicVisibility ?? 'hidden',
+            // Only converted legacy link widgets arrive non-hidden; the importer publishes them.
+            publicSourceUserId:
+              w.publicVisibility && w.publicVisibility !== 'hidden' ? (actorUserId ?? null) : null,
             createdAt: now,
             updatedAt: now,
           })
           .run();
-
-        // v2 format: links are per-widget
-        if (w.links && w.links.length > 0) {
-          for (const link of w.links) {
-            db.insert(linksListItems)
-              .values({
-                id: crypto.randomUUID(),
-                widgetInstanceId: wId,
-                orderIndex: link.orderIndex,
-                title: link.title,
-                url: link.url,
-                iconKey: link.iconKey,
-                iconOverrideKey: link.iconOverrideKey ?? null,
-              })
-              .run();
-          }
-        }
 
         const groupIds = (w.shortcutGroups ?? []).map((group) => {
           const groupId = crypto.randomUUID();
@@ -910,45 +875,6 @@ export function importDashboard(payload: DashboardExport, overrideName?: string)
               connectionType: c.connectionType,
               connectionId: c.connectionId,
               sortOrder: c.sortOrder,
-            })
-            .run();
-        }
-
-        if (w.type === 'links_list' && !linksTargetWidgetId) {
-          linksTargetWidgetId = wId;
-        }
-      }
-
-      // v1 fallback: links at placeholder level → assign to first links_list widget
-      const phLinks = ph.links ?? [];
-      if (phLinks.length > 0) {
-        // Create a links_list widget if none was provided
-        if (!linksTargetWidgetId) {
-          const wId = crypto.randomUUID();
-          db.insert(appWidgetInstances)
-            .values({
-              id: wId,
-              placeholderId: phId,
-              type: 'links_list',
-              orderIndex: ph.widgets.length,
-              configJson: '{}',
-              createdAt: now,
-              updatedAt: now,
-            })
-            .run();
-          linksTargetWidgetId = wId;
-        }
-
-        for (const link of phLinks) {
-          db.insert(linksListItems)
-            .values({
-              id: crypto.randomUUID(),
-              widgetInstanceId: linksTargetWidgetId,
-              orderIndex: link.orderIndex,
-              title: link.title,
-              url: link.url,
-              iconKey: link.iconKey,
-              iconOverrideKey: link.iconOverrideKey ?? null,
             })
             .run();
         }
@@ -1822,140 +1748,3 @@ export function reorderWidgets(placeholderId: string, orderedIds: string[]): Wid
     }));
 }
 
-// ── Link CRUD ─────────────────────────────────────────────────────────────────
-
-export function createLink(widgetId: string, input: CreateLinkInput): LinkRow {
-  const db = getDb();
-  const widget = db
-    .select()
-    .from(appWidgetInstances)
-    .where(eq(appWidgetInstances.id, widgetId))
-    .get();
-  if (!widget) throw Errors.notFound(`Widget not found: ${widgetId}`);
-
-  const id = crypto.randomUUID();
-
-  // Auto-assign orderIndex
-  let orderIndex = input.orderIndex ?? 0;
-  if (input.orderIndex === undefined) {
-    const existing = db
-      .select()
-      .from(linksListItems)
-      .where(eq(linksListItems.widgetInstanceId, widgetId))
-      .orderBy(asc(linksListItems.orderIndex))
-      .all();
-    orderIndex = existing.length > 0 ? existing[existing.length - 1]!.orderIndex + 1 : 0;
-  }
-
-  db.insert(linksListItems)
-    .values({
-      id,
-      widgetInstanceId: widgetId,
-      orderIndex,
-      title: input.title,
-      url: input.url,
-      iconKey: input.iconKey ?? null,
-      iconOverrideKey: input.iconOverrideKey ?? null,
-    })
-    .run();
-
-  return getLink(id);
-}
-
-export function getLink(id: string): LinkRow {
-  const db = getDb();
-  const row = db.select().from(linksListItems).where(eq(linksListItems.id, id)).get();
-  if (!row) throw Errors.notFound(`Link not found: ${id}`);
-  return {
-    id: row.id,
-    widgetInstanceId: row.widgetInstanceId,
-    orderIndex: row.orderIndex,
-    title: row.title,
-    url: row.url,
-    iconKey: row.iconKey ?? null,
-    iconOverrideKey: row.iconOverrideKey ?? null,
-  };
-}
-
-export function updateLink(id: string, input: UpdateLinkInput): LinkRow {
-  const db = getDb();
-  const existing = db.select().from(linksListItems).where(eq(linksListItems.id, id)).get();
-  if (!existing) throw Errors.notFound(`Link not found: ${id}`);
-
-  const updates: Record<string, unknown> = {};
-
-  if (input.title !== undefined) updates['title'] = input.title;
-  if (input.url !== undefined) updates['url'] = input.url;
-  if (input.iconKey !== undefined) updates['iconKey'] = input.iconKey;
-  if (input.iconOverrideKey !== undefined) updates['iconOverrideKey'] = input.iconOverrideKey;
-  if (input.orderIndex !== undefined) updates['orderIndex'] = input.orderIndex;
-
-  if (Object.keys(updates).length > 0) {
-    db.update(linksListItems).set(updates).where(eq(linksListItems.id, id)).run();
-  }
-
-  return getLink(id);
-}
-
-export function deleteLink(id: string): void {
-  const db = getDb();
-  const existing = db.select().from(linksListItems).where(eq(linksListItems.id, id)).get();
-  if (!existing) throw Errors.notFound(`Link not found: ${id}`);
-  db.delete(linksListItems).where(eq(linksListItems.id, id)).run();
-}
-
-export function reorderLinks(widgetId: string, orderedIds: string[]): LinkRow[] {
-  const db = getDb();
-  const sqlite = getSqliteDb();
-
-  const widget = db
-    .select()
-    .from(appWidgetInstances)
-    .where(eq(appWidgetInstances.id, widgetId))
-    .get();
-  if (!widget) throw Errors.notFound(`Widget not found: ${widgetId}`);
-
-  const existing = db
-    .select()
-    .from(linksListItems)
-    .where(eq(linksListItems.widgetInstanceId, widgetId))
-    .all();
-  const existingIds = new Set(existing.map((l) => l.id));
-
-  if (orderedIds.length !== existingIds.size) {
-    throw Errors.validationError('orderedIds must contain exactly all link IDs for this widget');
-  }
-  for (const id of orderedIds) {
-    if (!existingIds.has(id)) {
-      throw Errors.validationError(`Link ${id} does not belong to widget ${widgetId}`);
-    }
-  }
-  if (new Set(orderedIds).size !== orderedIds.length) {
-    throw Errors.validationError('orderedIds must not contain duplicates');
-  }
-
-  sqlite.transaction(() => {
-    for (let i = 0; i < orderedIds.length; i++) {
-      db.update(linksListItems)
-        .set({ orderIndex: i })
-        .where(eq(linksListItems.id, orderedIds[i]!))
-        .run();
-    }
-  })();
-
-  return db
-    .select()
-    .from(linksListItems)
-    .where(eq(linksListItems.widgetInstanceId, widgetId))
-    .orderBy(asc(linksListItems.orderIndex))
-    .all()
-    .map((r) => ({
-      id: r.id,
-      widgetInstanceId: r.widgetInstanceId,
-      orderIndex: r.orderIndex,
-      title: r.title,
-      url: r.url,
-      iconKey: r.iconKey ?? null,
-      iconOverrideKey: r.iconOverrideKey ?? null,
-    }));
-}

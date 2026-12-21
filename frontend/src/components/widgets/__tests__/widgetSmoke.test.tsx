@@ -21,7 +21,7 @@ import { QueryClient, QueryClientProvider, timeoutManager } from '@tanstack/reac
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiRequestError, apiClient } from '../../../lib/apiClient.js';
-import type { LinkView, WidgetView } from '../../../state/dashboards.js';
+import type { WidgetView } from '../../../state/dashboards.js';
 import { WidgetErrorBoundary } from '../../WidgetErrorBoundary.js';
 import { widgetRegistry } from '../registry.js';
 
@@ -135,7 +135,6 @@ const STATES: readonly StateName[] = ['loading', 'error', 'empty', 'data'];
 interface StateCase {
   /** Merged over the registry's defaultConfig. */
   config?: Record<string, unknown>;
-  links?: LinkView[];
   routes?: Routes;
   /** Run the hook's own retry backoff sleeps immediately (see timeoutManager above). */
   collapseRetryBackoff?: boolean;
@@ -158,15 +157,6 @@ const spinner = () =>
 const STATELESS = 'Stateless: renders synchronously from config, no fetch';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
-
-const link = (id: string, title: string, url: string): LinkView => ({
-  id,
-  orderIndex: 0,
-  title,
-  url,
-  iconKey: null,
-  iconOverrideKey: null,
-});
 
 const calendarSource = {
   id: 'src-1',
@@ -295,19 +285,6 @@ const unifi = (kind: 'config' | 'stats') => `/api/unifi/${kind}/${widgetId('unif
 // ── The table ────────────────────────────────────────────────────────────────
 
 const WIDGET_CASES: Record<string, WidgetCase> = {
-  links_list: {
-    loading: na(STATELESS),
-    error: na(STATELESS),
-    empty: { links: [], assert: () => text('No links configured.') },
-    data: {
-      links: [link('l1', 'Router admin', 'http://192.168.1.1')],
-      assert: () => {
-        text('Router admin');
-        expect(screen.getByRole('link').getAttribute('href')).toBe('http://192.168.1.1');
-      },
-    },
-  },
-
   clock: {
     loading: na(STATELESS),
     error: na(
@@ -360,25 +337,6 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
         expect(screen.getByRole('link').getAttribute('href')).toBe(
           'https://grafana.example.com/d/home',
         );
-      },
-    },
-  },
-
-  single_link: {
-    loading: na(STATELESS),
-    error: na(STATELESS),
-    empty: {
-      assert: () => {
-        text('Configure URL');
-        expect(screen.queryByRole('link')).toBeNull();
-      },
-    },
-    data: {
-      config: { url: 'https://plex.example.com', label: 'Plex', subtitle: 'Media server' },
-      assert: () => {
-        text('Plex');
-        text('Media server');
-        expect(screen.getByRole('link').getAttribute('href')).toBe('https://plex.example.com');
       },
     },
   },
@@ -666,16 +624,18 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
       routes: { [shortcutsPath]: PENDING },
       assert: () => text('Loading…'),
     },
-    // No distinct error UI: a failed fetch renders the empty state.
     error: {
       routes: { [shortcutsPath]: UPSTREAM_DOWN },
-      assert: () => text('No shortcuts yet'),
+      assert: () => {
+        expect(screen.getByRole('alert').textContent).toMatch(/Couldn.t load links/);
+        expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+      },
     },
     empty: {
       routes: { [shortcutsPath]: ok({ groups: [], shortcuts: [] }) },
       assert: () => {
-        text('No shortcuts yet');
-        text('Open widget settings to add shortcuts');
+        text('No links yet');
+        text('Open widget settings to add links');
       },
     },
     data: {
@@ -969,7 +929,7 @@ describe.each([...widgetRegistry.values()].map((def) => [def.type, def] as const
         type,
         orderIndex: 0,
         config: { ...def.defaultConfig, ...testCase.config },
-        links: testCase.links ?? [],
+        links: [],
       };
       const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false, retryDelay: 0 }, mutations: { retry: false } },

@@ -10,10 +10,9 @@
  */
 
 import type { LucideIcon } from 'lucide-react';
-import { Calendar, CheckSquare, Clock, Container, FileText, Globe, Image, LayoutGrid, Link, List, Activity, CloudSun, Music, Shield, Speaker, TrendingUp, Router } from 'lucide-react';
+import { Calendar, CheckSquare, Clock, Container, FileText, Globe, Image, Link, Activity, CloudSun, Music, Shield, Speaker, TrendingUp, Router } from 'lucide-react';
 import type { WidgetView } from '../../state/dashboards.js';
 import type { WidgetDraft } from '../../state/useEditMode.js';
-import { LinksListWidget } from '../LinksListWidget.js';
 import { ClockWidget } from './ClockWidget.js';
 import { ClockConfigForm } from './ClockConfigForm.js';
 import { MarkdownWidget } from './MarkdownWidget.js';
@@ -24,7 +23,6 @@ import { SystemStatusWidget } from './SystemStatusWidget.js';
 import { SystemStatusConfigForm } from './SystemStatusConfigForm.js';
 import { WeatherWidget } from './WeatherWidget.js';
 import { WeatherConfigForm } from './WeatherConfigForm.js';
-import { LinksListConfigForm } from './LinksListConfigForm.js';
 import { CalendarWidget } from './CalendarWidget.js';
 import { CalendarConfigForm } from './CalendarConfigForm.js';
 import { TodoWidget } from './TodoWidget.js';
@@ -45,8 +43,6 @@ import { StocksWidget } from './StocksWidget.js';
 import { StocksConfigForm } from './StocksConfigForm.js';
 import { UnifiWidget } from './UnifiWidget.js';
 import { UnifiConfigForm } from './UnifiConfigForm.js';
-import { SingleLinkWidget } from './SingleLinkWidget.js';
-import { SingleLinkConfigForm } from './SingleLinkConfigForm.js';
 
 // ── Interfaces ────────────────────────────────────────────────────────────────
 
@@ -84,28 +80,7 @@ export interface WidgetTypeDefinition {
 
 export const widgetRegistry = new Map<string, WidgetTypeDefinition>();
 
-// ── Adapters for existing widgets ─────────────────────────────────────────────
-
-/** Adapt LinksListWidget to the WidgetDisplayProps interface */
-function LinksListAdapter({ widget }: WidgetDisplayProps) {
-  const config = (widget.config ?? {}) as { layout?: 'vertical' | 'horizontal' };
-  return <LinksListWidget links={widget.links} config={config} />;
-}
-
-// ── Register existing widget types ────────────────────────────────────────────
-
-widgetRegistry.set('links_list', {
-  type: 'links_list',
-  displayName: 'Links List',
-  description: 'A grid or list of quick-access links',
-  category: 'content',
-  icon: List,
-  defaultConfig: { layout: 'vertical' },
-  DisplayComponent: LinksListAdapter,
-  ConfigFormComponent: LinksListConfigForm,
-  minW: 1,
-  minH: 1,
-});
+// ── Register widget types ─────────────────────────────────────────────────────
 
 widgetRegistry.set('clock', {
   type: 'clock',
@@ -240,11 +215,18 @@ widgetRegistry.set('spotify', {
 
 widgetRegistry.set('app_shortcuts', {
   type: 'app_shortcuts',
-  displayName: 'App Shortcuts',
-  description: 'Grid of application links with icons',
+  displayName: 'Links',
+  description: 'Links to your apps and sites as a grid, a list or one large tile',
   category: 'content',
-  icon: LayoutGrid,
-  defaultConfig: { columns: 4, iconSize: 'md', showLabels: true },
+  icon: Link,
+  defaultConfig: {
+    preset: 'grid',
+    columns: 4,
+    iconSize: 'md',
+    showLabels: true,
+    subtitle: null,
+    background: null,
+  },
   DisplayComponent: AppShortcutsWidget,
   ConfigFormComponent: AppShortcutsConfigForm,
   minW: 1,
@@ -306,19 +288,6 @@ widgetRegistry.set('unifi', {
   defaultConfig: { showDevices: true, showWifi: true, showIps: true, showHealth: true },
   DisplayComponent: UnifiWidget,
   ConfigFormComponent: UnifiConfigForm,
-  minW: 1,
-  minH: 1,
-});
-
-widgetRegistry.set('single_link', {
-  type: 'single_link',
-  displayName: 'Single Link',
-  description: 'A prominent single-link tile with icon and optional background',
-  category: 'content',
-  icon: Link,
-  defaultConfig: { url: '', label: '', iconKey: null, subtitle: null, background: null },
-  DisplayComponent: SingleLinkWidget,
-  ConfigFormComponent: SingleLinkConfigForm,
   minW: 1,
   minH: 1,
 });

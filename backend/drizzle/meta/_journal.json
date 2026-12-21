@@ -253,6 +253,13 @@
       "when": 1797800489830,
       "tag": "0035_redundant_snowbird",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797824964178,
+      "tag": "0036_links_widget",
+      "breakpoints": true
     }
   ]
 }

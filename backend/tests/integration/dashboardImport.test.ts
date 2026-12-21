@@ -8,7 +8,9 @@
  * - 409 on name conflict
  * - 201 on successful import
  * - 201 with overrideName resolving conflict
- * - Imported dashboard has correct children (placeholders, widgets, links)
+ * - Imported dashboard has correct children (placeholders, widgets, shortcuts)
+ * - Legacy links_list / single_link widgets and v1 placeholder links convert
+ *   to Links (app_shortcuts) widgets on import (078, #70)
  * - Background image type downgraded to solid
  * - v3 round-trip of App Shortcuts, breakpoint layouts, connections and
  *   placeholder styling (#94)
@@ -22,7 +24,7 @@ import {
   csrfHeader,
   type TestApp,
 } from '../helpers/http.js';
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { getDb } from '../../src/db/drizzle.js';
 import {
   appShortcuts,
@@ -31,10 +33,20 @@ import {
   placeholderBreakpointLayouts,
   placeholderWidgets,
   shortcutGroups,
+  users,
   widgetConnections,
 } from '../../src/db/schema/index.js';
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
+
+function shortcutsOf(widgetId: string) {
+  return getDb()
+    .select()
+    .from(appShortcuts)
+    .where(eq(appShortcuts.widgetInstanceId, widgetId))
+    .orderBy(asc(appShortcuts.orderIndex))
+    .all();
+}
 
 async function setupAdmin(testApp: TestApp) {
   await testApp.request
@@ -244,7 +256,7 @@ describe('Dashboard Import', () => {
     expect(body.name).toBe('Conflict Dash Copy');
   });
 
-  it('imports full nested data (placeholders, widgets, links)', async () => {
+  it('imports full nested data and moves v1 placeholder links onto the converted links_list', async () => {
     const payload = fullExportPayload('Nested Import');
 
     const importRes = await testApp.request
@@ -277,15 +289,11 @@ describe('Dashboard Import', () => {
         title: string | null;
         opacity: number;
         widgets: Array<{
+          id: string;
           type: string;
           orderIndex: number;
+          config: Record<string, unknown>;
           publicVisibility: string;
-          links: Array<{
-            title: string;
-            url: string;
-            iconKey: string | null;
-            orderIndex: number;
-          }>;
         }>;
       }>;
     };
@@ -306,17 +314,42 @@ describe('Dashboard Import', () => {
 
     // Widgets
     expect(ph.widgets).toHaveLength(2);
-    const linksWidget = ph.widgets.find((w) => w.type === 'links_list');
+    expect(ph.widgets.some((w) => w.type === 'links_list')).toBe(false);
+    const linksWidget = ph.widgets.find((w) => w.type === 'app_shortcuts');
     expect(linksWidget).toBeDefined();
+    expect(linksWidget!.orderIndex).toBe(0);
+    // A horizontal links_list becomes a compact grid.
+    expect(linksWidget!.config).toMatchObject({ preset: 'grid', iconSize: 'sm' });
+    // Links were intrinsically public, so the converted widget stays public.
+    expect(linksWidget!.publicVisibility).toBe('visible');
     const clockWidget = ph.widgets.find((w) => w.type === 'clock');
     expect(clockWidget).toBeDefined();
-    expect(ph.widgets.every((widget) => widget.publicVisibility === 'hidden')).toBe(true);
+    expect(clockWidget!.publicVisibility).toBe('hidden');
+    // Converted link widgets are bound to the importing admin; others stay unbound.
+    const admin = getDb().select({ id: users.id }).from(users).where(eq(users.username, 'admin')).get();
+    const sourceUserOf = (widgetId: string) =>
+      getDb()
+        .select({ publicSourceUserId: appWidgetInstances.publicSourceUserId })
+        .from(appWidgetInstances)
+        .where(eq(appWidgetInstances.id, widgetId))
+        .get()?.publicSourceUserId;
+    expect(admin?.id).toBeDefined();
+    expect(sourceUserOf(linksWidget!.id)).toBe(admin!.id);
+    expect(sourceUserOf(clockWidget!.id)).toBeNull();
 
-    // Links (on the links_list widget)
-    expect(linksWidget!.links).toHaveLength(2);
-    expect(linksWidget!.links[0]!.title).toBe('GitHub');
-    expect(linksWidget!.links[0]!.url).toBe('https://github.com');
-    expect(linksWidget!.links[1]!.title).toBe('Google');
+    // v1 placeholder-level links become shortcuts on the converted widget.
+    expect(
+      shortcutsOf(linksWidget!.id).map(({ name, url, iconKey, groupId, pingEnabled }) => ({
+        name,
+        url,
+        iconKey,
+        groupId,
+        pingEnabled,
+      })),
+    ).toEqual([
+      { name: 'GitHub', url: 'https://github.com', iconKey: 'github', groupId: null, pingEnabled: 0 },
+      { name: 'Google', url: 'https://google.com', iconKey: null, groupId: null, pingEnabled: 0 },
+    ]);
   });
 
   it('downgrades backgroundType image to solid on import', async () => {
@@ -344,7 +377,7 @@ describe('Dashboard Import', () => {
     expect(body.backgroundDisplayMode).toBeNull();
   });
 
-  it('creates links_list widget when links exist but no links_list widget', async () => {
+  it('appends a Links widget for v1 placeholder links when no links_list widget exists', async () => {
     const stableKey = '22222222-2222-2222-2222-222222222222';
     const payload = {
       version: 1,
@@ -398,19 +431,266 @@ describe('Dashboard Import', () => {
     const detail = detailRes.body as {
       placeholders: Array<{
         widgets: Array<{
+          id: string;
           type: string;
-          links: Array<{ title: string }>;
+          orderIndex: number;
+          config: Record<string, unknown>;
+          publicVisibility: string;
         }>;
       }>;
     };
 
     const ph = detail.placeholders[0]!;
-    // Should have 2 widgets: original clock + auto-created links_list
+    // Should have 2 widgets: original clock + appended Links widget
     expect(ph.widgets).toHaveLength(2);
-    const linksWidget = ph.widgets.find((w) => w.type === 'links_list');
+    const linksWidget = ph.widgets.find((w) => w.type === 'app_shortcuts');
     expect(linksWidget).toBeDefined();
-    expect(linksWidget!.links).toHaveLength(1);
-    expect(linksWidget!.links[0]!.title).toBe('Test Link');
+    expect(linksWidget!.orderIndex).toBe(1);
+    expect(linksWidget!.config).toMatchObject({ preset: 'list', iconSize: 'md' });
+    expect(linksWidget!.publicVisibility).toBe('visible');
+    expect(shortcutsOf(linksWidget!.id).map((sc) => [sc.name, sc.url])).toEqual([
+      ['Test Link', 'https://example.com'],
+    ]);
+  });
+
+  it('converts a v2 links_list widget with per-widget links into a Links list', async () => {
+    const payload = {
+      version: 2,
+      dashboard: {
+        name: 'V2 Links Widget',
+        applicability: 'both' as const,
+        backgroundType: 'solid' as const,
+        backgroundColor: '#ffffff',
+        backgroundDisplayMode: null,
+      },
+      placeholders: [
+        {
+          stableKey: '44444444-4444-4444-4444-444444444444',
+          x: 0,
+          y: 0,
+          w: 4,
+          h: 3,
+          borderColor: '#000000',
+          title: null,
+          opacity: 1,
+          widgets: [
+            {
+              type: 'links_list',
+              orderIndex: 0,
+              configJson: '{"layout":"vertical"}',
+              links: [
+                {
+                  title: 'Second',
+                  url: 'https://second.local',
+                  iconKey: null,
+                  iconOverrideKey: 'custom',
+                  orderIndex: 1,
+                },
+                {
+                  title: 'First',
+                  url: 'https://first.local',
+                  iconKey: 'first',
+                  iconOverrideKey: null,
+                  orderIndex: 0,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+
+    const importRes = await testApp.request
+      .post('/api/admin/dashboards/import')
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send(payload);
+    expect(importRes.status).toBe(201);
+    const dashboardId = (importRes.body as { id: string }).id;
+
+    const widgets = getDb()
+      .select()
+      .from(appWidgetInstances)
+      .innerJoin(placeholderWidgets, eq(placeholderWidgets.id, appWidgetInstances.placeholderId))
+      .where(eq(placeholderWidgets.dashboardId, dashboardId))
+      .all()
+      .map((row) => row.app_widget_instances);
+    expect(widgets).toHaveLength(1);
+    const widget = widgets[0]!;
+    expect(widget.type).toBe('app_shortcuts');
+    expect(widget.publicVisibility).toBe('visible');
+    expect(JSON.parse(widget.configJson)).toEqual({
+      preset: 'list',
+      columns: 4,
+      iconSize: 'md',
+      showLabels: true,
+      subtitle: null,
+      background: null,
+    });
+    expect(shortcutsOf(widget.id).map((sc) => [sc.name, sc.url, sc.iconKey, sc.orderIndex])).toEqual([
+      ['First', 'https://first.local', 'first', 0],
+      ['Second', 'https://second.local', null, 1],
+    ]);
+  });
+
+  it('converts single_link widgets into hero Links widgets', async () => {
+    const singleLink = (orderIndex: number, config: Record<string, unknown>) => ({
+      type: 'single_link',
+      orderIndex,
+      configJson: JSON.stringify(config),
+    });
+    const payload = {
+      version: 3,
+      dashboard: {
+        name: 'Single Link Import',
+        applicability: 'both' as const,
+        backgroundType: 'solid' as const,
+        backgroundColor: '#ffffff',
+        backgroundDisplayMode: null,
+      },
+      placeholders: [
+        {
+          stableKey: '55555555-5555-5555-5555-555555555555',
+          x: 0,
+          y: 0,
+          w: 4,
+          h: 3,
+          borderColor: '#000000',
+          title: null,
+          opacity: 1,
+          widgets: [
+            singleLink(0, {
+              url: 'https://nas.local',
+              label: '  NAS  ',
+              iconKey: 'synology',
+              subtitle: 'Storage',
+              background: 'gradient-ocean',
+            }),
+            singleLink(1, { url: '', label: 'Empty', background: '#123456' }),
+            singleLink(2, {
+              url: 'https://router.local',
+              label: '',
+              background: 'url(javascript:alert(1))',
+            }),
+          ],
+        },
+      ],
+    };
+
+    const importRes = await testApp.request
+      .post('/api/admin/dashboards/import')
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send(payload);
+    expect(importRes.status).toBe(201);
+    const dashboardId = (importRes.body as { id: string }).id;
+
+    const widgets = getDb()
+      .select()
+      .from(appWidgetInstances)
+      .innerJoin(placeholderWidgets, eq(placeholderWidgets.id, appWidgetInstances.placeholderId))
+      .where(eq(placeholderWidgets.dashboardId, dashboardId))
+      .orderBy(asc(appWidgetInstances.orderIndex))
+      .all()
+      .map((row) => row.app_widget_instances);
+    expect(widgets.map((w) => [w.type, w.publicVisibility])).toEqual([
+      ['app_shortcuts', 'visible'],
+      ['app_shortcuts', 'visible'],
+      ['app_shortcuts', 'visible'],
+    ]);
+    const hero = (subtitle: string | null, background: string | null) => ({
+      preset: 'hero',
+      columns: 4,
+      iconSize: 'md',
+      showLabels: true,
+      subtitle,
+      background,
+    });
+    expect(widgets.map((w) => JSON.parse(w.configJson) as unknown)).toEqual([
+      hero('Storage', 'gradient-ocean'),
+      hero(null, '#123456'),
+      hero(null, null),
+    ]);
+    expect(shortcutsOf(widgets[0]!.id).map((sc) => [sc.name, sc.url, sc.iconKey])).toEqual([
+      ['NAS', 'https://nas.local', 'synology'],
+    ]);
+    expect(shortcutsOf(widgets[1]!.id)).toEqual([]);
+    // An empty label falls back to the URL.
+    expect(shortcutsOf(widgets[2]!.id).map((sc) => [sc.name, sc.url])).toEqual([
+      ['https://router.local', 'https://router.local'],
+    ]);
+  });
+
+  it('applies the shortcut URL, label and background rules to single_link imports', async () => {
+    const configs: Array<Record<string, unknown>> = [
+      { url: 'https://a.local', label: 'A', background: '#123; color:red' },
+      { url: 'https://a.local', label: 'A', background: 'gradient-x!!' },
+      { url: 'https://a.local', label: 'A', background: '#12' },
+      { url: 'https://a.local', label: 'A', background: '#abcdef12' },
+      { url: 'javascript:alert(1)', label: 'JS' },
+      { url: 'java\tscript:alert(1)', label: 'JS' },
+      { url: 'https://long.local', label: 'L'.repeat(150) },
+    ];
+    const payload = {
+      version: 3,
+      dashboard: {
+        name: 'Single Link Edge Cases',
+        applicability: 'both' as const,
+        backgroundType: 'solid' as const,
+        backgroundColor: '#ffffff',
+        backgroundDisplayMode: null,
+      },
+      placeholders: [
+        {
+          stableKey: '66666666-6666-6666-6666-666666666666',
+          x: 0,
+          y: 0,
+          w: 4,
+          h: 3,
+          borderColor: '#000000',
+          title: null,
+          opacity: 1,
+          widgets: configs.map((config, orderIndex) => ({
+            type: 'single_link',
+            orderIndex,
+            configJson: JSON.stringify(config),
+          })),
+        },
+      ],
+    };
+
+    const importRes = await testApp.request
+      .post('/api/admin/dashboards/import')
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send(payload);
+    expect(importRes.status).toBe(201);
+    const dashboardId = (importRes.body as { id: string }).id;
+
+    const widgets = getDb()
+      .select()
+      .from(appWidgetInstances)
+      .innerJoin(placeholderWidgets, eq(placeholderWidgets.id, appWidgetInstances.placeholderId))
+      .where(eq(placeholderWidgets.dashboardId, dashboardId))
+      .orderBy(asc(appWidgetInstances.orderIndex))
+      .all()
+      .map((row) => row.app_widget_instances);
+    expect(widgets.every((w) => w.type === 'app_shortcuts')).toBe(true);
+    expect(
+      widgets.map((w) => (JSON.parse(w.configJson) as { background: string | null }).background),
+    ).toEqual([null, null, null, '#abcdef12', null, null, null]);
+    expect(widgets.map((w) => shortcutsOf(w.id).map((sc) => sc.name))).toEqual([
+      ['A'],
+      ['A'],
+      ['A'],
+      ['A'],
+      [],
+      [],
+      ['L'.repeat(100)],
+    ]);
   });
 });
 
@@ -545,18 +825,18 @@ describe('Dashboard Import — Security (T024)', () => {
     const detail = detailRes.body as {
       placeholders: Array<{
         widgets: Array<{
+          id: string;
           type: string;
-          links: Array<{ title: string }>;
         }>;
       }>;
     };
 
     const linksWidget = detail.placeholders[0]!.widgets.find(
-      (w) => w.type === 'links_list',
+      (w) => w.type === 'app_shortcuts',
     );
     expect(linksWidget).toBeDefined();
     // Stored as plain text — React will auto-escape on render
-    expect(linksWidget!.links[0]!.title).toBe(xssTitle);
+    expect(shortcutsOf(linksWidget!.id)[0]!.name).toBe(xssTitle);
   });
 
   it('accepts import with markdown content at its schema limit', async () => {
@@ -764,7 +1044,7 @@ describe('Import/Export Round-Trip', () => {
 
     // 4. Create widgets
     const w1Res = await post(`/api/admin/placeholders/${phId}/widgets`).send({
-      type: 'links_list', orderIndex: 0, configJson: '{"layout":"horizontal"}',
+      type: 'app_shortcuts', orderIndex: 0, configJson: '{"preset":"list","iconSize":"sm"}',
     });
     expect(w1Res.status).toBe(201);
     const linksWidgetId = (w1Res.body as { id: string }).id;
@@ -774,14 +1054,14 @@ describe('Import/Export Round-Trip', () => {
     });
     expect(w2Res.status).toBe(201);
 
-    // 5. Create links on the links_list widget
-    const l1Res = await post(`/api/admin/widgets/${linksWidgetId}/links`).send({
-      title: 'GitHub', url: 'https://github.com', iconKey: 'github', iconOverrideKey: null, orderIndex: 0,
+    // 5. Create shortcuts on the Links widget
+    const l1Res = await post(`/api/admin/app-shortcuts/${linksWidgetId}/shortcuts`).send({
+      name: 'GitHub', url: 'https://github.com', iconKey: 'github',
     });
     expect(l1Res.status).toBe(201);
 
-    const l2Res = await post(`/api/admin/widgets/${linksWidgetId}/links`).send({
-      title: 'Reddit', url: 'https://reddit.com', iconKey: null, iconOverrideKey: 'custom-reddit', orderIndex: 1,
+    const l2Res = await post(`/api/admin/app-shortcuts/${linksWidgetId}/shortcuts`).send({
+      name: 'Reddit', url: 'https://reddit.com', iconKey: null,
     });
     expect(l2Res.status).toBe(201);
 
@@ -797,8 +1077,7 @@ describe('Import/Export Round-Trip', () => {
       placeholders: Array<{
         stableKey: string; x: number; y: number; w: number; h: number;
         borderColor: string; title: string | null; opacity: number;
-        widgets: Array<{ type: string; orderIndex: number; configJson: string; links?: Array<{ title: string; url: string; iconKey: string | null; iconOverrideKey: string | null; orderIndex: number }> }>;
-        links?: Array<{ title: string; url: string; iconKey: string | null; iconOverrideKey: string | null; orderIndex: number }>;
+        widgets: Array<{ type: string; orderIndex: number; configJson: string; shortcuts?: Array<{ name: string; url: string; iconKey: string | null; orderIndex: number }> }>;
       }>;
     };
 
@@ -825,9 +1104,8 @@ describe('Import/Export Round-Trip', () => {
         x: number; y: number; w: number; h: number;
         borderColor: string; title: string | null; opacity: number;
         widgets: Array<{
-          type: string; orderIndex: number;
+          id: string; type: string; orderIndex: number;
           config: Record<string, unknown>;
-          links: Array<{ title: string; url: string; iconKey: string | null; iconOverrideKey: string | null; orderIndex: number }>;
         }>;
       }>;
     };
@@ -864,21 +1142,25 @@ describe('Import/Export Round-Trip', () => {
       expect(sortedViewWidgets[i]!.config).toEqual(expectedConfig);
     }
 
-    // 13. Verify links (on the links_list widget)
-    const viewLinksWidget = sortedViewWidgets.find((w) => w.type === 'links_list')!;
-    const sortedViewLinks = [...viewLinksWidget.links].sort((a, b) => a.orderIndex - b.orderIndex);
-    // In v2, links are on the widget object, not the placeholder
-    const expLinksWidget = sortedExpWidgets.find((w) => w.type === 'links_list')!;
-    const sortedExpLinks = [...(expLinksWidget.links ?? [])].sort((a, b) => a.orderIndex - b.orderIndex);
-    expect(sortedViewLinks).toHaveLength(sortedExpLinks.length);
-
-    for (let i = 0; i < sortedExpLinks.length; i++) {
-      expect(sortedViewLinks[i]!.title).toBe(sortedExpLinks[i]!.title);
-      expect(sortedViewLinks[i]!.url).toBe(sortedExpLinks[i]!.url);
-      expect(sortedViewLinks[i]!.iconKey).toBe(sortedExpLinks[i]!.iconKey);
-      expect(sortedViewLinks[i]!.iconOverrideKey).toBe(sortedExpLinks[i]!.iconOverrideKey);
-      expect(sortedViewLinks[i]!.orderIndex).toBe(sortedExpLinks[i]!.orderIndex);
-    }
+    // 13. Verify shortcuts on the Links widget
+    const viewLinksWidget = sortedViewWidgets.find((w) => w.type === 'app_shortcuts')!;
+    const expLinksWidget = sortedExpWidgets.find((w) => w.type === 'app_shortcuts')!;
+    expect(expLinksWidget.shortcuts?.map((sc) => sc.name)).toEqual(['GitHub', 'Reddit']);
+    expect(
+      shortcutsOf(viewLinksWidget.id).map((sc) => ({
+        name: sc.name,
+        url: sc.url,
+        iconKey: sc.iconKey,
+        orderIndex: sc.orderIndex,
+      })),
+    ).toEqual(
+      expLinksWidget.shortcuts!.map(({ name, url, iconKey, orderIndex }) => ({
+        name,
+        url,
+        iconKey,
+        orderIndex,
+      })),
+    );
   });
 
   it('v3 round-trip keeps App Shortcuts, layouts, connections and placeholder styling (#94)', async () => {
@@ -1134,8 +1416,8 @@ describe('Import/Export Round-Trip', () => {
       placeholders: Array<{
         title: string | null;
         widgets: Array<{
+          id: string;
           type: string;
-          links: Array<{ title: string; iconKey: string | null; iconOverrideKey: string | null }>;
         }>;
       }>;
     };
@@ -1144,9 +1426,11 @@ describe('Import/Export Round-Trip', () => {
     expect(view.backgroundDisplayMode).toBeNull();
     expect(view.placeholders[0]!.title).toBeNull();
 
-    const linksWidget = view.placeholders[0]!.widgets.find((w) => w.type === 'links_list')!;
-    expect(linksWidget.links[0]!.iconKey).toBeNull();
-    expect(linksWidget.links[0]!.iconOverrideKey).toBeNull();
+    const linksWidget = view.placeholders[0]!.widgets.find((w) => w.type === 'app_shortcuts')!;
+    const [shortcut] = shortcutsOf(linksWidget.id);
+    expect(shortcut!.iconKey).toBeNull();
+    expect(shortcut!.iconAssetId).toBeNull();
+    expect(shortcut!.iconOverrideAssetId).toBeNull();
   });
 
   it('unicode in name and titles is preserved', async () => {
@@ -1202,8 +1486,8 @@ describe('Import/Export Round-Trip', () => {
       placeholders: Array<{
         title: string | null;
         widgets: Array<{
+          id: string;
           type: string;
-          links: Array<{ title: string }>;
         }>;
       }>;
     };
@@ -1211,12 +1495,8 @@ describe('Import/Export Round-Trip', () => {
     expect(view.name).toBe('🏠 Home');
     expect(view.placeholders[0]!.title).toBe('日本語パネル');
 
-    const linksWidget = view.placeholders[0]!.widgets.find((w) => w.type === 'links_list')!;
-    const sortedLinks = [...linksWidget.links].sort(
-      (a, b) => (a as unknown as { orderIndex: number }).orderIndex - (b as unknown as { orderIndex: number }).orderIndex,
-    );
-    expect(sortedLinks[0]!.title).toBe('🔗 Ссылка');
-    expect(sortedLinks[1]!.title).toBe('中文链接');
+    const linksWidget = view.placeholders[0]!.widgets.find((w) => w.type === 'app_shortcuts')!;
+    expect(shortcutsOf(linksWidget.id).map((sc) => sc.name)).toEqual(['🔗 Ссылка', '中文链接']);
   });
 
   it('re-import after conflict resolution: 409 then overrideName → 201', async () => {
