@@ -1,21 +1,37 @@
 /**
- * Widget management entry point.
+ * Widget management (#20).
  *
- * Structural and configuration changes are intentionally handled by the
- * dashboard editor so there is one authoritative widget-management workflow.
+ * Lists every tile on a dashboard so an admin can change a widget's settings,
+ * visibility and styling without entering layout edit mode. Moving, resizing,
+ * adding and removing tiles stays in the dashboard editor.
  */
 
-import { LayoutDashboard, Pencil, Puzzle } from 'lucide-react';
+import { useState } from 'react';
+import { Pencil, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../ui/button.js';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card.js';
+import { Label } from '../ui/label.js';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.js';
 import { useAdminDashboards } from '../../state/adminDashboards.js';
+import { useDashboard } from '../../state/dashboards.js';
+import { draftName } from '../PhoneEditList.js';
+import { TileConfigDialog } from '../TileConfigDialog.js';
+import { widgetRegistry } from '../widgets/registry.js';
 import { SettingsErrorState, SettingsLoadingState } from './SettingsDataState.js';
 
 export function WidgetsTab() {
   const navigate = useNavigate();
   const dashboardsQuery = useAdminDashboards(true);
   const dashboards = dashboardsQuery.data ?? [];
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const dashboardId = pickedId ?? dashboards[0]?.id ?? null;
+  const detail = useDashboard(dashboardId);
+  const [configKey, setConfigKey] = useState<string | null>(null);
+  const placeholders = detail.data?.placeholders ?? [];
+  const configTarget = configKey
+    ? placeholders.find((p) => p.stableKey === configKey) ?? null
+    : null;
 
   if (dashboardsQuery.isLoading) {
     return <SettingsLoadingState label="Loading widget management…" />;
@@ -32,72 +48,118 @@ export function WidgetsTab() {
     );
   }
 
+  const openEditor = () => navigate('/', { state: { startDashboardEdit: true } });
+
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold">Widgets</h2>
         <p className="text-sm text-muted-foreground">
-          Add, configure, arrange, and remove widgets in the dashboard editor.
+          Change a widget&apos;s settings, visibility and styling. To move, resize, add or remove
+          tiles, use the dashboard editor.
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Puzzle className="h-4 w-4 text-primary" aria-hidden="true" />
-            Dashboard Widget Editor
-          </CardTitle>
-          <CardDescription>
-            Widget content, visibility, layout, styling, and ordering are managed together so
-            every change uses the same Save and Cancel workflow.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {dashboards.length > 0 ? (
-            <>
-              <div className="flex items-center gap-3 rounded-lg border border-border/70 bg-muted/20 p-4">
-                <LayoutDashboard
-                  className="h-8 w-8 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-sm font-medium">
-                    {dashboards.length} dashboard{dashboards.length === 1 ? '' : 's'} available
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    Open the active dashboard in edit mode to manage its widgets and containers.
-                  </p>
-                </div>
-              </div>
-              <Button
-                className="min-h-11 w-full sm:w-auto"
-                onClick={() =>
-                  navigate('/', {
-                    state: { startDashboardEdit: true },
-                  })
-                }
-              >
-                <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
-                Open Dashboard Editor
-              </Button>
-            </>
-          ) : (
-            <div className="rounded-lg border border-dashed border-border p-6 text-center">
-              <p className="text-sm font-medium">No dashboards available</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Create a dashboard before adding widgets.
-              </p>
-              <Button
-                variant="outline"
-                className="mt-4 min-h-11"
-                onClick={() => navigate('/settings?tab=dashboards')}
-              >
-                Create a Dashboard
-              </Button>
+      {dashboards.length > 0 ? (
+        <Card>
+          <CardHeader className="gap-3 sm:flex-row sm:items-end sm:justify-between sm:space-y-0">
+            <div className="space-y-1.5">
+              <CardTitle className="text-base">Tiles</CardTitle>
+              <CardDescription>Saved immediately. Position and size don&apos;t change.</CardDescription>
             </div>
-          )}
-        </CardContent>
-      </Card>
+            {dashboards.length > 1 && (
+              <div className="flex flex-col gap-1.5 sm:w-56">
+                <Label htmlFor="widgets-dashboard">Dashboard</Label>
+                <Select
+                  value={dashboardId ?? ''}
+                  onValueChange={(id) => {
+                    setConfigKey(null);
+                    setPickedId(id);
+                  }}
+                >
+                  <SelectTrigger id="widgets-dashboard" className="min-h-11 sm:min-h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {dashboards.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {detail.isLoading ? (
+              <SettingsLoadingState label="Loading tiles…" />
+            ) : detail.isError ? (
+              <SettingsErrorState
+                message="Tiles could not be loaded."
+                onRetry={() => {
+                  void detail.refetch();
+                }}
+              />
+            ) : placeholders.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                This dashboard has no tiles yet. Add them in the dashboard editor.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border rounded-lg border border-border" aria-label="Tiles">
+                {placeholders.map((ph) => {
+                  const name = draftName(ph);
+                  const types = ph.widgets.map(
+                    (w) => widgetRegistry.get(w.type)?.displayName ?? w.type,
+                  );
+                  return (
+                    <li key={ph.stableKey} className="flex items-center gap-3 px-3 py-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{name}</p>
+                        {ph.title?.trim() && types.length > 0 && (
+                          <p className="truncate text-xs text-muted-foreground">{types.join(', ')}</p>
+                        )}
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="min-h-11 shrink-0 sm:min-h-9"
+                        onClick={() => setConfigKey(ph.stableKey)}
+                        aria-label={`Configure ${name}`}
+                      >
+                        <Settings className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Configure
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <Button variant="ghost" className="min-h-11 w-full sm:w-auto" onClick={openEditor}>
+              <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
+              Open Dashboard Editor
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="rounded-lg border border-dashed border-border p-6 text-center">
+          <p className="text-sm font-medium">No dashboards available</p>
+          <p className="mt-1 text-sm text-muted-foreground">Create a dashboard before adding widgets.</p>
+          <Button
+            variant="outline"
+            className="mt-4 min-h-11"
+            onClick={() => navigate('/settings?tab=dashboards')}
+          >
+            Create a Dashboard
+          </Button>
+        </div>
+      )}
+
+      <TileConfigDialog
+        dashboardId={dashboardId}
+        placeholder={configTarget}
+        onClose={() => setConfigKey(null)}
+      />
     </div>
   );
 }

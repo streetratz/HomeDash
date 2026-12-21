@@ -263,7 +263,7 @@ export function projectPublicDashboard(
   dashboard: DashboardView,
 ): Omit<DashboardView, 'placeholders'> & {
   placeholders: Array<
-    Omit<DashboardView['placeholders'][number], 'widgets'> & {
+    Omit<DashboardView['placeholders'][number], 'widgets' | 'updatedAt'> & {
       widgets: Array<Omit<WidgetView, 'publicVisibility'>>;
     }
   >;
@@ -271,7 +271,7 @@ export function projectPublicDashboard(
   return {
     ...dashboard,
     placeholders: dashboard.placeholders
-      .map((placeholder) => ({
+      .map(({ updatedAt: _updatedAt, ...placeholder }) => ({
         ...placeholder,
         widgets: placeholder.widgets
           .filter((widget) =>

@@ -95,6 +95,8 @@ interface DashboardGridProps {
   onPlaceholderEdit?: (stableKey: string) => void;
   onPlaceholderDelete?: (stableKey: string) => void;
   onPhoneOrderChange?: (orderedKeys: readonly string[]) => void;
+  /** #20: admin-only Configure button on live tiles (outside edit mode). */
+  onPlaceholderConfigure?: (stableKey: string) => void;
   /** #10: fit the lg layout to the visible width and height (read-only). */
   kiosk?: boolean;
 }
@@ -109,6 +111,7 @@ export function DashboardGrid({
   onPlaceholderEdit,
   onPlaceholderDelete,
   onPhoneOrderChange,
+  onPlaceholderConfigure,
   kiosk = false,
 }: DashboardGridProps) {
   const { backgroundType, backgroundColor, backgroundUrl, backgroundDisplayMode } = dashboard;
@@ -266,8 +269,11 @@ export function DashboardGrid({
         data-auto-height
       >
         {sorted.map((ph) => (
-          <div key={ph.stableKey} className="min-w-0" data-testid={`placeholder-${ph.stableKey}`}>
+          <div key={ph.stableKey} className="tile-host relative min-w-0" data-testid={`placeholder-${ph.stableKey}`}>
             <PlaceholderWidget placeholder={ph} autoHeight />
+            {onPlaceholderConfigure && (
+              <TileConfigureButton placeholder={ph} onConfigure={onPlaceholderConfigure} />
+            )}
           </div>
         ))}
       </div>
@@ -323,13 +329,39 @@ export function DashboardGrid({
               </div>
             ))
           : dashboard.placeholders.map((ph) => (
-              <div key={ph.stableKey} data-testid={`placeholder-${ph.stableKey}`}>
+              <div key={ph.stableKey} className="tile-host" data-testid={`placeholder-${ph.stableKey}`}>
                 <PlaceholderWidget placeholder={ph} />
+                {onPlaceholderConfigure && (
+                  <TileConfigureButton placeholder={ph} onConfigure={onPlaceholderConfigure} />
+                )}
               </div>
             ))}
       </ReactGridLayout>
     </div>
     </div>
+  );
+}
+
+// ── Live tile Configure button (#20) ──────────────────────────────────────────
+
+function TileConfigureButton({
+  placeholder,
+  onConfigure,
+}: {
+  placeholder: PlaceholderView;
+  onConfigure: (stableKey: string) => void;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="tile-configure absolute -right-2 -top-2 z-30 h-7 w-7 rounded-full border border-border bg-card text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
+      onClick={() => onConfigure(placeholder.stableKey)}
+      aria-label={`Configure ${draftName(placeholder)}`}
+      data-testid={`configure-${placeholder.stableKey}`}
+    >
+      <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+    </Button>
   );
 }
 

@@ -6,7 +6,7 @@
  */
 
 import crypto from 'node:crypto';
-import { eq, inArray, asc } from 'drizzle-orm';
+import { and, eq, inArray, asc } from 'drizzle-orm';
 import { getDb } from '../db/drizzle.js';
 import {
   dashboards,
@@ -187,6 +187,8 @@ export interface PlaceholderView {
   backgroundColor: string | null;
   widgets: WidgetView[];
   layouts?: Partial<Record<string, BreakpointLayout>> | undefined;
+  /** Concurrency token for the placeholder config endpoint (#20). */
+  updatedAt: string;
 }
 
 export interface WidgetView {
@@ -312,6 +314,22 @@ export interface LayoutWidgetInput {
   orderIndex: number;
   configJson?: string;
   publicVisibility?: PublicVisibility;
+}
+
+/** Styling + widgets for one placeholder; geometry is deliberately absent (#20). */
+export interface PlaceholderConfigInput {
+  expectedUpdatedAt: string;
+  borderColor: string;
+  borderSize: number;
+  showBorder: boolean;
+  title: string | null;
+  showTitle: boolean;
+  titleStyle: string;
+  childLayout: string;
+  opacity: number;
+  backgroundStyle: string;
+  backgroundColor: string | null;
+  widgets: LayoutWidgetInput[];
 }
 
 export interface VisibilityMutationContext {
@@ -470,6 +488,7 @@ export function getDashboardWithChildren(id: string): DashboardView {
     backgroundColor: p.backgroundColor ?? null,
     widgets: widgetsByPh.get(p.id) ?? [],
     layouts: bpByPlaceholder.get(p.id),
+    updatedAt: p.updatedAt,
   }));
   return {
     id: dashboard.id,
@@ -1252,6 +1271,94 @@ export function updateLayout(
       if (widget.id) invalidatePublicWidgetSnapshot(widget.id);
     }
   }
+
+  return getDashboardWithChildren(dashboardId);
+}
+
+/**
+ * #20: save one placeholder's styling and widgets outside layout edit mode.
+ * Never touches geometry or breakpoint layouts. Rejects a stale save (409)
+ * when the placeholder changed after the client loaded it.
+ */
+export function updatePlaceholderConfig(
+  dashboardId: string,
+  stableKey: string,
+  input: PlaceholderConfigInput,
+  visibilityContext?: VisibilityMutationContext,
+): DashboardView {
+  const db = getDb();
+  const sqlite = getSqliteDb();
+  const visibilityChanges: VisibilityChange[] = [];
+  const transactionVisibilityContext = visibilityContext
+    ? {
+        actorUserId: visibilityContext.actorUserId,
+        onVisibilityChange: (change: VisibilityChange) => visibilityChanges.push(change),
+      }
+    : undefined;
+  let removedIds: string[] = [];
+
+  sqlite.transaction(() => {
+    const ph = db
+      .select()
+      .from(placeholderWidgets)
+      .where(
+        and(
+          eq(placeholderWidgets.dashboardId, dashboardId),
+          eq(placeholderWidgets.stableKey, stableKey),
+        ),
+      )
+      .get();
+    if (!ph) throw Errors.notFound(`Placeholder not found: ${stableKey}`);
+    if (ph.updatedAt !== input.expectedUpdatedAt) {
+      throw Errors.conflict('This tile changed since it was opened. Reload and try again.');
+    }
+
+    const ownIds = new Set(
+      db
+        .select({ id: appWidgetInstances.id })
+        .from(appWidgetInstances)
+        .where(eq(appWidgetInstances.placeholderId, ph.id))
+        .all()
+        .map((w) => w.id),
+    );
+    for (const w of input.widgets) {
+      if (w.id !== undefined && !ownIds.has(w.id)) {
+        throw Errors.badRequest('Widget does not belong to this tile');
+      }
+    }
+    const keptIds = new Set(input.widgets.map((w) => w.id));
+    removedIds = [...ownIds].filter((id) => !keptIds.has(id));
+
+    // Strictly later than the previous token so back-to-back saves stay distinguishable.
+    const nowMs = Math.max(Date.now(), Date.parse(ph.updatedAt) + 1);
+    const now = new Date(nowMs).toISOString();
+    db.update(placeholderWidgets)
+      .set({
+        borderColor: input.borderColor,
+        borderSize: input.borderSize,
+        showBorder: input.showBorder,
+        title: input.title,
+        showTitle: input.showTitle,
+        titleStyle: input.titleStyle,
+        childLayout: input.childLayout,
+        opacity: input.opacity,
+        backgroundStyle: input.backgroundStyle,
+        backgroundColor: input.backgroundColor,
+        updatedAt: now,
+      })
+      .where(eq(placeholderWidgets.id, ph.id))
+      .run();
+    syncWidgetsForPlaceholder(ph.id, input.widgets, now, transactionVisibilityContext);
+  })();
+
+  for (const change of visibilityChanges) {
+    invalidatePublicWidgetSnapshot(change.widgetId);
+    visibilityContext?.onVisibilityChange?.(change);
+  }
+  for (const widget of input.widgets) {
+    if (widget.id) invalidatePublicWidgetSnapshot(widget.id);
+  }
+  for (const id of removedIds) invalidatePublicWidgetSnapshot(id);
 
   return getDashboardWithChildren(dashboardId);
 }

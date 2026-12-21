@@ -193,6 +193,29 @@
   }
 }
 
+/* #20: live-tile Configure button. Always shown where hover isn't available;
+   revealed on hover or keyboard focus on fine pointers. */
+.tile-configure {
+  transition: opacity 150ms ease;
+}
+/* Keep the badge small but give touch users a 44px hit area. */
+@media (pointer: coarse) {
+  .tile-configure::before {
+    content: '';
+    position: absolute;
+    inset: -0.5rem;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile-host .tile-configure {
+    opacity: 0;
+  }
+  .tile-host:hover .tile-configure,
+  .tile-host:focus-within .tile-configure {
+    opacity: 1;
+  }
+}
+
 /* Pulse animation for live status indicators */
 @keyframes status-pulse {
   0%,

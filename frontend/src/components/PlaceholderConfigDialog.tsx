@@ -50,7 +50,12 @@ interface PlaceholderConfigDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   dashboardDirty: boolean;
-  onSave: (stableKey: string, updates: { title: string | null; borderColor: string; borderSize: number; opacity: number; backgroundStyle: 'solid' | 'aurora' | 'aurora-australis'; backgroundColor: string | null; showBorder: boolean; showTitle: boolean; titleStyle: 'header' | 'pill'; childLayout: 'stacked' | 'side-by-side' }) => void;
+  /**
+   * `draft` (default) stages changes for the layout toolbar Save. `live` (#20)
+   * persists on Save; `onSave` returns a promise and the dialog stays open if it rejects.
+   */
+  mode?: 'draft' | 'live';
+  onSave: (stableKey: string, updates: { title: string | null; borderColor: string; borderSize: number; opacity: number; backgroundStyle: 'solid' | 'aurora' | 'aurora-australis'; backgroundColor: string | null; showBorder: boolean; showTitle: boolean; titleStyle: 'header' | 'pill'; childLayout: 'stacked' | 'side-by-side' }) => void | Promise<void>;
   onRestorePlaceholder: (
     stableKey: string,
     snapshot: PlaceholderDraft,
@@ -68,6 +73,7 @@ export function PlaceholderConfigDialog({
   open,
   onOpenChange,
   dashboardDirty,
+  mode = 'draft',
   onSave,
   onRestorePlaceholder,
   onAddWidget,
@@ -89,18 +95,20 @@ export function PlaceholderConfigDialog({
   const resolvedBorder = resolveThemeColor(borderColor, { adaptWhite: true });
   const [pickerOpen, setPickerOpen] = useState(false);
   const [configWidgetId, setConfigWidgetId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const sessionSnapshotRef = useRef<PlaceholderDraft | null>(null);
   const sessionWasDirtyRef = useRef(false);
   const sessionKeyRef = useRef<string | null>(null);
   const applyingRef = useRef(false);
 
-  // Sync form state when dialog opens with a different placeholder
+  // Sync form state each time the dialog opens, so a canceled edit never lingers on reopen.
   const [prevKey, setPrevKey] = useState<string | null>(null);
   // Track which placeholder already had auto-picker triggered
   const [autoPickerKey, setAutoPickerKey] = useState<string | null>(null);
   let autoOpenPicker = false;
-  if (placeholder && placeholder.stableKey !== prevKey) {
-    setPrevKey(placeholder.stableKey);
+  const openKey = open && placeholder ? placeholder.stableKey : null;
+  if (openKey !== prevKey) setPrevKey(openKey);
+  if (placeholder && openKey !== null && openKey !== prevKey) {
     setTitle(placeholder.title ?? '');
     setBorderColor(placeholder.borderColor);
     setBorderSize(placeholder.borderSize ?? 2);
@@ -131,7 +139,13 @@ export function PlaceholderConfigDialog({
   }
 
   useEffect(() => {
-    if (!open || !placeholder || sessionKeyRef.current === placeholder.stableKey) return;
+    if (!open) {
+      // Closed by the parent (not via Cancel/Save): start a fresh session next time.
+      sessionKeyRef.current = null;
+      sessionSnapshotRef.current = null;
+      return;
+    }
+    if (!placeholder || sessionKeyRef.current === placeholder.stableKey) return;
 
     sessionKeyRef.current = placeholder.stableKey;
     sessionWasDirtyRef.current = dashboardDirty;
@@ -173,9 +187,9 @@ export function PlaceholderConfigDialog({
     onOpenChange(nextOpen);
   }
 
-  function handleSave() {
-    if (!placeholder) return;
-    onSave(placeholder.stableKey, {
+  async function handleSave() {
+    if (!placeholder || saving) return;
+    const result = onSave(placeholder.stableKey, {
       title: title.trim() || null,
       borderColor,
       borderSize,
@@ -187,6 +201,16 @@ export function PlaceholderConfigDialog({
       titleStyle,
       childLayout,
     });
+    if (result) {
+      setSaving(true);
+      try {
+        await result;
+      } catch {
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
     applyingRef.current = true;
     handleDialogOpenChange(false);
   }
@@ -212,7 +236,9 @@ export function PlaceholderConfigDialog({
           <DialogHeader>
             <DialogTitle>Configure Widget Container</DialogTitle>
             <DialogDescription>
-              Apply stages these changes. Use Save in the dashboard toolbar to persist them.
+              {mode === 'live'
+                ? 'Save applies these changes now. Position and size stay as they are.'
+                : 'Apply stages these changes. Use Save in the dashboard toolbar to persist them.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -535,7 +561,9 @@ export function PlaceholderConfigDialog({
             <Button variant="ghost" onClick={() => handleDialogOpenChange(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSave}>Apply to Draft</Button>
+            <Button onClick={() => void handleSave()} disabled={saving} aria-busy={saving}>
+              {mode === 'live' ? (saving ? 'Saving…' : 'Save') : 'Apply to Draft'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
