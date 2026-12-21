@@ -48,7 +48,7 @@ export function PlaceholderWidget({ placeholder, autoHeight }: PlaceholderWidget
         {/* Pill title — floating overlay badge on border */}
         {visibleTitle && usePill && (
           <div
-            className="absolute -top-3 left-3 z-20 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-md shadow-sm"
+            className="absolute -top-3 left-3 z-20 rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider backdrop-blur-md shadow-sm"
             style={{
               borderColor: resolvedBorder,
               backgroundColor: 'hsl(var(--card) / 0.7)',

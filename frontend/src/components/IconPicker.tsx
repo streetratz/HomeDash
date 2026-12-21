@@ -182,7 +182,7 @@ export function IconPicker({
                         className="h-8 w-8 object-contain"
                         loading="lazy"
                       />
-                      <span className="max-w-full truncate text-[9px] text-muted-foreground leading-tight">
+                      <span className="max-w-full truncate text-xs text-muted-foreground leading-tight">
                         {name}
                       </span>
                     </button>
@@ -193,7 +193,7 @@ export function IconPicker({
                     </p>
                   )}
                   {!search && filteredDashboard.length < dashboardNames.length && (
-                    <p className="col-span-full py-2 text-center text-[10px] text-muted-foreground">
+                    <p className="col-span-full py-2 text-center text-xs text-muted-foreground">
                       Showing {filteredDashboard.length} of {dashboardNames.length} — type to search
                     </p>
                   )}

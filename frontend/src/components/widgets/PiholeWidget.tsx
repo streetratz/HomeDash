@@ -11,6 +11,7 @@ import { useState, useRef, useEffect } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   Shield,
+  X,
   Loader2,
   Cpu,
   HardDrive,
@@ -116,7 +117,7 @@ function StatRow({
       <Icon className={`h-3.5 w-3.5 shrink-0 ${iconColor ?? 'text-muted-foreground'}`} />
       <span className="flex-1 text-xs text-foreground">{label}</span>
       <span className="text-xs font-semibold tabular-nums text-foreground">{value}</span>
-      {sub && <span className="text-[10px] text-muted-foreground">{sub}</span>}
+      {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
     </div>
   );
 }
@@ -135,7 +136,7 @@ function CompactStatRow({
   return (
     <div className="flex items-center gap-1.5 py-0.5">
       <Icon className={`h-3 w-3 shrink-0 ${iconColor ?? 'text-muted-foreground'}`} />
-      <span className="truncate text-[10px] font-semibold tabular-nums text-foreground">{value}</span>
+      <span className="truncate text-xs font-semibold tabular-nums text-foreground">{value}</span>
     </div>
   );
 }
@@ -202,11 +203,11 @@ function ControlsPanel({
 
       {/* Duration picker */}
       {isAdmin && showDurations && (
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
+        <div role="group" aria-label="Disable blocking for" className="flex flex-wrap items-center justify-center gap-1.5">
           {DISABLE_DURATIONS.map((d) => (
-            <Button key={d.label} size="sm" variant="outline" className="h-6 px-2 border-border-strong text-[11px] text-foreground hover:bg-accent" onClick={() => onDisable(d.seconds)}>{d.label}</Button>
+            <Button key={d.label} size="sm" variant="outline" className="touch-target h-auto px-2 border-border-strong text-xs text-foreground hover:bg-accent" onClick={() => onDisable(d.seconds)}>{d.label}</Button>
           ))}
-          <Button size="sm" variant="ghost" className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground" onClick={() => onShowDurations(false)}>✕</Button>
+          <Button size="sm" variant="ghost" aria-label="Cancel" className="touch-target h-auto px-1.5 text-muted-foreground hover:text-foreground" onClick={() => onShowDurations(false)}><X className="h-3.5 w-3.5" aria-hidden="true" /></Button>
         </div>
       )}
     </div>
@@ -357,7 +358,7 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className={`inline-flex h-2.5 w-2.5 rounded-full ${isBlocking ? 'bg-success-fg' : 'bg-danger-fg'}`} />
-                <span className={`text-[10px] font-semibold ${isBlocking ? 'text-success-fg' : 'text-danger-fg'}`}>
+                <span className={`text-xs font-semibold ${isBlocking ? 'text-success-fg' : 'text-danger-fg'}`}>
                   {isBlocking ? 'Active' : 'Off'}
                 </span>
               </div>
@@ -365,7 +366,7 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="h-5 px-1.5 text-[10px] w-fit mt-0.5"
+                  className="touch-target h-auto px-1.5 text-xs w-fit mt-0.5"
                   onClick={() => {
                     if (isBlocking) {
                       setShowDurations(true);
@@ -407,11 +408,11 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
 
         {/* Compact duration picker */}
         {showDurations && (
-          <div className="flex flex-wrap gap-1">
+          <div role="group" aria-label="Disable blocking for" className="flex flex-wrap gap-1">
             {DISABLE_DURATIONS.map((d) => (
-              <Button key={d.label} size="sm" variant="outline" className="h-5 px-1.5 text-[9px] border-border-strong" onClick={() => handleDisable(d.seconds)}>{d.label}</Button>
+              <Button key={d.label} size="sm" variant="outline" className="touch-target h-auto px-1.5 text-xs border-border-strong" onClick={() => handleDisable(d.seconds)}>{d.label}</Button>
             ))}
-            <Button size="sm" variant="ghost" className="h-5 px-1 text-[9px] text-muted-foreground" onClick={() => setShowDurations(false)}>✕</Button>
+            <Button size="sm" variant="ghost" aria-label="Cancel" className="touch-target h-auto px-1 text-muted-foreground" onClick={() => setShowDurations(false)}><X className="h-3.5 w-3.5" aria-hidden="true" /></Button>
           </div>
         )}
       </div>
@@ -423,7 +424,7 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
     <div ref={containerRef} className="flex h-full flex-col gap-2 p-2">
       {/* Staleness indicator */}
       {isStale && (
-        <div className="flex items-center gap-1.5 rounded-md bg-warning/10 px-3 py-1.5 text-[11px] text-warning-fg">
+        <div className="flex items-center gap-1.5 rounded-md bg-warning/10 px-3 py-1.5 text-xs text-warning-fg">
           <AlertTriangle className="h-3.5 w-3.5" />
           Data may be stale — Pi-hole not responding
         </div>
@@ -448,7 +449,7 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
         {/* System panel */}
         {hasSystem && health && (
           <div className="widget-panel flex-1 rounded-lg border px-3.5 py-2.5">
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               System
             </p>
             {health.cpu !== null && (
@@ -472,7 +473,7 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
         {/* Query Stats panel */}
         {hasQueries && (
           <div className="widget-panel flex-1 rounded-lg border px-3.5 py-2.5">
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Query Stats
             </p>
             <StatRow icon={Search} label="Total Queries" value={formatNumber(stats.totalQueries)} iconColor="text-info-fg" />

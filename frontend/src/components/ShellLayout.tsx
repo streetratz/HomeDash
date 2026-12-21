@@ -343,7 +343,7 @@ export function ShellLayout({
                 {user ? (
                   <>
                     <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                         {user.displayName
                           .split(' ')
                           .slice(0, 2)

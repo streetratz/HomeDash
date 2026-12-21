@@ -52,7 +52,7 @@ function DayDots({ colors, collections }: { colors: readonly string[]; collectio
         />
       ))}
       {total > MAX_DOTS && (
-        <span className="text-[9px] leading-none text-muted-foreground">+{total - MAX_DOTS}</span>
+        <span className="text-xs leading-none text-muted-foreground">+{total - MAX_DOTS}</span>
       )}
     </span>
   );
@@ -386,7 +386,7 @@ export function FullScreenCalendar({
                       collections={collectionGroup?.streams.length ?? 0}
                     />
                     {collectionGroup && (
-                      <div className="hidden w-full space-y-px text-[10px] sm:block">
+                      <div className="hidden w-full space-y-px text-xs sm:block">
                         {collectionGroup.streams.slice(0, 2).map((s) => (
                           <p key={s.key} className="truncate text-foreground">
                             {s.name}
@@ -408,7 +408,7 @@ export function FullScreenCalendar({
                           return (
                             <div
                               key={evt.id}
-                              className="flex items-center gap-1 truncate rounded px-1 py-px text-[10px] leading-tight"
+                              className="flex items-center gap-1 truncate rounded px-1 py-px text-xs leading-tight"
                               style={{
                                 backgroundColor: `${color}20`,
                                 borderLeft: `2px solid ${color}`,
@@ -419,7 +419,7 @@ export function FullScreenCalendar({
                           );
                         })}
                         {dayEvents.length > 3 && (
-                          <span className="px-1 text-[9px] text-muted-foreground">
+                          <span className="px-1 text-xs text-muted-foreground">
                             +{dayEvents.length - 3} more
                           </span>
                         )}
@@ -508,7 +508,7 @@ export function FullScreenCalendar({
                       </div>
                       {/* Source badge — uses configured name from settings */}
                       {source?.name && (
-                        <span className="mt-0.5 inline-flex max-w-[40%] shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
+                        <span className="mt-0.5 inline-flex max-w-[40%] shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">
                           <span
                             aria-hidden="true"
                             className="h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-inset ring-foreground/15"

@@ -95,7 +95,7 @@ export function TodoConfigForm({ config, onChange }: WidgetConfigFormProps) {
                   />
                 )}
                 <span className="text-sm">{list.name}</span>
-                <span className="ml-auto text-[10px] text-muted-foreground">
+                <span className="ml-auto text-xs text-muted-foreground">
                   {PROVIDER_LABELS[list.providerType] ?? list.providerType}
                 </span>
               </label>

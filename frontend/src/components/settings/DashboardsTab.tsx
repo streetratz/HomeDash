@@ -195,7 +195,7 @@ export function DashboardsTab() {
                       {dash.name}
                     </CardTitle>
                     {isActive && (
-                      <Badge variant="default" className="text-[10px]">Active</Badge>
+                      <Badge variant="default" className="text-xs">Active</Badge>
                     )}
                   </div>
                   <div className="flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">

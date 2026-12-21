@@ -37,7 +37,7 @@ export function LibraryItemsView({
               key={`${item.uri}-${i}`}
               className="group flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-foreground/[0.06] transition-colors"
             >
-              <span className="text-[9px] text-muted-foreground w-5 text-right flex-shrink-0">{i + 1}</span>
+              <span className="text-xs text-muted-foreground w-5 text-right flex-shrink-0">{i + 1}</span>
               <div className="w-8 h-8 rounded overflow-hidden bg-foreground/[0.06] flex-shrink-0">
                 {item.imageUrl ? (
                   <img
@@ -53,9 +53,9 @@ export function LibraryItemsView({
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[11px] text-foreground truncate">{item.title}</p>
+                <p className="text-xs text-foreground truncate">{item.title}</p>
                 {(item.artist || item.album) && (
-                  <p className="text-[9px] text-muted-foreground truncate">
+                  <p className="text-xs text-muted-foreground truncate">
                     {[item.artist, item.album].filter(Boolean).join(' · ')}
                   </p>
                 )}
@@ -103,11 +103,11 @@ export function LibraryItemsView({
                   </div>
                 )}
               </div>
-              <span className="w-full truncate text-center text-[11px] leading-tight text-muted-foreground">
+              <span className="w-full truncate text-center text-xs leading-tight text-muted-foreground">
                 {item.title}
               </span>
               {item.artist && (
-                <span className="-mt-0.5 w-full truncate text-center text-[10px] leading-tight text-muted-foreground">
+                <span className="-mt-0.5 w-full truncate text-center text-xs leading-tight text-muted-foreground">
                   {item.artist}
                 </span>
               )}

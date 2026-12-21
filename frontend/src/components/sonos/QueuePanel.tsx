@@ -48,7 +48,7 @@ export function QueuePanel({ groupId, accent }: QueuePanelProps) {
     <div className="flex flex-col h-full">
       {/* Header with clear button */}
       <div className="flex items-center justify-between mb-2 px-1">
-        <span className="text-[10px] text-muted-foreground">{data.items.length} tracks</span>
+        <span className="text-xs text-muted-foreground">{data.items.length} tracks</span>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <button
@@ -100,7 +100,7 @@ export function QueuePanel({ groupId, accent }: QueuePanelProps) {
                   {isCurrent ? (
                     <span className={`text-xs font-bold ${accent.text}`}>▶</span>
                   ) : (
-                    <span className="text-[10px] text-muted-foreground group-hover:hidden">
+                    <span className="text-xs text-muted-foreground group-hover:hidden">
                       {item.trackNumber}
                     </span>
                   )}
@@ -127,11 +127,11 @@ export function QueuePanel({ groupId, accent }: QueuePanelProps) {
                   <p className={`text-xs truncate ${isCurrent ? accent.text : 'text-foreground'}`}>
                     {item.title}
                   </p>
-                  <p className="text-[10px] text-muted-foreground truncate">{item.artist}</p>
+                  <p className="text-xs text-muted-foreground truncate">{item.artist}</p>
                 </div>
 
                 {/* Duration */}
-                <span className="text-[10px] text-muted-foreground shrink-0">
+                <span className="text-xs text-muted-foreground shrink-0">
                   {item.duration ? formatClock(item.duration) : ''}
                 </span>
               </button>

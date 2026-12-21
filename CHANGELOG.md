@@ -30,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Larger text and touch targets** (#64): widget text is now at least
+  12 px. Small controls in Pi-hole, Docker, the calendar and Sonos grouping
+  are at least 24 px, and 44 px on touch screens. The Pi-hole duration
+  buttons wrap on narrow tiles and end with a named **Cancel** button.
 - **Clearer status and control labels** (#62): System Status shows **Up**,
   **Down** or **Unknown** as text with an icon, not a coloured dot alone.
   Every Spotify control has a name, and Play and Pause say which one they are.

@@ -41,7 +41,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
           className="flex items-center gap-2 px-2"
           data-testid="user-menu-trigger"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
             {initials(user.displayName)}
           </span>
           <span className="hidden text-sm text-muted-foreground sm:block" data-testid="user-display-name">

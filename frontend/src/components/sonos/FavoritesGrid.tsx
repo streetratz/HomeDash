@@ -90,7 +90,7 @@ export function FavoritesGrid({
                     );
                   })()}
               </div>
-              <span className="text-[10px] text-muted-foreground truncate w-full leading-tight">
+              <span className="text-xs text-muted-foreground truncate w-full leading-tight">
                 {fav.name}
               </span>
             </button>

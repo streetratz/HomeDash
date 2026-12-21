@@ -71,7 +71,7 @@ export function PhotoFrameConfigForm({ config, onChange }: WidgetConfigFormProps
           </Button>
         </div>
         {sources.length === 0 && !isLoading && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             No photo sources configured. Add one in Settings → Integrations → Photo Sources.
           </p>
         )}

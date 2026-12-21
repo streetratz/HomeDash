@@ -144,7 +144,7 @@ export function BrowsePanel({
 
       {discoveredServices?.completeness === 'observed' &&
         discoveredServices.services.length > 0 && (
-          <p className="mb-3 hidden text-[10px] text-muted-foreground sm:block">
+          <p className="mb-3 hidden text-xs text-muted-foreground sm:block">
             Services are inferred from Sonos favorites and recent playback.
           </p>
         )}

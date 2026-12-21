@@ -244,7 +244,7 @@ export function WeatherWidget({ widget }: WidgetDisplayProps) {
                 </p>
               </div>
               {config.locationName && (
-                <p className="text-[11px] text-foreground font-medium" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.5)' }}>
+                <p className="text-xs text-foreground font-medium" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.5)' }}>
                   {config.locationName}
                 </p>
               )}

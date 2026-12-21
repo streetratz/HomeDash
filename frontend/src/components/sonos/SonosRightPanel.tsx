@@ -60,7 +60,7 @@ export function SonosRightPanel({ sonos, householdId, canReset }: SonosRightPane
               type="button"
               onClick={() => setRightTab(tab.id)}
               aria-pressed={isActive}
-              className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg px-1 text-[10px] font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] sm:min-h-0 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs ${
+              className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg px-1 text-xs font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] sm:min-h-0 sm:gap-1.5 sm:px-3 sm:py-1.5 ${
                 isActive
                   ? `${accent.text} bg-foreground/[0.08]`
                   : 'text-muted-foreground can-hover:hover:bg-foreground/[0.04] can-hover:hover:text-foreground'
@@ -69,7 +69,7 @@ export function SonosRightPanel({ sonos, householdId, canReset }: SonosRightPane
               <Icon className="h-3.5 w-3.5" />
               {tab.label}
               {tab.id === 'rooms' && (
-                <span className="rounded-full bg-foreground/[0.06] px-1.5 text-[9px] leading-4 text-muted-foreground">
+                <span className="rounded-full bg-foreground/[0.06] px-1.5 text-xs leading-4 text-muted-foreground">
                   {groups.length}
                 </span>
               )}

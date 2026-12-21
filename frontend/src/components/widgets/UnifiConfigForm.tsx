@@ -92,7 +92,7 @@ export function UnifiConfigForm({ widget, config: displayConfig, onChange }: Wid
           value={baseUrl}
           onChange={(e) => setBaseUrl(e.target.value)}
         />
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           The local IP/hostname of your UniFi gateway (UCG Max, UCG Lite, UDM, etc.)
         </p>
       </div>
@@ -182,11 +182,11 @@ export function UnifiConfigForm({ widget, config: displayConfig, onChange }: Wid
           <p className="text-xs font-medium">Controller certificate</p>
           {config.certificateFingerprint ? (
             <>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Trusted since the first successful connection. If the certificate changes, the
                 widget stops connecting until you trust the new one.
               </p>
-              <p className="break-all text-[11px] text-muted-foreground">
+              <p className="break-all text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">SHA-256 </span>
                 <span className="font-mono">{config.certificateFingerprint}</span>
               </p>
@@ -201,7 +201,7 @@ export function UnifiConfigForm({ widget, config: displayConfig, onChange }: Wid
               </Button>
             </>
           ) : (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               The certificate is trusted on the next successful connection.
             </p>
           )}

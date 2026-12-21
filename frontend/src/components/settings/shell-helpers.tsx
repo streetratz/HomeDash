@@ -84,7 +84,7 @@ export function TimezoneCombobox({
           <option key={tz} value={tz} />
         ))}
       </datalist>
-      <p className="mt-0.5 text-[10px] text-muted-foreground">
+      <p className="mt-0.5 text-xs text-muted-foreground">
         IANA timezone name.{' '}
         <ExternalLink
           href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones"

@@ -125,7 +125,7 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
       {/* Progress bar (mobile) */}
       {progress > 0 && (
         <div className="mt-1.5 flex items-center gap-2 px-1">
-          <span className="text-[10px] tabular-nums text-muted-foreground w-8">
+          <span className="text-xs tabular-nums text-muted-foreground w-8">
             {formatClockMs(displayPosition)}
           </span>
           <div className="flex-1 h-1 rounded-full bg-foreground/10 overflow-hidden cursor-pointer">
@@ -134,7 +134,7 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
               style={{ width: `${progress * 100}%`, backgroundColor: accent.dot }}
             />
           </div>
-          <span className="text-[10px] tabular-nums text-muted-foreground w-8 text-right">
+          <span className="text-xs tabular-nums text-muted-foreground w-8 text-right">
             {formatClockMs(track?.durationMillis ?? 0)}
           </span>
         </div>
@@ -164,7 +164,7 @@ export function MobileNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
             accentColor={accent.range}
             className="flex-1"
           />
-          <span className="w-7 text-right text-[10px] text-muted-foreground">{vol}%</span>
+          <span className="w-7 text-right text-xs text-muted-foreground">{vol}%</span>
           <button
             type="button"
             onClick={toggleShuffle}

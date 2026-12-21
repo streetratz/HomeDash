@@ -155,7 +155,7 @@ function PublicSonosView({
             {track?.artist?.name ?? activeGroup?.name ?? 'Sonos'}
           </div>
         </div>
-        <div className={`flex items-center gap-1.5 text-[10px] ${accent.dim}`}>
+        <div className={`flex items-center gap-1.5 text-xs ${accent.dim}`}>
           <span className={`h-1.5 w-1.5 rounded-full ${isPlaying ? accent.dot : 'bg-foreground/30'}`} />
           <span>{activeGroup?.name ?? 'No room selected'}</span>
           {typeof data.volume?.volume === 'number' && <span>· {data.volume.volume}%</span>}
@@ -421,12 +421,12 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
               key={marqueeText}
               text={marqueeText}
               isPlaying={isPlaying}
-              className="text-[11px] text-foreground font-medium"
+              className="text-xs text-foreground font-medium"
             />
           </div>
         ) : (
           <div className="pointer-events-none relative z-10 shrink-0 px-2 pb-1.5 text-center">
-            <span className="text-[11px] text-muted-foreground">Tap to open player</span>
+            <span className="text-xs text-muted-foreground">Tap to open player</span>
           </div>
         )}
 
@@ -434,7 +434,7 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
           <div
             className={`pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-center justify-center ${accent.btnBg}/15 px-2 py-0.5`}
           >
-            <span className={`text-[9px] ${accent.dim} flex items-center gap-1`}>
+            <span className={`text-xs ${accent.dim} flex items-center gap-1`}>
               <Loader2 className="h-2.5 w-2.5 animate-spin" /> Buffering…
             </span>
           </div>
@@ -596,7 +596,7 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
                     accentColor={accent.range}
                     className="flex-1"
                   />
-                  <span className="text-[10px] text-muted-foreground w-7 text-right tabular-nums">
+                  <span className="text-xs text-muted-foreground w-7 text-right tabular-nums">
                     {vol}%
                   </span>
                 </div>
@@ -619,14 +619,14 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
 
             {/* Room / service row */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground min-w-0">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
                 {activeGroup && (
                   <span className={`h-1.5 w-1.5 rounded-full ${accent.dot} shrink-0`} />
                 )}
                 <span className="truncate">{activeGroup?.name ?? 'No room'}</span>
                 {serviceName && (
                   <span
-                    className={`${accent.text} text-[9px] font-medium opacity-70 ml-1 px-1.5 py-0.5 rounded-full ${accent.bg}`}
+                    className={`${accent.text} text-xs font-medium opacity-70 ml-1 px-1.5 py-0.5 rounded-full ${accent.bg}`}
                   >
                     {accountLabel ?? accent.label}
                   </span>
@@ -676,7 +676,7 @@ function RoomPicker({
   return (
     <div className="relative">
       <button
-        className={`flex items-center gap-1 text-[10px] ${accent.dim} hover:${accent.text} transition-colors min-h-[44px] min-w-[44px] justify-center`}
+        className={`flex items-center gap-1 text-xs ${accent.dim} hover:${accent.text} transition-colors min-h-[44px] min-w-[44px] justify-center`}
         onClick={() => setOpen(!open)}
         title="Switch room"
       >
@@ -686,7 +686,7 @@ function RoomPicker({
       {open && (
         <div className="absolute bottom-full right-0 mb-1 w-52 rounded-md bg-popover/95 border border-border shadow-lg py-1 z-10">
           <div className="px-3 py-1.5 border-b border-border">
-            <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Sonos Rooms ({groups.length})
             </span>
           </div>
@@ -704,14 +704,14 @@ function RoomPicker({
               <Speaker className="h-3 w-3 shrink-0" />
               <div className="min-w-0 flex-1">
                 <span className="truncate block">{g.name}</span>
-                <span className="text-[9px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {g.playerIds.length} speaker{g.playerIds.length !== 1 ? 's' : ''}
                   {g.playbackState === 'PLAYBACK_STATE_PLAYING' && ' · ▶'}
                   {g.playbackState === 'PLAYBACK_STATE_PAUSED' && ' · ⏸'}
                 </span>
               </div>
               {g.id === activeGroupId && (
-                <span className={`text-[9px] ${accent.text} shrink-0`}>●</span>
+                <span className={`text-xs ${accent.text} shrink-0`}>●</span>
               )}
             </button>
           ))}
@@ -764,21 +764,21 @@ function GroupingPanel({
     <div className="rounded-lg border border-border bg-foreground/5 p-2 text-xs space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-muted-foreground font-medium">Group: {group.name}</span>
-        <button onClick={onDone} className={`text-[10px] ${accent.text} hover:opacity-80`}>
+        <button onClick={onDone} className={`text-xs ${accent.text} hover:opacity-80`}>
           Done
         </button>
       </div>
 
       {/* Current group members */}
       <div className="space-y-1">
-        <span className="text-[10px] text-muted-foreground uppercase tracking-wider">In group</span>
+        <span className="text-xs text-muted-foreground uppercase tracking-wider">In group</span>
         {inGroup.map((p) => (
           <div key={p.id} className="flex items-center justify-between py-0.5">
             <div className="flex items-center gap-1.5">
               <Speaker className={`h-3 w-3 ${accent.dim}`} />
               <span className="text-foreground">{p.name}</span>
               {p.id === group.coordinatorId && (
-                <span className={`text-[8px] ${accent.dim} ${accent.btnBg}/10 px-1 rounded`}>
+                <span className={`text-xs ${accent.dim} ${accent.btnBg}/10 px-1 rounded`}>
                   coordinator
                 </span>
               )}
@@ -787,10 +787,11 @@ function GroupingPanel({
               <button
                 onClick={() => removePlayer(p.id)}
                 disabled={modify.isPending}
-                className="p-0.5 text-muted-foreground hover:text-danger-fg transition-colors"
+                className="touch-target flex items-center justify-center rounded text-muted-foreground hover:text-danger-fg transition-colors"
                 title="Remove from group"
+                aria-label={`Remove ${p.name} from group`}
               >
-                <Minus className="h-3 w-3" />
+                <Minus className="h-3 w-3" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -800,7 +801,7 @@ function GroupingPanel({
       {/* Available speakers */}
       {available.length > 0 && (
         <div className="space-y-1 pt-1 border-t border-border">
-          <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Available</span>
+          <span className="text-xs text-muted-foreground uppercase tracking-wider">Available</span>
           {available.map((p) => (
             <div key={p.id} className="flex items-center justify-between py-0.5">
               <div className="flex items-center gap-1.5">
@@ -810,10 +811,11 @@ function GroupingPanel({
               <button
                 onClick={() => addPlayer(p.id)}
                 disabled={modify.isPending}
-                className="p-0.5 text-muted-foreground hover:text-success-fg transition-colors"
+                className="touch-target flex items-center justify-center rounded text-muted-foreground hover:text-success-fg transition-colors"
                 title="Add to group"
+                aria-label={`Add ${p.name} to group`}
               >
-                <Plus className="h-3 w-3" />
+                <Plus className="h-3 w-3" aria-hidden="true" />
               </button>
             </div>
           ))}
@@ -821,7 +823,7 @@ function GroupingPanel({
       )}
 
       {modify.isPending && (
-        <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
           Updating group…
         </div>

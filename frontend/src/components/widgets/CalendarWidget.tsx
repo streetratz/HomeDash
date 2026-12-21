@@ -189,13 +189,14 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
         {config.sourceIds.length > 0 && (
           <div className="flex items-center gap-1">
             {lastSyncLabel && (
-              <span className="text-[10px] text-muted-foreground/60">Synced {lastSyncLabel}</span>
+              <span className="text-xs text-muted-foreground/60">Synced {lastSyncLabel}</span>
             )}
             <Button
               variant="ghost"
               size="icon"
-              className="h-5 w-5"
+              className="touch-target h-6 w-6"
               title="Sync calendars"
+              aria-label="Sync calendars"
               onClick={() => void handleSync()}
               disabled={syncing}
             >

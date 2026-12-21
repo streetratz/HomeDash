@@ -81,7 +81,7 @@ export function SpotifyConfigForm({ config, onChange }: WidgetConfigFormProps) {
       </div>
 
       {/* Settings link */}
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Manage your Spotify connection in{' '}
         <a href="/settings#integrations" className="text-info-fg hover:text-info-fg/80 underline">
           Settings → Integrations
@@ -118,7 +118,7 @@ export function SpotifyConfigForm({ config, onChange }: WidgetConfigFormProps) {
       </div>
 
       {/* Info */}
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Spotify Premium is required for playback control. Free accounts can view
         what&apos;s playing but cannot play, pause, or skip tracks.
       </p>

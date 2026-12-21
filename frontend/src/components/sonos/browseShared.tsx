@@ -87,9 +87,9 @@ export function ItemCard({
           </div>
         )}
       </div>
-      <span className="text-[10px] text-muted-foreground truncate w-full leading-tight">{title}</span>
+      <span className="text-xs text-muted-foreground truncate w-full leading-tight">{title}</span>
       {subtitle && (
-        <span className="text-[9px] text-muted-foreground truncate w-full leading-tight -mt-1">
+        <span className="text-xs text-muted-foreground truncate w-full leading-tight -mt-1">
           {subtitle}
         </span>
       )}

@@ -232,7 +232,7 @@ function PiholeConnectionRow({
         </div>
         <p className="truncate text-xs text-muted-foreground">{connection.baseUrl}</p>
         {connection.linkedWidgets > 0 && (
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {connection.linkedWidgets} linked widget{connection.linkedWidgets !== 1 ? 's' : ''}
           </p>
         )}
@@ -913,7 +913,7 @@ function DockerConnectionRow({
         </div>
         <p className="truncate text-xs text-muted-foreground">{connection.dockerUrl}</p>
         {connection.linkedWidgets > 0 && (
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {connection.linkedWidgets} linked widget{connection.linkedWidgets !== 1 ? 's' : ''}
           </p>
         )}
