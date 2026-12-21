@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiClient } from '../lib/apiClient.js';
 import { generateUUID } from '../lib/uuid.js';
+import { stackPhoneLayout } from '../lib/gridFit.js';
 import { dashboardKeys, type PlaceholderView, type WidgetView } from './dashboards.js';
 import { bootstrapKeys } from './bootstrap.js';
 import type { PublicVisibility } from './widgetVisibility.js';
@@ -69,6 +70,8 @@ export interface EditModeState {
   updatePlaceholderPosition: (stableKey: string, x: number, y: number, w: number, h: number) => void;
   updateBreakpointPosition: (stableKey: string, breakpoint: string, x: number, y: number, w: number, h: number) => void;
   copyLayoutToSmaller: (fromBreakpoint: string) => void;
+  /** Save a phone (xxs) stacking order for every placeholder (#57). */
+  setPhoneOrder: (orderedKeys: readonly string[]) => void;
   addPlaceholder: () => string;
   removePlaceholder: (stableKey: string) => void;
   updatePlaceholderConfig: (stableKey: string, updates: Partial<Pick<PlaceholderDraft, 'title' | 'borderColor' | 'borderSize' | 'opacity' | 'backgroundStyle' | 'backgroundColor' | 'showBorder' | 'showTitle' | 'titleStyle' | 'childLayout'>>) => void;
@@ -268,6 +271,24 @@ export function useEditMode(
     [markDirty],
   );
 
+  const setPhoneOrder = useCallback(
+    (orderedKeys: readonly string[]) => {
+      setEditLayout((prev) => {
+        const byKey = new Map(prev.map((d) => [d.stableKey, d]));
+        const ordered = orderedKeys.flatMap((key) => byKey.get(key) ?? []);
+        const rest = prev.filter((d) => !orderedKeys.includes(d.stableKey));
+        const stacked = new Map(
+          stackPhoneLayout([...ordered, ...rest].map((d) => ({ i: d.stableKey, h: d.h }))).map(
+            ({ i, ...pos }) => [i, pos],
+          ),
+        );
+        return prev.map((d) => ({ ...d, layouts: { ...(d.layouts ?? {}), xxs: stacked.get(d.stableKey)! } }));
+      });
+      markDirty();
+    },
+    [markDirty],
+  );
+
   const addPlaceholder = useCallback((): string => {
     const stableKey = generateUUID();
     const newDraft: PlaceholderDraft = {
@@ -288,7 +309,17 @@ export function useEditMode(
       backgroundColor: null,
       widgets: [],
     };
-    setEditLayout((prev) => [...prev, newDraft]);
+    setEditLayout((prev) => {
+      // Keep a saved phone order complete so it stays in use; the new container goes last.
+      if (prev.some((d) => d.layouts?.['xxs'])) {
+        const bottom = Math.max(0, ...prev.map((d) => {
+          const phone = d.layouts?.['xxs'];
+          return phone ? phone.y + phone.h : 0;
+        }));
+        return [...prev, { ...newDraft, layouts: { xxs: { x: 0, y: bottom, w: 1, h: newDraft.h } } }];
+      }
+      return [...prev, newDraft];
+    });
     markDirty();
     return stableKey;
   }, [markDirty]);
@@ -415,6 +446,7 @@ export function useEditMode(
     updatePlaceholderPosition,
     updateBreakpointPosition,
     copyLayoutToSmaller,
+    setPhoneOrder,
     addPlaceholder,
     removePlaceholder,
     updatePlaceholderConfig,

@@ -272,6 +272,7 @@ export function DashboardPage() {
             onActiveBreakpointChange={setActiveBreakpoint}
             onPlaceholderEdit={handlePlaceholderEdit}
             onPlaceholderDelete={handlePlaceholderDelete}
+            onPhoneOrderChange={editMode.setPhoneOrder}
           />
         </PublicViewProvider>
       ) : (
