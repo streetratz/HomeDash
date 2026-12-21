@@ -34,7 +34,7 @@ export function DockerConfigForm({ config, onChange, widget }: WidgetConfigFormP
       <DockerConnectionPicker widgetInstanceId={widgetId} />
 
       {/* ── Display options ──────────────────────────────────────────── */}
-      <div className="space-y-3 border-t border-white/10 pt-4">
+      <div className="space-y-3 border-t border-border pt-4">
         <span className="text-sm font-medium">Display Options</span>
 
         <div className="grid gap-3 sm:grid-cols-2">

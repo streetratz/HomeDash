@@ -143,7 +143,7 @@ export function UnifiConfigForm({ widget, config: displayConfig, onChange }: Wid
 
       {/* Test result */}
       {testMutation.data && (
-        <div className={`flex items-center gap-2 rounded-md p-2 text-xs ${testMutation.data.success ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`}>
+        <div className={`flex items-center gap-2 rounded-md p-2 text-xs ${testMutation.data.success ? 'bg-success/10 text-success-fg' : 'bg-danger/10 text-danger-fg'}`}>
           {testMutation.data.success ? (
             <CheckCircle2 className="h-4 w-4" />
           ) : (

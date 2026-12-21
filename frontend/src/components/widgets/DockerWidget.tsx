@@ -27,13 +27,13 @@ import { useBootstrap } from '../../state/bootstrap.js';
 import { formatUptimeSince } from '../../lib/format.js';
 
 const STATE_COLORS: Record<string, string> = {
-  running: 'bg-emerald-500',
-  paused: 'bg-yellow-500',
-  restarting: 'bg-yellow-500',
-  created: 'bg-blue-500',
-  exited: 'bg-red-500/70',
-  dead: 'bg-red-500/70',
-  removing: 'bg-orange-500',
+  running: 'bg-success-fg',
+  paused: 'bg-warning-fg',
+  restarting: 'bg-warning-fg',
+  created: 'bg-info-fg',
+  exited: 'bg-danger-fg',
+  dead: 'bg-danger-fg',
+  removing: 'bg-warning-fg',
 };
 
 function formatPorts(container: DockerContainer): string {
@@ -81,7 +81,7 @@ function ContainerRow({
 
       {/* Name + image */}
       <div className="min-w-0 flex-1">
-        <div className="truncate font-medium text-foreground/90">{container.name}</div>
+        <div className="truncate font-medium text-foreground">{container.name}</div>
         <div className="truncate text-[10px] text-muted-foreground">{container.image}</div>
       </div>
 
@@ -93,7 +93,7 @@ function ContainerRow({
       )}
 
       {/* Uptime/status */}
-      <span className="shrink-0 text-[10px] text-muted-foreground w-8 text-right">
+      <span className="shrink-0 min-w-8 whitespace-nowrap text-right text-[10px] text-muted-foreground">
         {isRunning ? formatUptimeSince(container.created) : container.state}
       </span>
 
@@ -110,7 +110,7 @@ function ContainerRow({
               title="Start"
               aria-label={`Start ${container.name} on ${hostName}`}
             >
-              <Play className="h-3 w-3 text-emerald-500" />
+              <Play className="h-3 w-3 text-success-fg" />
             </Button>
           )}
           {isRunning && (
@@ -123,7 +123,7 @@ function ContainerRow({
               title="Stop"
               aria-label={`Stop ${container.name} on ${hostName}`}
             >
-              <Square className="h-3 w-3 text-red-400" />
+              <Square className="h-3 w-3 text-danger-fg" />
             </Button>
           )}
           <Button
@@ -196,9 +196,9 @@ function DockerWidgetError({ error, fill = true }: { error: unknown; fill?: bool
         fill ? 'h-full' : 'min-h-28'
       }`}
     >
-      <p className="text-sm font-medium text-status-danger">{copy.title}</p>
+      <p className="text-sm font-medium text-danger-fg">{copy.title}</p>
       {copy.hint && <p className="text-xs text-muted-foreground">{copy.hint}</p>}
-      <p className="max-w-full break-words text-[10px] text-muted-foreground/80">{message}</p>
+      <p className="max-w-full break-words text-[10px] text-muted-foreground">{message}</p>
     </div>
   );
 }
@@ -265,12 +265,12 @@ function DockerHostSection({
         <>
           <div className="flex items-center gap-2 border-b border-border/50 px-3 py-1.5 text-[10px] text-muted-foreground">
             <span className="flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span className="h-1.5 w-1.5 rounded-full bg-success-fg" />
               {runningCount} running
             </span>
             {containers.length - runningCount > 0 && (
               <span className="flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-red-500/70" />
+                <span className="h-1.5 w-1.5 rounded-full bg-danger-fg" />
                 {containers.length - runningCount} stopped
               </span>
             )}
@@ -319,7 +319,7 @@ export function DockerWidget({ widget }: WidgetDisplayProps) {
   if (hosts.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-1 p-4 text-center">
-        <p className="text-sm font-medium text-status-danger">No Docker connection</p>
+        <p className="text-sm font-medium text-danger-fg">No Docker connection</p>
         <p className="text-xs text-muted-foreground">
           Link this widget to a Docker connection in Settings → Integrations.
         </p>

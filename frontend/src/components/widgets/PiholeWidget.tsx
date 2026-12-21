@@ -114,9 +114,9 @@ function StatRow({
   return (
     <div className="flex items-center gap-2 py-1">
       <Icon className={`h-3.5 w-3.5 shrink-0 ${iconColor ?? 'text-muted-foreground'}`} />
-      <span className="flex-1 text-xs light-text-primary">{label}</span>
-      <span className="text-xs font-semibold tabular-nums light-text-primary">{value}</span>
-      {sub && <span className="text-[10px] light-text-secondary">{sub}</span>}
+      <span className="flex-1 text-xs text-foreground">{label}</span>
+      <span className="text-xs font-semibold tabular-nums text-foreground">{value}</span>
+      {sub && <span className="text-[10px] text-muted-foreground">{sub}</span>}
     </div>
   );
 }
@@ -135,7 +135,7 @@ function CompactStatRow({
   return (
     <div className="flex items-center gap-1.5 py-0.5">
       <Icon className={`h-3 w-3 shrink-0 ${iconColor ?? 'text-muted-foreground'}`} />
-      <span className="truncate text-[10px] font-semibold tabular-nums light-text-primary">{value}</span>
+      <span className="truncate text-[10px] font-semibold tabular-nums text-foreground">{value}</span>
     </div>
   );
 }
@@ -174,22 +174,22 @@ function ControlsPanel({
       <div className="flex items-center gap-2.5">
         <span className="relative flex h-3 w-3 shrink-0">
           {isBlocking && (
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-fg opacity-50" />
           )}
-          <span className={`relative inline-flex h-3 w-3 rounded-full ${isBlocking ? 'bg-emerald-400' : 'bg-red-400'}`} />
+          <span className={`relative inline-flex h-3 w-3 rounded-full ${isBlocking ? 'bg-success-fg' : 'bg-danger-fg'}`} />
         </span>
-        <span className={`text-sm font-semibold ${isBlocking ? 'text-emerald-400' : 'text-red-400'}`}>
+        <span className={`text-sm font-semibold ${isBlocking ? 'text-success-fg' : 'text-danger-fg'}`}>
           {isBlocking ? 'Active' : 'Disabled'}
         </span>
 
         {isAdmin && !showDurations && (
           <>
             {setBlocking.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin text-white/40" />
+              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
             ) : isBlocking ? (
-              <Button size="sm" variant="ghost" className="h-6 px-2.5 text-xs text-red-400/70 hover:text-red-300" onClick={() => onShowDurations(true)}>Disable</Button>
+              <Button size="sm" variant="ghost" className="h-6 px-2.5 text-xs text-danger-fg hover:bg-danger/10 hover:text-danger-fg" onClick={() => onShowDurations(true)}>Disable</Button>
             ) : (
-              <Button size="sm" variant="ghost" className="h-6 px-2.5 text-xs text-emerald-400/70 hover:text-emerald-300" onClick={handleEnable}>Enable</Button>
+              <Button size="sm" variant="ghost" className="h-6 px-2.5 text-xs text-success-fg hover:bg-success/10 hover:text-success-fg" onClick={handleEnable}>Enable</Button>
             )}
           </>
         )}
@@ -197,16 +197,16 @@ function ControlsPanel({
 
       {/* Timer when disabled */}
       {!isBlocking && stats.timer != null && stats.timer > 0 && (
-        <span className="text-xs tabular-nums text-white/50">{formatClock(Math.round(stats.timer))}</span>
+        <span className="text-xs tabular-nums text-muted-foreground">{formatClock(Math.round(stats.timer))}</span>
       )}
 
       {/* Duration picker */}
       {isAdmin && showDurations && (
         <div className="flex flex-wrap items-center justify-center gap-1.5">
           {DISABLE_DURATIONS.map((d) => (
-            <Button key={d.label} size="sm" variant="outline" className="h-6 px-2 border-white/20 text-[11px] text-white/80 hover:bg-white/10" onClick={() => onDisable(d.seconds)}>{d.label}</Button>
+            <Button key={d.label} size="sm" variant="outline" className="h-6 px-2 border-border-strong text-[11px] text-foreground hover:bg-accent" onClick={() => onDisable(d.seconds)}>{d.label}</Button>
           ))}
-          <Button size="sm" variant="ghost" className="h-6 px-1.5 text-[11px] text-white/40 hover:text-white/60" onClick={() => onShowDurations(false)}>✕</Button>
+          <Button size="sm" variant="ghost" className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground" onClick={() => onShowDurations(false)}>✕</Button>
         </div>
       )}
     </div>
@@ -345,8 +345,8 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
             <img src={cdnIconUrl('pi-hole')} alt="Pi-hole" className="h-14 w-14 rounded object-contain shrink-0" />
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className={`inline-flex h-2.5 w-2.5 rounded-full ${isBlocking ? 'bg-emerald-400' : 'bg-red-400'}`} />
-                <span className={`text-[10px] font-semibold ${isBlocking ? 'text-emerald-400' : 'text-red-400'}`}>
+                <span className={`inline-flex h-2.5 w-2.5 rounded-full ${isBlocking ? 'bg-success-fg' : 'bg-danger-fg'}`} />
+                <span className={`text-[10px] font-semibold ${isBlocking ? 'text-success-fg' : 'text-danger-fg'}`}>
                   {isBlocking ? 'Active' : 'Off'}
                 </span>
               </div>
@@ -373,9 +373,9 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
         {/* Compact query stats */}
         {hasQueries && (
           <div className="flex flex-col min-w-0">
-            <CompactStatRow icon={Ban} value={`${formatNumber(stats.blockedQueries)} (${stats.percentBlocked.toFixed(0)}%)`} iconColor="text-red-400" />
-            <CompactStatRow icon={Search} value={formatNumber(stats.totalQueries)} iconColor="text-blue-400" />
-            <CompactStatRow icon={Users} value={stats.uniqueClients.toString()} iconColor="text-cyan-400" />
+            <CompactStatRow icon={Ban} value={`${formatNumber(stats.blockedQueries)} (${stats.percentBlocked.toFixed(0)}%)`} iconColor="text-danger-fg" />
+            <CompactStatRow icon={Search} value={formatNumber(stats.totalQueries)} iconColor="text-info-fg" />
+            <CompactStatRow icon={Users} value={stats.uniqueClients.toString()} iconColor="text-muted-foreground" />
           </div>
         )}
 
@@ -383,13 +383,13 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
         {hasSystem && health && (
           <div className="flex flex-col min-w-0">
             {health.cpu !== null && (
-              <CompactStatRow icon={Cpu} value={`${health.cpu.toFixed(0)}%`} iconColor="text-amber-400" />
+              <CompactStatRow icon={Cpu} value={`${health.cpu.toFixed(0)}%`} iconColor="text-warning-fg" />
             )}
             {health.memory !== null && (
-              <CompactStatRow icon={HardDrive} value={`${health.memory.toFixed(0)}%`} iconColor="text-teal-400" />
+              <CompactStatRow icon={HardDrive} value={`${health.memory.toFixed(0)}%`} iconColor="text-muted-foreground" />
             )}
             {health.temp !== null && (
-              <CompactStatRow icon={Thermometer} value={`${health.temp.toFixed(0)}°C`} iconColor="text-rose-400" />
+              <CompactStatRow icon={Thermometer} value={`${health.temp.toFixed(0)}°C`} iconColor="text-muted-foreground" />
             )}
           </div>
         )}
@@ -398,9 +398,9 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
         {showDurations && (
           <div className="flex flex-wrap gap-1">
             {DISABLE_DURATIONS.map((d) => (
-              <Button key={d.label} size="sm" variant="outline" className="h-5 px-1.5 text-[9px] border-white/20" onClick={() => handleDisable(d.seconds)}>{d.label}</Button>
+              <Button key={d.label} size="sm" variant="outline" className="h-5 px-1.5 text-[9px] border-border-strong" onClick={() => handleDisable(d.seconds)}>{d.label}</Button>
             ))}
-            <Button size="sm" variant="ghost" className="h-5 px-1 text-[9px] text-white/40" onClick={() => setShowDurations(false)}>✕</Button>
+            <Button size="sm" variant="ghost" className="h-5 px-1 text-[9px] text-muted-foreground" onClick={() => setShowDurations(false)}>✕</Button>
           </div>
         )}
       </div>
@@ -412,7 +412,7 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
     <div ref={containerRef} className="flex h-full flex-col gap-2 p-2">
       {/* Staleness indicator */}
       {isStale && (
-        <div className="flex items-center gap-1.5 rounded-md bg-yellow-500/20 px-3 py-1.5 text-[11px] text-yellow-300">
+        <div className="flex items-center gap-1.5 rounded-md bg-warning/10 px-3 py-1.5 text-[11px] text-warning-fg">
           <AlertTriangle className="h-3.5 w-3.5" />
           Data may be stale — Pi-hole not responding
         </div>
@@ -437,23 +437,23 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
         {/* System panel */}
         {hasSystem && health && (
           <div className="widget-panel flex-1 rounded-lg border px-3.5 py-2.5">
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider light-text-secondary">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               System
             </p>
             {health.cpu !== null && (
-              <StatRow icon={Cpu} label="CPU" value={`${health.cpu.toFixed(1)}%`} iconColor="text-amber-400" />
+              <StatRow icon={Cpu} label="CPU" value={`${health.cpu.toFixed(1)}%`} iconColor="text-warning-fg" />
             )}
             {health.memory !== null && (
-              <StatRow icon={HardDrive} label="Memory" value={`${health.memory.toFixed(1)}%`} iconColor="text-teal-400" />
+              <StatRow icon={HardDrive} label="Memory" value={`${health.memory.toFixed(1)}%`} iconColor="text-muted-foreground" />
             )}
             {health.temp !== null && (
-              <StatRow icon={Thermometer} label="Temp" value={`${health.temp.toFixed(1)}°C`} iconColor="text-rose-400" />
+              <StatRow icon={Thermometer} label="Temp" value={`${health.temp.toFixed(1)}°C`} iconColor="text-muted-foreground" />
             )}
             {health.load !== null && (
-              <StatRow icon={Gauge} label="Load" value={formatLoad(health.load)} iconColor="text-indigo-400" />
+              <StatRow icon={Gauge} label="Load" value={formatLoad(health.load)} iconColor="text-muted-foreground" />
             )}
             {health.uptime !== null && (
-              <StatRow icon={Clock} label="Uptime" value={formatUptime(health.uptime)} iconColor="text-emerald-400" />
+              <StatRow icon={Clock} label="Uptime" value={formatUptime(health.uptime)} iconColor="text-success-fg" />
             )}
           </div>
         )}
@@ -461,15 +461,15 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
         {/* Query Stats panel */}
         {hasQueries && (
           <div className="widget-panel flex-1 rounded-lg border px-3.5 py-2.5">
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider light-text-secondary">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               Query Stats
             </p>
-            <StatRow icon={Search} label="Total Queries" value={formatNumber(stats.totalQueries)} iconColor="text-blue-400" />
-            <StatRow icon={Ban} label="Blocked" value={formatNumber(stats.blockedQueries)} iconColor="text-red-400" />
-            <StatRow icon={Percent} label="Blocked %" value={`${stats.percentBlocked.toFixed(1)}%`} iconColor="text-orange-400" />
-            <StatRow icon={Users} label="Clients" value={stats.uniqueClients.toString()} iconColor="text-cyan-400" />
+            <StatRow icon={Search} label="Total Queries" value={formatNumber(stats.totalQueries)} iconColor="text-info-fg" />
+            <StatRow icon={Ban} label="Blocked" value={formatNumber(stats.blockedQueries)} iconColor="text-danger-fg" />
+            <StatRow icon={Percent} label="Blocked %" value={`${stats.percentBlocked.toFixed(1)}%`} iconColor="text-warning-fg" />
+            <StatRow icon={Users} label="Clients" value={stats.uniqueClients.toString()} iconColor="text-muted-foreground" />
             {displayConfig.showBlocklistCount !== false && (
-              <StatRow icon={ListFilter} label="Blocklist" value={formatNumber(stats.domainsOnBlocklist)} iconColor="text-purple-400" />
+              <StatRow icon={ListFilter} label="Blocklist" value={formatNumber(stats.domainsOnBlocklist)} iconColor="text-muted-foreground" />
             )}
           </div>
         )}

@@ -98,9 +98,9 @@ export function StocksWidget({ widget }: WidgetDisplayProps) {
       <div className="p-3 space-y-3 animate-pulse">
         {[1, 2].map((i) => (
           <div key={i} className="widget-panel rounded-lg border p-3 space-y-2">
-            <div className="h-5 bg-white/10 rounded w-1/3" />
-            <div className="h-4 bg-white/5 rounded w-full" />
-            <div className="h-4 bg-white/5 rounded w-full" />
+            <div className="h-5 bg-muted rounded w-1/3" />
+            <div className="h-4 bg-muted/60 rounded w-full" />
+            <div className="h-4 bg-muted/60 rounded w-full" />
           </div>
         ))}
       </div>
@@ -143,7 +143,7 @@ function MinimizedView({
 
   return (
     <div className="widget-panel flex items-center justify-between p-3 h-full rounded-lg border">
-      <span className="text-lg font-semibold light-text-primary">
+      <span className="text-lg font-semibold text-foreground">
         {formatCurrency(totalValue, cfg.displayCurrency)}
       </span>
       <ChangeIndicator change={totalChange} changePercent={changePercent} />
@@ -181,9 +181,9 @@ function CompactView({
     <div className="stocks-widget flex flex-col h-full text-xs">
       {/* Sticky Total Header */}
       <div className="widget-panel-header shrink-0 flex items-center justify-between border-b px-3 py-2">
-        <span className="font-bold text-indigo-200 dark:text-indigo-200 text-indigo-700 text-sm">Portfolio Total</span>
+        <span className="font-bold text-foreground text-sm">Portfolio Total</span>
         <div className="flex items-center gap-2">
-          <span className="font-mono light-text-primary text-sm font-bold">
+          <span className="font-mono text-foreground text-sm font-bold">
             {formatCurrency(totalValue, cfg.displayCurrency)}
           </span>
           <ChangeIndicator change={totalChange} changePercent={totalChangePercent} compact />
@@ -222,17 +222,17 @@ function CompactView({
             {/* Group Header */}
             <button
               onClick={() => toggleGroup(group.id)}
-              className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-white/5 dark:hover:bg-white/5 hover:bg-black/5 transition-colors"
+              className="w-full flex items-center justify-between px-3 py-1.5 hover:bg-accent/50 transition-colors"
             >
               <div className="flex items-center gap-1.5">
                 {isCollapsed
-                  ? <ChevronRight className="h-3 w-3 light-text-secondary" />
-                  : <ChevronDown className="h-3 w-3 light-text-secondary" />
+                  ? <ChevronRight className="h-3 w-3 text-muted-foreground" />
+                  : <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 }
-                <span className="font-semibold light-text-primary">{group.name}</span>
+                <span className="font-semibold text-foreground">{group.name}</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="font-mono light-text-primary">
+                <span className="font-mono text-foreground">
                   {formatCurrency(groupValue, cfg.displayCurrency)}
                 </span>
                 <ChangeIndicator change={groupChange} changePercent={groupChangePercent} compact />
@@ -241,7 +241,7 @@ function CompactView({
 
             {/* Ticker rows */}
             {!isCollapsed && (
-              <div className="border-t border-white/10 dark:border-white/10 border-border px-3 py-2 space-y-1">
+              <div className="border-t border-border px-3 py-2 space-y-1">
                 {group.tickers
                   .filter((ticker) => {
                     if (!cfg.hideZeroUnits) return true;
@@ -264,22 +264,22 @@ function CompactView({
                       className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 text-left"
                     >
                       <div className="min-w-0">
-                        <span className="font-mono font-medium light-text-primary">
+                        <span className="font-mono font-medium text-foreground">
                           {ticker.symbol}
                         </span>
-                        <span className="ml-2 font-mono text-[10px] light-text-secondary">
+                        <span className="ml-2 font-mono text-[10px] text-muted-foreground">
                           {formatPrice(q.price, group.currency)}
                         </span>
                       </div>
                       <span className="shrink-0 justify-self-end">
                         <ChangeIndicator change={q.change} changePercent={q.changePercent} compact />
                       </span>
-                      <span className="truncate text-[10px] light-text-secondary">
+                      <span className="truncate text-[10px] text-muted-foreground">
                         {qty > 0
                           ? `${qty % 1 === 0 ? qty : qty.toFixed(2)} units · avg ${formatPrice(averageCost, group.currency)}`
                           : 'Watchlist only'}
                       </span>
-                      <span className="justify-self-end font-mono text-[10px] tabular-nums light-text-secondary">
+                      <span className="justify-self-end font-mono text-[10px] tabular-nums text-muted-foreground">
                         {qty > 0 ? formatCurrency(holdingValue, cfg.displayCurrency) : '—'}
                       </span>
                     </div>
@@ -308,7 +308,7 @@ function ChangeIndicator({
 }) {
   const isPositive = change > 0;
   const isNegative = change < 0;
-  const color = isPositive ? 'text-green-400 dark:text-green-400 text-green-600' : isNegative ? 'text-red-400 dark:text-red-400 text-red-600' : 'light-text-secondary';
+  const color = isPositive ? 'text-success-fg' : isNegative ? 'text-danger-fg' : 'text-muted-foreground';
   const Icon = isPositive ? TrendingUp : isNegative ? TrendingDown : Minus;
   const size = compact ? 'h-3 w-3' : 'h-4 w-4';
 
