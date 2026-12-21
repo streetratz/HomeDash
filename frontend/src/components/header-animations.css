@@ -363,19 +363,15 @@
   background: hsl(330 66% 95% / 0.68) !important;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .header-anim-aurora-bg::before,
-  .header-anim-aurora-australis-bg::before,
-  .header-anim-aurora-bg::after,
-  .header-anim-aurora-australis-bg::after,
-  .header-anim-aurora-title,
-  .header-anim-aurora-australis-title {
-    animation: none;
-  }
+/* Reduced motion (see state/motion.ts): hold every header effect still. */
+:root.reduce-motion [class*='header-anim-'],
+:root.reduce-motion [class*='header-anim-']::before,
+:root.reduce-motion [class*='header-anim-']::after {
+  animation: none;
+}
 
-  .header-anim-aurora-bg::after,
-  .header-anim-aurora-australis-bg::after {
-    opacity: 0.72;
-    transform: none;
-  }
+:root.reduce-motion .header-anim-aurora-bg::after,
+:root.reduce-motion .header-anim-aurora-australis-bg::after {
+  opacity: 0.72;
+  transform: none;
 }

@@ -12,12 +12,14 @@ import { ThemeModeControl } from './ThemeModeControl.js';
 import { Label } from '../ui/label.js';
 import { Input } from '../ui/input.js';
 import { Button } from '../ui/button.js';
+import { Switch } from '../ui/switch.js';
 import {
   useUserPreferences,
   useUpdateUserPreferences,
   useUpdateProfile,
   useChangePassword,
 } from '../../state/settings.js';
+import { setDeviceReduceMotion, useMotionPreference } from '../../state/motion.js';
 import { useAdminDashboards } from '../../state/adminDashboards.js';
 import type { AuthUser } from '../../state/bootstrap.js';
 import { FieldRow } from './FieldRow.js';
@@ -103,6 +105,8 @@ function AccountSection({ user }: GeneralTabProps) {
           <ThemeModeControl user={user} labelledBy="theme-mode-label" />
         </div>
 
+        <ReduceMotionRow />
+
         {/* Password — collapsible */}
         <div className="border-t pt-4">
           <button
@@ -117,6 +121,31 @@ function AccountSection({ user }: GeneralTabProps) {
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+// ── Reduce motion (stored on this device only) ───────────────────────────────
+
+function ReduceMotionRow() {
+  const { deviceReduce, systemReduce } = useMotionPreference();
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="space-y-0.5">
+        <Label htmlFor="reduce-motion">Reduce motion</Label>
+        <p id="reduce-motion-hint" className="text-sm text-muted-foreground">
+          {systemReduce
+            ? 'This device already asks for less motion, so effects stay off.'
+            : 'Holds weather, photo and header effects still on this device.'}
+        </p>
+      </div>
+      <Switch
+        id="reduce-motion"
+        aria-describedby="reduce-motion-hint"
+        checked={deviceReduce || systemReduce}
+        disabled={systemReduce}
+        onCheckedChange={setDeviceReduceMotion}
+      />
+    </div>
   );
 }
 

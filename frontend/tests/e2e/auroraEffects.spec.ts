@@ -58,4 +58,24 @@ test.describe('reduced motion', () => {
 
     expect(animations).toEqual({ widget: 'none', header: 'none' });
   });
+
+  test('the device Reduce motion switch stills effects without an OS setting', async ({ page }) => {
+    await page.goto('/settings?tab=general');
+    const toggle = page.getByRole('switch', { name: 'Reduce motion' });
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect(page.locator('html')).toHaveClass(/reduce-motion/);
+
+    await addAuroraFixtures(page);
+    const header = await page.evaluate(
+      () =>
+        getComputedStyle(document.querySelector('[data-testid="aurora-header-fixture"]')!, '::after')
+          .animationName,
+    );
+    expect(header).toBe('none');
+
+    await page.goto('/settings?tab=general');
+    await page.getByRole('switch', { name: 'Reduce motion' }).click();
+    await expect(page.locator('html')).not.toHaveClass(/reduce-motion/);
+  });
 });

@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.3.24-blue)
+![Main Version](https://img.shields.io/badge/main-v3.3.25-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.3.0-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -36,7 +36,7 @@ HomeDash ships with **15 widget types** that you can place on any dashboard:
 | **Weather** | Current conditions for any location with °C/°F toggle |
 | **Todo List** | Task lists with sorting, grouping, and completion tracking. Optional Microsoft To Do sync. |
 | **Links** | Links to your apps and sites as an icon grid, a compact list, or one large hero tile, with icons from the selfh.st icon library. Replaces the former Links List, Single Link and App Shortcuts widgets. |
-| **Photo Frame** | Rotating slideshow from local folders with crossfade transitions, shuffle, and captions |
+| **Photo Frame** | Rotating slideshow from local folders with crossfade transitions, shuffle, captions, and a pause/resume button |
 | **Clock / Date** | Time and date display for any timezone; 12/24-hour format with optional seconds |
 | **Markdown / Notes** | Formatted text display — notes, documentation, reference info |
 | **Iframe (legacy)** | No longer offered for new tiles: the security policy blocks embedding, so existing tiles open their URL in a new tab. Use **Links** (hero style) instead. |
@@ -121,6 +121,7 @@ Customize from **Settings → Appearance** (admin only):
 - **Clock Strip** — display up to 6 timezone clocks in the header (1 home + 5 additional)
 - **Screensaver** — idle detection with configurable timeout and transition effects (fade, blur, slide)
 - **Themes** — light, dark or follow the system setting; applies everywhere with no flash on load
+- **Reduce motion** — in **Settings → General**, any signed-in user can hold weather, photo and header effects still on the current device. Your system's reduced-motion setting is always respected.
 
 ---
 

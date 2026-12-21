@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
+import './state/motion.js';
 import { QueryProvider } from './state/queryClient.js';
 import { AppRouter } from './app/router.js';
 import { Toaster } from './components/ui/sonner.js';

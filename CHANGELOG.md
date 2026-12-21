@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Reduce motion and pause controls** (#63): weather, header and Pi-hole
+  effects now stay still when your system asks for reduced motion. A new
+  **Reduce motion** switch in **Settings → General** does the same on just
+  this device, for example a wall tablet. Photo Frame has a **Pause
+  slideshow** button that works with touch and keyboard, not only on hover.
 - **Move and resize tiles without dragging** (#61): in Edit Mode each tile
   has a **Move or resize** button. Its menu moves the tile one cell at a time
   and makes it wider, narrower, taller or shorter. Arrow keys move it and

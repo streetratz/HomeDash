@@ -1,15 +1,10 @@
 import { useTextOverflow } from '../../hooks/useTextOverflow';
+import { useReducedMotion } from '../../state/motion.js';
 
 interface MarqueeTextProps {
   text: string;
   isPlaying: boolean;
   className?: string;
-}
-
-/** Check if the user prefers reduced motion */
-function usePrefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** Calculate marquee duration based on text length — longer text scrolls proportionally */
@@ -23,12 +18,12 @@ function getMarqueeDuration(text: string): string {
  * - When text fits: renders static with truncation
  * - When text overflows + playing: renders with marquee animation (duplicated for seamless loop)
  * - When text overflows + paused: renders static truncated
- * - Respects prefers-reduced-motion: always static
+ * - Respects reduced motion (OS or device setting): always static
  * - Duration scales with text length for natural pacing
  */
 export function MarqueeText({ text, isPlaying, className = '' }: MarqueeTextProps) {
   const [ref, overflows] = useTextOverflow<HTMLDivElement>();
-  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotion = useReducedMotion();
 
   const shouldAnimate = overflows && isPlaying && !reducedMotion;
 
