@@ -41,6 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Route guards declared up front** (#74): backend routes declare their
+  sign-in, admin and CSRF checks as route hooks instead of calling them inside
+  each handler, and a test now fails if a new route is missing them. Weather,
+  geocode and asset upload routes moved to their own modules. No API or
+  behaviour change.
+
 - **Consistent time, size and duration formats** (#73): widgets and settings now
   share one set of formatters. Uptime shows two units everywhere (`2h 5m`,
   including Docker containers, and seconds under a minute). Relative times read

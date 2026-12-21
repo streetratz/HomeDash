@@ -12,15 +12,12 @@ import * as jobService from '../services/scheduledJobService.js';
 
 export function registerAdminScheduledJobRoutes(app: FastifyInstance): void {
   // List all jobs
-  app.get('/api/admin/scheduled-jobs', async (request, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/scheduled-jobs', { preHandler: [requireAdmin] }, async (request, reply) => {
     return reply.send({ jobs: jobService.listJobs() });
   });
 
   // Create job
-  app.post('/api/admin/scheduled-jobs', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/scheduled-jobs', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = validate(createScheduledJobSchema, request.body);
     const job = jobService.createJob({
       ...body,
@@ -31,9 +28,7 @@ export function registerAdminScheduledJobRoutes(app: FastifyInstance): void {
   });
 
   // Update job
-  app.put('/api/admin/scheduled-jobs/:id', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put('/api/admin/scheduled-jobs/:id', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const body = validate(updateScheduledJobSchema, request.body);
     try {
@@ -49,9 +44,7 @@ export function registerAdminScheduledJobRoutes(app: FastifyInstance): void {
   });
 
   // Delete job
-  app.delete('/api/admin/scheduled-jobs/:id', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.delete('/api/admin/scheduled-jobs/:id', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     try {
       const deleted = jobService.deleteJob(id);
@@ -66,9 +59,7 @@ export function registerAdminScheduledJobRoutes(app: FastifyInstance): void {
   });
 
   // Run job immediately
-  app.post('/api/admin/scheduled-jobs/:id/run', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/scheduled-jobs/:id/run', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     try {
       const result = await jobService.runJobNow(id);

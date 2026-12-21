@@ -79,21 +79,17 @@ async function rejectDisallowedEndpoint(
 
 export function registerConnectionRoutes(app: FastifyInstance): void {
   // ── GET /api/admin/connections ─────────────────────────────────────────
-  app.get('/api/admin/connections', async (request, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/connections', { preHandler: [requireAdmin] }, async (request, reply) => {
     return reply.status(200).send(listAllConnections());
   });
 
   // ─── Pi-hole connections ──────────────────────────────────────────────
 
-  app.get('/api/admin/connections/pihole', async (request, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/connections/pihole', { preHandler: [requireAdmin] }, async (request, reply) => {
     return reply.status(200).send(listPiholeConnections());
   });
 
-  app.post('/api/admin/connections/pihole', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/connections/pihole', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = validate(CreatePiholeConnectionSchema, request.body);
     const conn = createPiholeConnection(
       body.name ?? 'Pi-hole',
@@ -104,25 +100,18 @@ export function registerConnectionRoutes(app: FastifyInstance): void {
     return reply.status(201).send(conn);
   });
 
-  app.put<IdParams>('/api/admin/connections/pihole/:id', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put<IdParams>('/api/admin/connections/pihole/:id', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = validate(UpdatePiholeConnectionSchema, request.body);
     const conn = updatePiholeConnection(request.params.id, body);
     return reply.status(200).send(conn);
   });
 
-  app.delete<IdParams>('/api/admin/connections/pihole/:id', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.delete<IdParams>('/api/admin/connections/pihole/:id', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     deletePiholeConnection(request.params.id);
     return reply.status(204).send();
   });
 
-  app.post<IdParams>('/api/admin/connections/pihole/:id/test', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
+  app.post<IdParams>('/api/admin/connections/pihole/:id/test', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = request.body as { baseUrl?: string; apiToken?: string } | undefined;
 
     let baseUrl: string;
@@ -156,38 +145,29 @@ export function registerConnectionRoutes(app: FastifyInstance): void {
 
   // ─── Docker connections ───────────────────────────────────────────────
 
-  app.get('/api/admin/connections/docker', async (request, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/connections/docker', { preHandler: [requireAdmin] }, async (request, reply) => {
     return reply.status(200).send(listDockerConnections());
   });
 
-  app.post('/api/admin/connections/docker', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/connections/docker', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = validate(CreateDockerConnectionSchema, request.body);
     const conn = createDockerConnection(body.name ?? 'Docker', body.dockerUrl);
     return reply.status(201).send(conn);
   });
 
-  app.put<IdParams>('/api/admin/connections/docker/:id', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put<IdParams>('/api/admin/connections/docker/:id', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = validate(UpdateDockerConnectionSchema, request.body);
     const conn = updateDockerConnection(request.params.id, body);
     return reply.status(200).send(conn);
   });
 
-  app.delete<IdParams>('/api/admin/connections/docker/:id', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.delete<IdParams>('/api/admin/connections/docker/:id', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     deleteDockerConnection(request.params.id);
     return reply.status(204).send();
   });
 
   // Test a docker connection without saving (new connection form)
-  app.post('/api/admin/connections/docker/test', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/connections/docker/test', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = request.body as { dockerUrl?: string } | undefined;
     if (!body?.dockerUrl) {
       return reply.status(400).send({ success: false, message: 'dockerUrl is required' });
@@ -198,10 +178,7 @@ export function registerConnectionRoutes(app: FastifyInstance): void {
     return reply.status(200).send(result);
   });
 
-  app.post<IdParams>('/api/admin/connections/docker/:id/test', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
+  app.post<IdParams>('/api/admin/connections/docker/:id/test', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = request.body as { dockerUrl?: string } | undefined;
 
     let dockerUrl: string;
@@ -234,9 +211,7 @@ export function registerConnectionRoutes(app: FastifyInstance): void {
 
   app.post<{
     Body: { widgetInstanceId: string; connectionType: 'pihole' | 'docker'; connectionId: string };
-  }>('/api/admin/connections/link', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  }>('/api/admin/connections/link', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const { widgetInstanceId, connectionType, connectionId } = request.body;
     linkWidgetToConnection(widgetInstanceId, connectionType, connectionId);
     reply.send({ ok: true });
@@ -244,18 +219,14 @@ export function registerConnectionRoutes(app: FastifyInstance): void {
 
   app.post<{ Body: { widgetInstanceId: string; connectionType: 'pihole' | 'docker' } }>(
     '/api/admin/connections/unlink',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const { widgetInstanceId, connectionType } = request.body;
       unlinkWidgetConnection(widgetInstanceId, connectionType);
       reply.send({ ok: true });
     },
   );
 
-  app.put('/api/admin/connections/docker-links', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put('/api/admin/connections/docker-links', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = validate(ReplaceDockerLinksSchema, request.body);
     const hosts = replaceDockerWidgetConnections(body.widgetInstanceId, body.connectionIds);
     return reply.status(200).send({ hosts });
@@ -263,8 +234,7 @@ export function registerConnectionRoutes(app: FastifyInstance): void {
 
   app.get<{ Querystring: { widgetInstanceId: string; connectionType: 'pihole' | 'docker' } }>(
     '/api/admin/connections/resolve',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
+    { preHandler: [requireAdmin] }, async (request, reply) => {
       const { widgetInstanceId, connectionType } = request.query;
       const result = resolveConnection(widgetInstanceId, connectionType);
       reply.send(result ? { connectionId: result.connectionId } : { connectionId: null });

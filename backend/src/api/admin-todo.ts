@@ -28,16 +28,13 @@ import { toggleProviderCompletion } from '../services/todoSyncService.js';
 
 export function registerAdminTodoRoutes(app: FastifyInstance): void {
   // ── GET /api/admin/todo/lists ──────────────────────────────────────────────
-  app.get('/api/admin/todo/lists', async (request, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/todo/lists', { preHandler: [requireAdmin] }, async (request, reply) => {
     const lists = getListsForUser(request.user!.id);
     return reply.status(200).send(lists);
   });
 
   // ── POST /api/admin/todo/lists ─────────────────────────────────────────────
-  app.post('/api/admin/todo/lists', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/todo/lists', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = validate(CreateTodoListSchema, request.body);
     const list = createList(request.user!.id, body);
     return reply.status(201).send(list);
@@ -46,9 +43,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
   // ── PUT /api/admin/todo/lists/:id ──────────────────────────────────────────
   app.put<{ Params: { id: string } }>(
     '/api/admin/todo/lists/:id',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(UpdateTodoListSchema, request.body);
       const list = updateList(request.params.id, body);
       return reply.status(200).send(list);
@@ -58,9 +53,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
   // ── DELETE /api/admin/todo/lists/:id ───────────────────────────────────────
   app.delete<{ Params: { id: string } }>(
     '/api/admin/todo/lists/:id',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       deleteList(request.params.id);
       return reply.status(204).send();
     },
@@ -69,8 +62,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
   // ── GET /api/admin/todo/lists/:listId/items ────────────────────────────────
   app.get<{ Params: { listId: string }; Querystring: { includeCompleted?: string } }>(
     '/api/admin/todo/lists/:listId/items',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
+    { preHandler: [requireAdmin] }, async (request, reply) => {
       const includeCompleted = request.query.includeCompleted !== 'false';
       const items = getItemsForList(request.params.listId, includeCompleted);
       return reply.status(200).send(items);
@@ -80,9 +72,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
   // ── POST /api/admin/todo/lists/:listId/items ───────────────────────────────
   app.post<{ Params: { listId: string } }>(
     '/api/admin/todo/lists/:listId/items',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(CreateTodoItemSchema, request.body);
       const item = createItem(request.params.listId, body);
       return reply.status(201).send(item);
@@ -92,9 +82,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
   // ── PUT /api/admin/todo/items/:id ──────────────────────────────────────────
   app.put<{ Params: { id: string } }>(
     '/api/admin/todo/items/:id',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(UpdateTodoItemSchema, request.body);
 
       // If completion changed, sync to provider (Microsoft/CalDAV) first
@@ -118,9 +106,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
   // ── DELETE /api/admin/todo/items/:id ───────────────────────────────────────
   app.delete<{ Params: { id: string } }>(
     '/api/admin/todo/items/:id',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       deleteItem(request.params.id);
       return reply.status(204).send();
     },
@@ -129,9 +115,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
   // ── PUT /api/admin/todo/lists/:listId/reorder ──────────────────────────────
   app.put<{ Params: { listId: string } }>(
     '/api/admin/todo/lists/:listId/reorder',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(ReorderItemsSchema, request.body);
       reorderItems(request.params.listId, body.items);
       return reply.status(204).send();

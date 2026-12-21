@@ -4,8 +4,7 @@
  */
 
 import type { FastifyInstance } from 'fastify';
-import { requireAdmin } from '../auth/requireRole.js';
-import { requireAuth } from '../auth/requireRole.js';
+import { requireAdmin, requireAuthHook } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import { validate, PiholeConfigSchema, PiholeBlockingSchema } from '../lib/validation.js';
 import {
@@ -29,8 +28,7 @@ export function registerPiholeRoutes(app: FastifyInstance): void {
   // stay admin-only.
   app.get<WidgetParams>(
     '/api/pihole/config/:widgetInstanceId',
-    async (request, reply) => {
-      requireAuth(request, reply);
+    { preHandler: [requireAuthHook] }, async (request, reply) => {
       const config = getPiholeConfig(request.params.widgetInstanceId);
       if (!config) {
         return reply.status(200).send({ configured: false });
@@ -42,9 +40,7 @@ export function registerPiholeRoutes(app: FastifyInstance): void {
   // ── PUT /api/pihole/config/:widgetInstanceId ────────────────────────────
   app.put<WidgetParams>(
     '/api/pihole/config/:widgetInstanceId',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(PiholeConfigSchema, request.body);
       const config = savePiholeConfig(
         request.params.widgetInstanceId,
@@ -59,9 +55,7 @@ export function registerPiholeRoutes(app: FastifyInstance): void {
   // ── DELETE /api/pihole/config/:widgetInstanceId ─────────────────────────
   app.delete<WidgetParams>(
     '/api/pihole/config/:widgetInstanceId',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       deletePiholeConfig(request.params.widgetInstanceId);
       return reply.status(204).send();
     },
@@ -70,9 +64,7 @@ export function registerPiholeRoutes(app: FastifyInstance): void {
   // ── POST /api/pihole/config/:widgetInstanceId/test ──────────────────────
   app.post<WidgetParams>(
     '/api/pihole/config/:widgetInstanceId/test',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const { baseUrl, apiToken } = request.body as { baseUrl?: string; apiToken?: string };
       if (!baseUrl || !apiToken) {
         return reply.status(400).send({ success: false, message: 'baseUrl and apiToken are required' });
@@ -86,8 +78,7 @@ export function registerPiholeRoutes(app: FastifyInstance): void {
   // ── GET /api/pihole/stats/:widgetInstanceId ─────────────────────────────
   app.get<WidgetParams>(
     '/api/pihole/stats/:widgetInstanceId',
-    async (request, reply) => {
-      requireAuth(request, reply);
+    { preHandler: [requireAuthHook] }, async (request, reply) => {
       const stats = await fetchStats(request.params.widgetInstanceId);
       return reply.status(200).send(stats);
     },
@@ -96,8 +87,7 @@ export function registerPiholeRoutes(app: FastifyInstance): void {
   // ── GET /api/pihole/system/:widgetInstanceId ────────────────────────────
   app.get<WidgetParams>(
     '/api/pihole/system/:widgetInstanceId',
-    async (request, reply) => {
-      requireAuth(request, reply);
+    { preHandler: [requireAuthHook] }, async (request, reply) => {
       const health = await fetchSystemHealth(request.params.widgetInstanceId);
       return reply.status(200).send(health);
     },
@@ -106,9 +96,7 @@ export function registerPiholeRoutes(app: FastifyInstance): void {
   // ── POST /api/pihole/blocking/:widgetInstanceId ─────────────────────────
   app.post<WidgetParams>(
     '/api/pihole/blocking/:widgetInstanceId',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(PiholeBlockingSchema, request.body);
       const result = await setBlocking(
         request.params.widgetInstanceId,

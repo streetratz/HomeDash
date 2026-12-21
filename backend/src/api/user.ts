@@ -9,7 +9,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { requireAuth } from '../auth/requireRole.js';
+import { requireAuthHook } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import { validate, ThemeModeSchema, UuidSchema, DisplayNameSchema, PasswordSchema } from '../lib/validation.js';
 import {
@@ -49,9 +49,7 @@ const PasswordChangeSchema = z.object({
 
 export function registerUserRoutes(app: FastifyInstance): void {
   // ── T067 (US2): GET /api/user/preferences ─────────────────────────────────
-  app.get('/api/user/preferences', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/user/preferences', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const prefs = getUserPreferences(request.user!.id);
     return reply
       .status(200)
@@ -59,20 +57,14 @@ export function registerUserRoutes(app: FastifyInstance): void {
   });
 
   // ── T067 (US2): PUT /api/user/preferences ─────────────────────────────────
-  app.put('/api/user/preferences', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.put('/api/user/preferences', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const updates = validate(UserPreferencesUpdateSchema, request.body) as UpdateUserPreferencesInput;
     const updated = updateUserPreferences(request.user!.id, updates);
     return reply.status(200).send(updated);
   });
 
   // ── PUT /api/user/profile — update display name ───────────────────────────
-  app.put('/api/user/profile', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.put('/api/user/profile', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const body = validate(ProfileUpdateSchema, request.body);
     const trimmed = body.displayName.trim();
     if (!trimmed) {
@@ -101,10 +93,7 @@ export function registerUserRoutes(app: FastifyInstance): void {
   });
 
   // ── PUT /api/user/password — change own password ──────────────────────────
-  app.put('/api/user/password', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.put('/api/user/password', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const body = validate(PasswordChangeSchema, request.body);
 
     const db = getDb();
@@ -133,8 +122,7 @@ export function registerUserRoutes(app: FastifyInstance): void {
   });
 
   // ── Phase R3: GET /api/dashboards/:dashboardId — authenticated read ─────
-  app.get('/api/dashboards/:dashboardId', async (request: FastifyRequest, reply) => {
-    requireAuth(request, reply);
+  app.get('/api/dashboards/:dashboardId', { preHandler: [requireAuthHook] }, async (request: FastifyRequest, reply) => {
     const id = (request.params as Record<string, string>)['dashboardId'] ?? '';
     const view = getDashboardWithChildren(id);
     return reply.status(200).send(view);

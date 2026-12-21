@@ -64,7 +64,9 @@ export function requirePermission(
   category: PermissionCategory,
   level: PermissionLevel,
 ): (request: FastifyRequest, reply: FastifyReply) => Promise<void> {
-  return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+  // Named so the route inventory test can recognise it as an auth guard.
+  // eslint-disable-next-line @typescript-eslint/require-await
+  return async function requirePermissionHook(request: FastifyRequest, reply: FastifyReply): Promise<void> {
     requireAuth(request, reply);
     const user = request.user!;
     // Admins bypass all permission checks

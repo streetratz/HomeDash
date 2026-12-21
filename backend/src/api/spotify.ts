@@ -5,7 +5,7 @@
 import type { FastifyInstance } from 'fastify';
 import crypto from 'node:crypto';
 import { z } from 'zod';
-import { requireAuth, requireAdmin } from '../auth/requireRole.js';
+import { requireAdmin, requireAuthHook } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import { Errors } from '../lib/errors.js';
 import { errorSummary } from '../lib/logger.js';
@@ -167,9 +167,7 @@ const spotifyLibraryTypeSchema = z.enum(['playlists', 'albums', 'artists', 'trac
 
 export function registerSpotifyRoutes(app: FastifyInstance): void {
   // ── Config: Get Spotify setup status (admin only) ────────────────────────
-  app.get('/api/spotify/config', async (request, reply) => {
-    await requireAdmin(request, reply);
-
+  app.get('/api/spotify/config', { preHandler: [requireAdmin] }, async (request, reply) => {
     const creds = getSpotifyCredentials();
     return reply.status(200).send({
       configured: creds !== null,
@@ -179,10 +177,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Config: Save Spotify credentials (admin only) ──────────────────────
-  app.put('/api/spotify/config', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
+  app.put('/api/spotify/config', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = request.body as {
       clientId?: string;
       clientSecret?: string;
@@ -203,9 +198,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── OAuth: Login redirect ───────────────────────────────────────────────
-  app.get('/api/spotify/login', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/spotify/login', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const creds = getSpotifyCredentials();
     if (!creds) {
       throw Errors.badRequest(
@@ -260,18 +253,13 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── OAuth: Disconnect ───────────────────────────────────────────────────
-  app.post('/api/spotify/disconnect', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.post('/api/spotify/disconnect', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     deleteSpotifyAccount(request.user!.id);
     return reply.status(204).send();
   });
 
   // ── OAuth: Connection status ────────────────────────────────────────────
-  app.get('/api/spotify/status', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/spotify/status', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const account = getSpotifyAccount(request.user!.id);
     if (!account) {
       return reply.status(200).send({ connected: false });
@@ -285,19 +273,14 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Token: Provide access token for Web Playback SDK ───────────────────
-  app.post('/api/spotify/token', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.post('/api/spotify/token', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const token = await getAccessToken(request.user!.id);
     void reply.header('Cache-Control', 'no-store, private');
     return reply.status(200).send({ accessToken: token });
   });
 
   // ── Playback: Now Playing ───────────────────────────────────────────────
-  app.get('/api/spotify/now-playing', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/spotify/now-playing', { preHandler: [requireAuthHook] }, async (request, reply) => {
     // Use /me/player (not /currently-playing) to get device info too
     const data = await spotifyFetch<SpotifyPlaybackState>(request.user!.id, '/me/player');
 
@@ -345,10 +328,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Playback: Play ──────────────────────────────────────────────────────
-  app.put('/api/spotify/play', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.put('/api/spotify/play', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const body = (request.body ?? {}) as {
       uri?: string;
       context_uri?: string;
@@ -377,10 +357,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Playback: Pause ─────────────────────────────────────────────────────
-  app.put('/api/spotify/pause', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.put('/api/spotify/pause', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const body = (request.body ?? {}) as { device_id?: string };
     const qs = body.device_id ? `?device_id=${encodeURIComponent(body.device_id)}` : '';
 
@@ -392,10 +369,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Playback: Next ──────────────────────────────────────────────────────
-  app.post('/api/spotify/next', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.post('/api/spotify/next', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const body = (request.body ?? {}) as { device_id?: string };
     const qs = body.device_id ? `?device_id=${encodeURIComponent(body.device_id)}` : '';
 
@@ -407,10 +381,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Playback: Previous ──────────────────────────────────────────────────
-  app.post('/api/spotify/previous', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.post('/api/spotify/previous', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const body = (request.body ?? {}) as { device_id?: string };
     const qs = body.device_id ? `?device_id=${encodeURIComponent(body.device_id)}` : '';
 
@@ -422,10 +393,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Playback: Volume ────────────────────────────────────────────────────
-  app.put('/api/spotify/volume', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.put('/api/spotify/volume', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const body = request.body as { volume_percent: number; device_id?: string };
     const vol = Math.max(0, Math.min(100, Math.round(body.volume_percent)));
 
@@ -439,9 +407,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Devices: List ───────────────────────────────────────────────────────
-  app.get('/api/spotify/devices', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/spotify/devices', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const data = await spotifyFetch<SpotifyDevicesResponse>(request.user!.id, '/me/player/devices');
 
     const raw = data?.devices ?? [];
@@ -473,10 +439,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Devices: Transfer Playback ──────────────────────────────────────────
-  app.put('/api/spotify/transfer', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.put('/api/spotify/transfer', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const body = request.body as { device_id: string; play?: boolean };
 
     await spotifyCommand(request.user!.id, '/me/player', {
@@ -492,9 +455,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Playlists: User's playlists ────────────────────────────────────────
-  app.get('/api/spotify/playlists', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/spotify/playlists', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const query = request.query as { limit?: string; offset?: string };
     const limit = Math.min(50, Math.max(1, parseInt(query.limit ?? '20', 10)));
     const offset = Math.max(0, parseInt(query.offset ?? '0', 10));
@@ -526,9 +487,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
     });
   });
 
-  app.get('/api/spotify/library/:type', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/spotify/library/:type', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const typeResult = spotifyLibraryTypeSchema.safeParse(
       (request.params as { type?: string }).type,
     );
@@ -647,9 +606,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
   });
 
   // ── Search ──────────────────────────────────────────────────────────────
-  app.get('/api/spotify/search', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/spotify/search', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const query = request.query as {
       q?: string;
       type?: string;

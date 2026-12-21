@@ -4,7 +4,7 @@
  */
 
 import type { FastifyInstance } from 'fastify';
-import { requireAuth } from '../auth/requireRole.js';
+import { requireAuthHook } from '../auth/requireRole.js';
 import { getQuotes, searchSymbol, getCandles, getFxRate, getMarketStatus } from '../services/stock-service.js';
 import { getDb } from '../db/drizzle.js';
 import { appWidgetInstances } from '../db/schema/index.js';
@@ -47,9 +47,7 @@ export function registerStocksRoutes(app: FastifyInstance): void {
   // ── GET /api/stocks/:widgetId/quotes ─────────────────────────────────────
   app.get<WidgetParams>(
     '/api/stocks/:widgetId/quotes',
-    async (request, reply) => {
-      requireAuth(request, reply);
-
+    { preHandler: [requireAuthHook] }, async (request, reply) => {
       const config = getWidgetConfig(request.params.widgetId);
       if (!config) {
         return reply.status(404).send({ error: 'Widget not found or not configured' });
@@ -88,9 +86,7 @@ export function registerStocksRoutes(app: FastifyInstance): void {
   );
 
   // ── GET /api/stocks/search?q=<query> ─────────────────────────────────────
-  app.get<SearchQuery>('/api/stocks/search', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get<SearchQuery>('/api/stocks/search', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const query = request.query.q?.trim();
     if (!query || query.length < 1) {
       return reply.status(200).send({ results: [] });
@@ -103,9 +99,7 @@ export function registerStocksRoutes(app: FastifyInstance): void {
   // ── GET /api/stocks/:widgetId/candles?days=5 ─────────────────────────────
   app.get<CandlesQuery>(
     '/api/stocks/:widgetId/candles',
-    async (request, reply) => {
-      requireAuth(request, reply);
-
+    { preHandler: [requireAuthHook] }, async (request, reply) => {
       const config = getWidgetConfig(request.params.widgetId);
       if (!config) {
         return reply.status(404).send({ error: 'Widget not found or not configured' });
@@ -128,9 +122,7 @@ export function registerStocksRoutes(app: FastifyInstance): void {
   // ── GET /api/stocks/:widgetId/market-status ──────────────────────────────
   app.get<WidgetParams>(
     '/api/stocks/:widgetId/market-status',
-    async (request, reply) => {
-      requireAuth(request, reply);
-
+    { preHandler: [requireAuthHook] }, async (request, reply) => {
       const config = getWidgetConfig(request.params.widgetId);
       if (!config) {
         return reply.status(404).send({ error: 'Widget not found or not configured' });

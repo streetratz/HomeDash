@@ -10,6 +10,8 @@ import { registerPublicRoutes } from './public.js';
 import { registerAuthRoutes } from './auth.js';
 import { registerUserRoutes } from './user.js';
 import { registerAdminRoutes } from './admin.js';
+import { registerAdminAssetRoutes } from './admin-assets.js';
+import { registerWeatherRoutes } from './weather.js';
 import { registerAssetsRoutes } from './assets.js';
 import { registerAuthOAuthRoutes } from './auth-oauth.js';
 import { registerCalendarRoutes } from './admin-calendar.js';
@@ -54,6 +56,8 @@ export function registerAllRoutes(app: FastifyInstance): void {
 
   // Admin-only API
   registerAdminRoutes(app);
+  registerAdminAssetRoutes(app);
+  registerWeatherRoutes(app);
 
   // Calendar source CRUD + events read API
   registerCalendarRoutes(app);
