@@ -4,7 +4,7 @@
 
 import type { FastifyInstance } from 'fastify';
 import crypto from 'node:crypto';
-import { requireAuth } from '../auth/requireRole.js';
+import { requireAuthHook } from '../auth/requireRole.js';
 import { requireAdmin } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import { validate, UuidSchema } from '../lib/validation.js';
@@ -62,9 +62,7 @@ export function _clearPendingStates(): void {
 
 export function registerAuthOAuthRoutes(app: FastifyInstance): void {
   // ── T008: GET /api/auth/oauth/microsoft — redirect to Microsoft ──────────
-  app.get('/api/auth/oauth/microsoft', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/auth/oauth/microsoft', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const env = getEnv();
     if (!env.MICROSOFT_CLIENT_ID) {
       throw Errors.badRequest('Microsoft OAuth is not configured');
@@ -113,9 +111,7 @@ export function registerAuthOAuthRoutes(app: FastifyInstance): void {
   });
 
   // ── T008: GET /api/auth/oauth/google — redirect to Google ────────────────
-  app.get('/api/auth/oauth/google', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/auth/oauth/google', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const env = getEnv();
     if (!env.GOOGLE_CLIENT_ID) {
       throw Errors.badRequest('Google OAuth is not configured');
@@ -165,17 +161,13 @@ export function registerAuthOAuthRoutes(app: FastifyInstance): void {
   });
 
   // ── T009: GET /api/user/oauth/accounts ───────────────────────────────────
-  app.get('/api/user/oauth/accounts', async (request, reply) => {
-    requireAuth(request, reply);
+  app.get('/api/user/oauth/accounts', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const accounts = getAccountsForUser(request.user!.id);
     return reply.status(200).send(accounts);
   });
 
   // ── T009: DELETE /api/admin/oauth/accounts/:id ───────────────────────────
-  app.delete('/api/admin/oauth/accounts/:id', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
+  app.delete('/api/admin/oauth/accounts/:id', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const params = request.params as { id: string };
     const accountId = validate(UuidSchema, params.id);
 
@@ -184,8 +176,7 @@ export function registerAuthOAuthRoutes(app: FastifyInstance): void {
   });
 
   // ── T009: GET /api/user/oauth/providers ──────────────────────────────────
-  app.get('/api/user/oauth/providers', async (request, reply) => {
-    requireAuth(request, reply);
+  app.get('/api/user/oauth/providers', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const providers = getAvailableProviders();
     return reply.status(200).send(providers);
   });

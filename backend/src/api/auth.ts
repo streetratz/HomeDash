@@ -22,7 +22,7 @@ import {
   SESSION_COOKIE_NAME,
 } from '../auth/sessionStore.js';
 import { generateCsrfToken, assertCsrf } from '../auth/csrf.js';
-import { requireAuth } from '../auth/requireRole.js';
+import { requireAuthHook } from '../auth/requireRole.js';
 import { loginRateLimit, firstRunRateLimit } from '../auth/rateLimit.js';
 import { getEnv } from '../config/env.js';
 import { z } from 'zod';
@@ -165,10 +165,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   );
 
   // ── T052 (US1): POST /api/auth/logout ──────────────────────────────────────
-  app.post('/api/auth/logout', async (request, reply) => {
-    requireAuth(request, reply);
-    await assertCsrf(request, reply);
-
+  app.post('/api/auth/logout', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     destroySession(request.sessionId!);
     const env = getEnv();
     void reply.clearCookie(SESSION_COOKIE_NAME, {
@@ -182,9 +179,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
 
   // ── T053 (US1): GET /api/auth/me ───────────────────────────────────────────
   // T008 (012-RBAC): Extended with groups + permissions
-  app.get('/api/auth/me', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/auth/me', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const user = request.user!;
     return reply.status(200).send({
       user: {

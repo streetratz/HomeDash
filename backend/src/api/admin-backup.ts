@@ -12,8 +12,7 @@ import { Errors } from '../lib/errors.js';
 export function registerAdminBackupRoutes(app: FastifyInstance): void {
   // ── GET /api/admin/backup ── Download portable system backup ─────────────
 
-  app.get('/api/admin/backup', async (request, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/backup', { preHandler: [requireAdmin] }, async (request, reply) => {
     request.log.info(
       { userId: request.user?.id },
       'Portable backup download requested',
@@ -30,8 +29,7 @@ export function registerAdminBackupRoutes(app: FastifyInstance): void {
 
   // ── GET /api/admin/backup/database ── Download full SQLite backup ────────
 
-  app.get('/api/admin/backup/database', async (request, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/backup/database', { preHandler: [requireAdmin] }, async (request, reply) => {
     request.log.info(
       { userId: request.user?.id },
       'Full database backup download requested',
@@ -75,12 +73,9 @@ export function registerAdminBackupRoutes(app: FastifyInstance): void {
   // ── POST /api/admin/backup/preview ── Preview restore contents ────────────
 
   app.post('/api/admin/backup/preview', {
-    config: { rawBody: false },
     bodyLimit: 10 * 1024 * 1024, // 10 MB
+    preHandler: [requireAdmin, assertCsrf],
     handler: async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
-
       const preview = previewRestore(request.body);
       return reply.send(preview);
     },
@@ -89,12 +84,9 @@ export function registerAdminBackupRoutes(app: FastifyInstance): void {
   // ── POST /api/admin/backup/restore ── Execute full restore ────────────────
 
   app.post('/api/admin/backup/restore', {
-    config: { rawBody: false },
     bodyLimit: 10 * 1024 * 1024, // 10 MB
+    preHandler: [requireAdmin, assertCsrf],
     handler: async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
-
       const body = request.body as { backup?: unknown; confirmationWord?: string };
 
       if (!body.confirmationWord || body.confirmationWord !== 'RESTORE') {

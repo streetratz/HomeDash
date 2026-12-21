@@ -5,7 +5,7 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { eq, and, inArray, gte, lte } from 'drizzle-orm';
-import { requireAuth } from '../auth/requireRole.js';
+import { requireAuthHook } from '../auth/requireRole.js';
 import { requireAdmin } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import {
@@ -221,9 +221,7 @@ function fetchCalendarEvents(query: Record<string, string | undefined>, userId: 
 
 export function registerCalendarRoutes(app: FastifyInstance): void {
   // ── T018: GET /api/user/calendar/sources ─────────────────────────────────
-  app.get('/api/user/calendar/sources', async (request, reply) => {
-    requireAuth(request, reply);
-
+  app.get('/api/user/calendar/sources', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const db = getDb();
     const sources = db
       .select(calendarSourceResponseFields)
@@ -235,10 +233,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
   });
 
   // ── T018: POST /api/admin/calendar/sources ───────────────────────────────
-  app.post('/api/admin/calendar/sources', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
+  app.post('/api/admin/calendar/sources', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = validate(CalendarSourceCreateSchema, request.body);
     const db = getDb();
     const now = new Date().toISOString();
@@ -278,10 +273,8 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
   // ── POST /api/admin/calendar/sources/import ──────────────────────────────
   app.post(
     '/api/admin/calendar/sources/import',
-    { bodyLimit: MAX_ICS_JSON_BODY_BYTES },
+    { preHandler: [requireAdmin, assertCsrf], bodyLimit: MAX_ICS_JSON_BODY_BYTES },
     async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
 
       const body = validate(CalendarFileImportSchema, request.body);
       validateUploadedIcal(body.icsContent);
@@ -327,10 +320,8 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
   // ── POST /api/admin/calendar/sources/:id/import ──────────────────────────
   app.post(
     '/api/admin/calendar/sources/:id/import',
-    { bodyLimit: MAX_ICS_JSON_BODY_BYTES },
+    { preHandler: [requireAdmin, assertCsrf], bodyLimit: MAX_ICS_JSON_BODY_BYTES },
     async (request: FastifyRequest, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
 
       const sourceId = (request.params as Record<string, string>)['id'] ?? '';
       validate(UuidSchema, sourceId);
@@ -377,10 +368,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
 
   // ── Local birthday sources ────────────────────────────────────────────────
 
-  app.post('/api/admin/calendar/birthday-sources', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
+  app.post('/api/admin/calendar/birthday-sources', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = validate(BirthdaySourceCreateSchema, request.body);
     const db = getDb();
     const now = new Date().toISOString();
@@ -417,18 +405,15 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
 
   app.post(
     '/api/admin/calendar/birthdays/preview',
-    { bodyLimit: MAX_BIRTHDAY_CSV_BYTES + 64 * 1024 },
+    { preHandler: [requireAdmin, assertCsrf], bodyLimit: MAX_BIRTHDAY_CSV_BYTES + 64 * 1024 },
     async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
 
       const body = validate(BirthdayCsvSchema, request.body);
       return reply.status(200).send(parseBirthdayCsv(body.csvContent));
     },
   );
 
-  app.get('/api/admin/calendar/sources/:id/birthdays', async (request: FastifyRequest, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/calendar/sources/:id/birthdays', { preHandler: [requireAdmin] }, async (request: FastifyRequest, reply) => {
     const sourceId = (request.params as Record<string, string>)['id'] ?? '';
     validate(UuidSchema, sourceId);
     getOwnedBirthdaySource(sourceId, request.user!.id);
@@ -447,9 +432,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
     return reply.status(200).send(birthdays);
   });
 
-  app.post('/api/admin/calendar/sources/:id/birthdays', async (request: FastifyRequest, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/calendar/sources/:id/birthdays', { preHandler: [requireAdmin, assertCsrf] }, async (request: FastifyRequest, reply) => {
     const sourceId = (request.params as Record<string, string>)['id'] ?? '';
     validate(UuidSchema, sourceId);
     getOwnedBirthdaySource(sourceId, request.user!.id);
@@ -494,9 +477,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
 
   app.put(
     '/api/admin/calendar/sources/:id/birthdays/:birthdayId',
-    async (request: FastifyRequest, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request: FastifyRequest, reply) => {
       const params = request.params as Record<string, string>;
       const sourceId = params['id'] ?? '';
       const birthdayId = params['birthdayId'] ?? '';
@@ -547,9 +528,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
 
   app.delete(
     '/api/admin/calendar/sources/:id/birthdays/:birthdayId',
-    async (request: FastifyRequest, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request: FastifyRequest, reply) => {
       const params = request.params as Record<string, string>;
       const sourceId = params['id'] ?? '';
       const birthdayId = params['birthdayId'] ?? '';
@@ -569,10 +548,8 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
 
   app.post(
     '/api/admin/calendar/sources/:id/birthdays/import',
-    { bodyLimit: MAX_BIRTHDAY_CSV_BYTES + 64 * 1024 },
+    { preHandler: [requireAdmin, assertCsrf], bodyLimit: MAX_BIRTHDAY_CSV_BYTES + 64 * 1024 },
     async (request: FastifyRequest, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
       const sourceId = (request.params as Record<string, string>)['id'] ?? '';
       validate(UuidSchema, sourceId);
       getOwnedBirthdaySource(sourceId, request.user!.id);
@@ -631,8 +608,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
 
   app.get(
     '/api/admin/calendar/sources/:id/birthdays/export',
-    async (request: FastifyRequest, reply) => {
-      await requireAdmin(request, reply);
+    { preHandler: [requireAdmin] }, async (request: FastifyRequest, reply) => {
       const sourceId = (request.params as Record<string, string>)['id'] ?? '';
       validate(UuidSchema, sourceId);
       const source = getOwnedBirthdaySource(sourceId, request.user!.id);
@@ -659,10 +635,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
   );
 
   // ── T018: PUT /api/admin/calendar/sources/:id ────────────────────────────
-  app.put('/api/admin/calendar/sources/:id', async (request: FastifyRequest, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
+  app.put('/api/admin/calendar/sources/:id', { preHandler: [requireAdmin, assertCsrf] }, async (request: FastifyRequest, reply) => {
     const sourceId = (request.params as Record<string, string>)['id'] ?? '';
     validate(UuidSchema, sourceId);
 
@@ -708,10 +681,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
   });
 
   // ── T018: DELETE /api/admin/calendar/sources/:id ─────────────────────────
-  app.delete('/api/admin/calendar/sources/:id', async (request: FastifyRequest, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
+  app.delete('/api/admin/calendar/sources/:id', { preHandler: [requireAdmin, assertCsrf] }, async (request: FastifyRequest, reply) => {
     const sourceId = (request.params as Record<string, string>)['id'] ?? '';
     validate(UuidSchema, sourceId);
 
@@ -732,10 +702,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
   });
 
   // ── T018: POST /api/admin/calendar/sources/:id/sync ──────────────────────
-  app.post('/api/admin/calendar/sources/:id/sync', async (request: FastifyRequest, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
+  app.post('/api/admin/calendar/sources/:id/sync', { preHandler: [requireAdmin, assertCsrf] }, async (request: FastifyRequest, reply) => {
     const sourceId = (request.params as Record<string, string>)['id'] ?? '';
     validate(UuidSchema, sourceId);
 
@@ -754,8 +721,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
   });
 
   // ── T019: GET /api/user/calendar/events (auth'd — validates source ownership)
-  app.get('/api/user/calendar/events', async (request: FastifyRequest, reply) => {
-    requireAuth(request, reply);
+  app.get('/api/user/calendar/events', { preHandler: [requireAuthHook] }, async (request: FastifyRequest, reply) => {
     const result = fetchCalendarEvents(
       request.query as Record<string, string | undefined>,
       request.user!.id,
@@ -765,8 +731,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
 
   // ── 069 (#37): widget-scoped events for signed-in viewers of any dashboard.
   // Sources come from the widget config; non-owners get private events redacted.
-  app.get('/api/user/calendar/widgets/:widgetId/events', async (request, reply) => {
-    requireAuth(request, reply);
+  app.get('/api/user/calendar/widgets/:widgetId/events', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const widgetId = (request.params as Record<string, string>)['widgetId'] ?? '';
     const widget = resolveCollectionWidget(widgetId);
     if (!widget) throw Errors.notFound('Calendar widget not found');

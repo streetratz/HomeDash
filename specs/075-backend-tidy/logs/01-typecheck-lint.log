@@ -1,0 +1,5 @@
+frontend typecheck: Done
+backend typecheck: Done
+EXIT=0
+$ eslint . --max-warnings=0
+EXIT=0

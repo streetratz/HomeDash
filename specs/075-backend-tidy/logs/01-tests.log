@@ -1,0 +1,11 @@
+ Test Files  84 passed (84)
+      Tests  898 passed (898)
+   Start at  13:56:05
+   Duration  42.95s (transform 542ms, setup 468ms, collect 2.53s, tests 39.73s, environment 0ms, prepare 39ms)
+
+EXIT=0
+      Tests  254 passed (254)
+   Start at  13:56:48
+   Duration  4.96s (transform 2.56s, setup 1ms, collect 12.76s, tests 9.13s, environment 17.80s, prepare 2.73s)
+
+EXIT=0

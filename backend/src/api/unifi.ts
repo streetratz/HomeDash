@@ -4,8 +4,7 @@
  */
 
 import type { FastifyInstance } from 'fastify';
-import { requireAdmin } from '../auth/requireRole.js';
-import { requireAuth } from '../auth/requireRole.js';
+import { requireAdmin, requireAuthHook } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import { validate, UnifiConfigSchema } from '../lib/validation.js';
 import {
@@ -28,8 +27,7 @@ export function registerUnifiRoutes(app: FastifyInstance): void {
   // reported only as the boolean `hasCredentials`. Writes stay admin-only.
   app.get<WidgetParams>(
     '/api/unifi/config/:widgetInstanceId',
-    async (request, reply) => {
-      requireAuth(request, reply);
+    { preHandler: [requireAuthHook] }, async (request, reply) => {
       const config = getUnifiConfig(request.params.widgetInstanceId);
       if (!config) {
         return reply.status(200).send({ configured: false });
@@ -41,9 +39,7 @@ export function registerUnifiRoutes(app: FastifyInstance): void {
   // ── PUT /api/unifi/config/:widgetInstanceId ─────────────────────────────
   app.put<WidgetParams>(
     '/api/unifi/config/:widgetInstanceId',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(UnifiConfigSchema, request.body);
       const config = saveUnifiConfig(
         request.params.widgetInstanceId,
@@ -60,9 +56,7 @@ export function registerUnifiRoutes(app: FastifyInstance): void {
   // ── DELETE /api/unifi/config/:widgetInstanceId ──────────────────────────
   app.delete<WidgetParams>(
     '/api/unifi/config/:widgetInstanceId',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       deleteUnifiConfig(request.params.widgetInstanceId);
       return reply.status(204).send();
     },
@@ -71,9 +65,7 @@ export function registerUnifiRoutes(app: FastifyInstance): void {
   // ── POST /api/unifi/config/:widgetInstanceId/test ──────────────────────
   app.post<WidgetParams>(
     '/api/unifi/config/:widgetInstanceId/test',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const { baseUrl, username, password } = request.body as {
         baseUrl?: string;
         username?: string;
@@ -97,9 +89,7 @@ export function registerUnifiRoutes(app: FastifyInstance): void {
   // Clears the pinned controller certificate; the next login pins the new one.
   app.post<WidgetParams>(
     '/api/unifi/config/:widgetInstanceId/trust-reset',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
-      await assertCsrf(request, reply);
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const config = resetUnifiCertificateTrust(request.params.widgetInstanceId);
       return reply.status(200).send({ configured: true, ...config });
     },
@@ -108,8 +98,7 @@ export function registerUnifiRoutes(app: FastifyInstance): void {
   // ── GET /api/unifi/stats/:widgetInstanceId ─────────────────────────────
   app.get<WidgetParams>(
     '/api/unifi/stats/:widgetInstanceId',
-    async (request, reply) => {
-      requireAuth(request, reply);
+    { preHandler: [requireAuthHook] }, async (request, reply) => {
       try {
         const stats = await fetchUnifiStats(request.params.widgetInstanceId);
         return reply.status(200).send(stats);
@@ -123,8 +112,7 @@ export function registerUnifiRoutes(app: FastifyInstance): void {
   // ── GET /api/unifi/debug/:widgetInstanceId — raw API data for troubleshooting
   app.get<WidgetParams>(
     '/api/unifi/debug/:widgetInstanceId',
-    async (request, reply) => {
-      await requireAdmin(request, reply);
+    { preHandler: [requireAdmin] }, async (request, reply) => {
       try {
         const { fetchRawData } = await import('../services/unifi-service.js');
         const raw = await fetchRawData(request.params.widgetInstanceId);

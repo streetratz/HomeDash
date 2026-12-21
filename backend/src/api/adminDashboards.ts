@@ -6,8 +6,7 @@
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { requireAdmin, requireAuthHook } from '../auth/requireRole.js';
-import { geocodeRateLimit } from '../auth/rateLimit.js';
+import { requireAdmin } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import {
   validate,
@@ -23,10 +22,6 @@ import {
   WidgetTypeSchema,
 } from '../lib/validation.js';
 import { executeChecks } from '../services/statusCheckService.js';
-import {
-  fetchWeather,
-  WeatherRequestSchema,
-} from '../services/weatherProxyService.js';
 import {
   listDashboards,
   createDashboard,
@@ -229,39 +224,31 @@ function visibilityContext(request: FastifyRequest): VisibilityMutationContext {
 export function registerAdminDashboardRoutes(app: FastifyInstance): void {
   // ── Dashboard CRUD ────────────────────────────────────────────────────────
 
-  app.get('/api/admin/dashboards', async (request, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/dashboards', { preHandler: [requireAdmin] }, async (request, reply) => {
     return reply.status(200).send(listDashboards());
   });
 
-  app.post('/api/admin/dashboards', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/dashboards', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const input = validate(CreateDashboardSchema, request.body) as CreateDashboardInput;
     const dashboard = createDashboard(input);
     return reply.status(201).send(dashboard);
   });
 
-  app.get('/api/admin/dashboards/:dashboardId', async (request, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/dashboards/:dashboardId', { preHandler: [requireAdmin] }, async (request, reply) => {
     const id = param(request, 'dashboardId');
     // Admin GET returns full nested layout
     const view = getDashboardWithChildren(id);
     return reply.status(200).send(view);
   });
 
-  app.put('/api/admin/dashboards/:dashboardId', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put('/api/admin/dashboards/:dashboardId', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const id = param(request, 'dashboardId');
     const input = validate(UpdateDashboardSchema, request.body) as UpdateDashboardInput;
     const updated = updateDashboard(id, input);
     return reply.status(200).send(updated);
   });
 
-  app.delete('/api/admin/dashboards/:dashboardId', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.delete('/api/admin/dashboards/:dashboardId', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const id = param(request, 'dashboardId');
     const result = deleteDashboard(id);
     return reply.status(200).send(result);
@@ -269,8 +256,7 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
 
   // ── Dashboard Export ───────────────────────────────────────────────────────
 
-  app.get('/api/admin/dashboards/:dashboardId/export', async (request, reply) => {
-    await requireAdmin(request, reply);
+  app.get('/api/admin/dashboards/:dashboardId/export', { preHandler: [requireAdmin] }, async (request, reply) => {
     const id = param(request, 'dashboardId');
     const exported = exportDashboard(id);
     const filename = exported.dashboard.name.replace(/[^a-zA-Z0-9-_]/g, '_') + '-export.json';
@@ -282,9 +268,7 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
 
   // ── Dashboard Duplicate ──────────────────────────────────────────────────
 
-  app.post('/api/admin/dashboards/:dashboardId/duplicate', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/dashboards/:dashboardId/duplicate', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const id = validate(UuidSchema, param(request, 'dashboardId'));
     try {
       const duplicated = duplicateDashboard(id);
@@ -299,9 +283,7 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
 
   // ── Dashboard Import ─────────────────────────────────────────────────────
 
-  app.post('/api/admin/dashboards/import', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/dashboards/import', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const payload = validate(DashboardImportSchema, request.body);
     for (const ph of payload.placeholders) {
       for (const w of ph.widgets) w.configJson = normaliseWidgetConfig(w.type, w.configJson);
@@ -326,9 +308,7 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
 
   // ── Layout (batch) ────────────────────────────────────────────────────────
 
-  app.put('/api/admin/dashboards/:dashboardId/layout', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put('/api/admin/dashboards/:dashboardId/layout', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const id = param(request, 'dashboardId');
     const body = validate(LayoutUpdateSchema, request.body);
 
@@ -348,27 +328,21 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
 
   // ── Placeholder CRUD ──────────────────────────────────────────────────────
 
-  app.post('/api/admin/dashboards/:dashboardId/placeholders', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/dashboards/:dashboardId/placeholders', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const dashboardId = param(request, 'dashboardId');
     const input = validate(CreatePlaceholderSchema, request.body) as CreatePlaceholderInput;
     const ph = createPlaceholder(dashboardId, input);
     return reply.status(201).send(ph);
   });
 
-  app.put('/api/admin/placeholders/:placeholderId', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put('/api/admin/placeholders/:placeholderId', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const id = param(request, 'placeholderId');
     const input = validate(UpdatePlaceholderSchema, request.body) as UpdatePlaceholderInput;
     const updated = updatePlaceholder(id, input);
     return reply.status(200).send(updated);
   });
 
-  app.delete('/api/admin/placeholders/:placeholderId', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.delete('/api/admin/placeholders/:placeholderId', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const id = param(request, 'placeholderId');
     deletePlaceholder(id);
     return reply.status(204).send();
@@ -376,9 +350,7 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
 
   // ── Widget CRUD ───────────────────────────────────────────────────────────
 
-  app.post('/api/admin/placeholders/:placeholderId/widgets', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/placeholders/:placeholderId/widgets', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const placeholderId = param(request, 'placeholderId');
     const input = validate(CreateWidgetSchema, request.body) as CreateWidgetInput;
     input.configJson = normaliseWidgetConfig(input.type, input.configJson ?? '{}');
@@ -386,9 +358,7 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
     return reply.status(201).send(widget);
   });
 
-  app.put('/api/admin/widgets/:widgetId', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put('/api/admin/widgets/:widgetId', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const id = param(request, 'widgetId');
     const input = validate(UpdateWidgetSchema, request.body) as UpdateWidgetInput;
     if (input.type !== undefined || input.configJson !== undefined) {
@@ -402,17 +372,13 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
     return reply.status(200).send(updated);
   });
 
-  app.delete('/api/admin/widgets/:widgetId', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.delete('/api/admin/widgets/:widgetId', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const id = param(request, 'widgetId');
     deleteWidget(id);
     return reply.status(204).send();
   });
 
-  app.put('/api/admin/placeholders/:placeholderId/widgets/reorder', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put('/api/admin/placeholders/:placeholderId/widgets/reorder', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const placeholderId = param(request, 'placeholderId');
     const body = validate(ReorderSchema, request.body);
     const widgets = reorderWidgets(placeholderId, body.orderedIds);
@@ -421,35 +387,27 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
 
   // ── Link CRUD ─────────────────────────────────────────────────────────────
 
-  app.post('/api/admin/widgets/:widgetId/links', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/widgets/:widgetId/links', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const widgetId = param(request, 'widgetId');
     const input = validate(CreateLinkSchema, request.body) as CreateLinkInput;
     const link = createLink(widgetId, input);
     return reply.status(201).send(link);
   });
 
-  app.put('/api/admin/links/:linkId', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put('/api/admin/links/:linkId', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const id = param(request, 'linkId');
     const input = validate(UpdateLinkSchema, request.body) as UpdateLinkInput;
     const updated = updateLink(id, input);
     return reply.status(200).send(updated);
   });
 
-  app.delete('/api/admin/links/:linkId', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.delete('/api/admin/links/:linkId', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const id = param(request, 'linkId');
     deleteLink(id);
     return reply.status(204).send();
   });
 
-  app.put('/api/admin/widgets/:widgetId/links/reorder', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.put('/api/admin/widgets/:widgetId/links/reorder', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const widgetId = param(request, 'widgetId');
     const body = validate(ReorderSchema, request.body);
     const links = reorderLinks(widgetId, body.orderedIds);
@@ -472,66 +430,9 @@ export function registerAdminDashboardRoutes(app: FastifyInstance): void {
       .max(20),
   });
 
-  app.post('/api/admin/status-check', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
+  app.post('/api/admin/status-check', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
     const body = validate(StatusCheckRequestSchema, request.body);
     const results = await executeChecks(body.services);
     return reply.status(200).send({ results });
   });
-
-  // ── T039/T040 (US8): Weather proxy routes ──────────────────────────────────
-
-  app.post('/api/admin/weather', async (request, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-    const body = validate(WeatherRequestSchema, request.body);
-    const data = await fetchWeather(body);
-    return reply.status(200).send(data);
-  });
-
-  // Signed-in read-only route (logged-out viewers use the scoped routes in public.ts)
-  app.get('/api/weather', { preHandler: [requireAuthHook] }, async (request, reply) => {
-    const query = request.query as Record<string, string>;
-    const lat = parseFloat(query['lat'] ?? '');
-    const lon = parseFloat(query['lon'] ?? '');
-    const unit = (query['unit'] ?? 'C') as 'C' | 'F';
-    if (isNaN(lat) || isNaN(lon)) {
-      return reply.status(400).send({ error: 'lat and lon query params required' });
-    }
-    const parsed = WeatherRequestSchema.safeParse({
-      latitude: lat,
-      longitude: lon,
-      temperatureUnit: unit,
-    });
-    if (!parsed.success) {
-      return reply.status(422).send({ error: parsed.error.flatten() });
-    }
-    const data = await fetchWeather(parsed.data);
-    return reply.status(200).send(data);
-  });
-
-  // Signed-in geocoding proxy (Open-Meteo, no API key needed), rate limited per user
-  app.get(
-    '/api/geocode',
-    { preHandler: [requireAuthHook], config: { rateLimit: geocodeRateLimit } },
-    async (request, reply) => {
-      const query = request.query as Record<string, string>;
-      const name = (query['name'] ?? '').trim();
-      if (name.length < 2 || name.length > 100) {
-        return reply.status(400).send({ error: 'name query param required (2-100 chars)' });
-      }
-      const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
-      url.searchParams.set('name', name);
-      url.searchParams.set('count', '5');
-      url.searchParams.set('language', 'en');
-      url.searchParams.set('format', 'json');
-      const res = await fetch(url.toString(), { signal: AbortSignal.timeout(10_000) });
-      if (!res.ok) {
-        return reply.status(502).send({ error: `Geocoding API responded with ${res.status}` });
-      }
-      const json = await res.json();
-      return reply.status(200).send(json);
-    },
-  );
 }

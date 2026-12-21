@@ -178,7 +178,6 @@ function MultiWidgetContent({
             key={widget.id}
             widget={widget}
             isSideBySide={isSideBySide}
-            showDivider={false}
           />
         ))}
       </div>
@@ -193,7 +192,6 @@ function WidgetWithActions({
 }: {
   widget: PlaceholderView['widgets'][0];
   isSideBySide: boolean;
-  showDivider: boolean;
 }) {
   const { actions, contextValue } = useWidgetHeaderCollector();
 

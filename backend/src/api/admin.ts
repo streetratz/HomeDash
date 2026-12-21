@@ -20,7 +20,6 @@ import {
   updateShellSettings,
   type UpdateShellSettingsInput,
 } from '../services/shellSettingsService.js';
-import { uploadLogo } from '../services/assetService.js';
 import { registerAdminDashboardRoutes } from './adminDashboards.js';
 import { registerAdminIconsRoutes } from './adminIcons.js';
 
@@ -94,38 +93,16 @@ const ShellSettingsUpdateSchema = z
 
 export function registerAdminRoutes(app: FastifyInstance): void {
   // ── T069 / T123 (US2): GET /api/admin/shell ───────────────────────────────
-  app.get('/api/admin/shell', async (request: FastifyRequest, reply) => {
-    await requireAdmin(request, reply);
-
+  app.get('/api/admin/shell', { preHandler: [requireAdmin] }, async (request: FastifyRequest, reply) => {
     const settings = getShellSettings();
     return reply.status(200).send(settings);
   });
 
   // ── T069 / T123 (US2): PUT /api/admin/shell ───────────────────────────────
-  app.put('/api/admin/shell', async (request: FastifyRequest, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
+  app.put('/api/admin/shell', { preHandler: [requireAdmin, assertCsrf] }, async (request: FastifyRequest, reply) => {
     const updates = validate(ShellSettingsUpdateSchema, request.body) as UpdateShellSettingsInput;
     const updated = updateShellSettings(updates);
     return reply.status(200).send(updated);
-  });
-
-  // ── T071 (US2): POST /api/admin/assets/logo ───────────────────────────────
-  app.post('/api/admin/assets/logo', async (request: FastifyRequest, reply) => {
-    await requireAdmin(request, reply);
-    await assertCsrf(request, reply);
-
-    const data = await (request as FastifyRequest & { file: () => Promise<{ toBuffer: () => Promise<Buffer>; filename: string } | undefined> }).file();
-    if (!data) {
-      return reply.status(400).send({ error: 'BAD_REQUEST', message: 'No file uploaded' });
-    }
-
-    const fileBuffer: Buffer = await data.toBuffer();
-    const originalFilename: string = data.filename || 'logo';
-
-    const asset = uploadLogo(fileBuffer, originalFilename);
-    return reply.status(201).send(asset);
   });
 
   // ── Phase R3: Dashboard, placeholder, widget, link, icon routes ───────────
