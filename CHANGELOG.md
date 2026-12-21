@@ -105,6 +105,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   fixed 180 px canvas for wall displays ("Fixed canvas"). Migration 0039 adds
   the setting; existing dashboards default to "Fit to screen". Exports carry
   the setting, and older exports import as "Fit to screen".
+- **Edit toolbar fits tablets** (#87): below 1280 px, Add Widget, Add
+  Container and Apply to Smaller Sizes move into a "More edit actions" menu,
+  so Cancel and Save stay on screen at 820 px. A long site title now
+  truncates instead of pushing the buttons off the edge.
 
 ## [3.3.0] - 2026-12-21
 
