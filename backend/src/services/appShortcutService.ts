@@ -8,13 +8,14 @@ import { z } from 'zod';
 import { getDb } from '../db/drizzle.js';
 import { appShortcuts, shortcutGroups, appWidgetInstances } from '../db/schema/index.js';
 import { Errors } from '../lib/errors.js';
+import { ShortcutUrlSchema } from '../lib/validation.js';
 import { invalidatePublicWidgetSnapshot } from './publicWidgetSnapshotCache.js';
 
 // ─── Zod Schemas ─────────────────────────────────────────────────────────────
 
 export const CreateShortcutSchema = z.object({
   name: z.string().min(1).max(100),
-  url: z.string().min(1).max(2048),
+  url: ShortcutUrlSchema,
   groupId: z.string().uuid().nullable().optional(),
   pingEnabled: z.boolean().optional(),
   iconKey: z.string().nullable().optional(),
@@ -22,7 +23,7 @@ export const CreateShortcutSchema = z.object({
 
 export const UpdateShortcutSchema = z.object({
   name: z.string().min(1).max(100).optional(),
-  url: z.string().min(1).max(2048).optional(),
+  url: ShortcutUrlSchema.optional(),
   groupId: z.string().uuid().nullable().optional(),
   pingEnabled: z.boolean().optional(),
   iconKey: z.string().nullable().optional(),

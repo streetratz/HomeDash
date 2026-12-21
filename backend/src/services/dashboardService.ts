@@ -19,6 +19,9 @@ import {
   shortcutGroups,
   appShortcuts,
   widgetConnections,
+  piholeInstances,
+  unifiInstances,
+  dockerConnections,
 } from '../db/schema/index.js';
 import { getSqliteDb } from '../db/sqlite.js';
 import { Errors } from '../lib/errors.js';
@@ -238,12 +241,41 @@ export interface DashboardExportLink {
   orderIndex: number;
 }
 
+export interface DashboardExportShortcutGroup {
+  name: string;
+  orderIndex: number;
+}
+
+export interface DashboardExportShortcut {
+  name: string;
+  url: string;
+  iconKey: string | null;
+  /** Uploaded icon references; re-linked on import only when the asset exists. */
+  iconAssetId: string | null;
+  iconOverrideAssetId: string | null;
+  pingEnabled: boolean;
+  orderIndex: number;
+  /** Index into the widget's `shortcutGroups` array, or null when ungrouped. */
+  groupIndex: number | null;
+}
+
+export interface DashboardExportConnection {
+  connectionType: string;
+  connectionId: string;
+  sortOrder: number;
+}
+
 export interface DashboardExportWidget {
   type: string;
   orderIndex: number;
   configJson: string;
   links?: DashboardExportLink[];
+  shortcutGroups?: DashboardExportShortcutGroup[];
+  shortcuts?: DashboardExportShortcut[];
+  connections?: DashboardExportConnection[];
 }
+
+export type DashboardExportBreakpoint = 'md' | 'sm' | 'xs' | 'xxs';
 
 export interface DashboardExportPlaceholder {
   stableKey: string;
@@ -263,10 +295,13 @@ export interface DashboardExportPlaceholder {
   backgroundColor: string | null;
   widgets: DashboardExportWidget[];
   links?: DashboardExportLink[];
+  layouts?: Partial<Record<DashboardExportBreakpoint, BreakpointLayout>>;
 }
 
+export const DASHBOARD_EXPORT_VERSION = 3;
+
 export interface DashboardExport {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   dashboard: {
     name: string;
     applicability: 'web' | 'mobile' | 'both';
@@ -552,16 +587,86 @@ export function exportDashboard(id: string): DashboardExport {
     linksByWidget.set(l.widgetInstanceId, arr);
   }
 
-  // Group widgets by placeholderId with per-widget links (v2 format)
+  const groupRows =
+    widgetIds.length > 0
+      ? db
+          .select()
+          .from(shortcutGroups)
+          .where(inArray(shortcutGroups.widgetInstanceId, widgetIds))
+          .orderBy(asc(shortcutGroups.orderIndex))
+          .all()
+      : [];
+  const shortcutRows =
+    widgetIds.length > 0
+      ? db
+          .select()
+          .from(appShortcuts)
+          .where(inArray(appShortcuts.widgetInstanceId, widgetIds))
+          .orderBy(asc(appShortcuts.orderIndex))
+          .all()
+      : [];
+  const connectionRows =
+    widgetIds.length > 0
+      ? db
+          .select()
+          .from(widgetConnections)
+          .where(inArray(widgetConnections.widgetInstanceId, widgetIds))
+          .orderBy(asc(widgetConnections.sortOrder))
+          .all()
+      : [];
+  const layoutRows =
+    phIds.length > 0
+      ? db
+          .select()
+          .from(placeholderBreakpointLayouts)
+          .where(inArray(placeholderBreakpointLayouts.placeholderId, phIds))
+          .all()
+      : [];
+
+  const groupsByWidget = groupBy(groupRows, (g) => g.widgetInstanceId);
+  const shortcutsByWidget = groupBy(shortcutRows, (sc) => sc.widgetInstanceId);
+  const connectionsByWidget = groupBy(connectionRows, (c) => c.widgetInstanceId);
+  const layoutsByPh = groupBy(layoutRows, (l) => l.placeholderId);
+
   const widgetsByPh = new Map<string, DashboardExportWidget[]>();
   for (const w of widgetRows) {
     const wArr = widgetsByPh.get(w.placeholderId) ?? [];
     const wLinks = linksByWidget.get(w.id);
+    const groups = groupsByWidget.get(w.id) ?? [];
+    const groupIndex = new Map(groups.map((g, i) => [g.id, i]));
+    const shortcuts = shortcutsByWidget.get(w.id) ?? [];
+    const connections = connectionsByWidget.get(w.id) ?? [];
     wArr.push({
       type: w.type,
       orderIndex: w.orderIndex,
       configJson: w.configJson,
       ...(wLinks && wLinks.length > 0 ? { links: wLinks } : {}),
+      ...(groups.length > 0
+        ? { shortcutGroups: groups.map((g) => ({ name: g.name, orderIndex: g.orderIndex })) }
+        : {}),
+      ...(shortcuts.length > 0
+        ? {
+            shortcuts: shortcuts.map((sc) => ({
+              name: sc.name,
+              url: sc.url,
+              iconKey: sc.iconKey ?? null,
+              iconAssetId: sc.iconAssetId ?? null,
+              iconOverrideAssetId: sc.iconOverrideAssetId ?? null,
+              pingEnabled: sc.pingEnabled === 1,
+              orderIndex: sc.orderIndex,
+              groupIndex: sc.groupId ? (groupIndex.get(sc.groupId) ?? null) : null,
+            })),
+          }
+        : {}),
+      ...(connections.length > 0
+        ? {
+            connections: connections.map((c) => ({
+              connectionType: c.connectionType,
+              connectionId: c.connectionId,
+              sortOrder: c.sortOrder,
+            })),
+          }
+        : {}),
     });
     widgetsByPh.set(w.placeholderId, wArr);
   }
@@ -583,10 +688,11 @@ export function exportDashboard(id: string): DashboardExport {
     backgroundStyle: p.backgroundStyle,
     backgroundColor: p.backgroundColor ?? null,
     widgets: widgetsByPh.get(p.id) ?? [],
+    ...exportLayouts(layoutsByPh.get(p.id)),
   }));
 
   return {
-    version: 2,
+    version: DASHBOARD_EXPORT_VERSION,
     dashboard: {
       name: dashboard.name,
       applicability: dashboard.applicability,
@@ -596,6 +702,53 @@ export function exportDashboard(id: string): DashboardExport {
     },
     placeholders,
   };
+}
+
+function groupBy<T>(rows: T[], key: (row: T) => string): Map<string, T[]> {
+  const grouped = new Map<string, T[]>();
+  for (const row of rows) {
+    const arr = grouped.get(key(row)) ?? [];
+    arr.push(row);
+    grouped.set(key(row), arr);
+  }
+  return grouped;
+}
+
+function exportLayouts(
+  rows: (typeof placeholderBreakpointLayouts.$inferSelect)[] | undefined,
+): Pick<DashboardExportPlaceholder, 'layouts'> {
+  if (!rows || rows.length === 0) return {};
+  const layouts: Partial<Record<DashboardExportBreakpoint, BreakpointLayout>> = {};
+  for (const r of rows) {
+    layouts[r.breakpoint as DashboardExportBreakpoint] = { x: r.x, y: r.y, w: r.w, h: r.h };
+  }
+  return { layouts };
+}
+
+/** Connection IDs are instance-specific; keep only those that exist here. */
+function existingConnectionIds(): Record<string, Set<string>> {
+  const db = getDb();
+  return {
+    pihole: new Set(db.select({ id: piholeInstances.id }).from(piholeInstances).all().map((r) => r.id)),
+    docker: new Set(
+      db.select({ id: dockerConnections.id }).from(dockerConnections).all().map((r) => r.id),
+    ),
+    unifi: new Set(db.select({ id: unifiInstances.id }).from(unifiInstances).all().map((r) => r.id)),
+  };
+}
+
+function existingAssetIds(ids: (string | null)[]): Set<string> {
+  const wanted = [...new Set(ids.filter((id): id is string => id !== null))];
+  if (wanted.length === 0) return new Set();
+  const db = getDb();
+  return new Set(
+    db
+      .select({ id: uploadedAssets.id })
+      .from(uploadedAssets)
+      .where(inArray(uploadedAssets.id, wanted))
+      .all()
+      .map((r) => r.id),
+  );
 }
 
 // ── Dashboard Import ─────────────────────────────────────────────────────────
@@ -610,6 +763,15 @@ export function importDashboard(payload: DashboardExport, overrideName?: string)
   // Downgrade backgroundType 'image' to 'solid' since assets can't be exported
   const backgroundType =
     payload.dashboard.backgroundType === 'image' ? 'solid' : payload.dashboard.backgroundType;
+
+  const connectionIds = existingConnectionIds();
+  const assetIds = existingAssetIds(
+    payload.placeholders.flatMap((ph) =>
+      ph.widgets.flatMap((w) =>
+        (w.shortcuts ?? []).flatMap((sc) => [sc.iconAssetId, sc.iconOverrideAssetId]),
+      ),
+    ),
+  );
 
   sqlite.transaction(() => {
     db.insert(dashboards)
@@ -652,6 +814,20 @@ export function importDashboard(payload: DashboardExport, overrideName?: string)
         })
         .run();
 
+      for (const [breakpoint, layout] of Object.entries(ph.layouts ?? {})) {
+        if (!layout) continue;
+        db.insert(placeholderBreakpointLayouts)
+          .values({
+            id: crypto.randomUUID(),
+            placeholderId: phId,
+            breakpoint,
+            ...layout,
+            createdAt: now,
+            updatedAt: now,
+          })
+          .run();
+      }
+
       let linksTargetWidgetId: string | null = null;
 
       for (const w of ph.widgets) {
@@ -683,6 +859,59 @@ export function importDashboard(payload: DashboardExport, overrideName?: string)
               })
               .run();
           }
+        }
+
+        const groupIds = (w.shortcutGroups ?? []).map((group) => {
+          const groupId = crypto.randomUUID();
+          db.insert(shortcutGroups)
+            .values({
+              id: groupId,
+              widgetInstanceId: wId,
+              name: group.name,
+              orderIndex: group.orderIndex,
+              createdAt: now,
+              updatedAt: now,
+            })
+            .run();
+          return groupId;
+        });
+
+        for (const sc of w.shortcuts ?? []) {
+          db.insert(appShortcuts)
+            .values({
+              id: crypto.randomUUID(),
+              widgetInstanceId: wId,
+              groupId: sc.groupIndex === null ? null : (groupIds[sc.groupIndex] ?? null),
+              name: sc.name,
+              url: sc.url,
+              iconKey: sc.iconKey,
+              iconAssetId: sc.iconAssetId && assetIds.has(sc.iconAssetId) ? sc.iconAssetId : null,
+              iconOverrideAssetId:
+                sc.iconOverrideAssetId && assetIds.has(sc.iconOverrideAssetId)
+                  ? sc.iconOverrideAssetId
+                  : null,
+              pingEnabled: sc.pingEnabled ? 1 : 0,
+              orderIndex: sc.orderIndex,
+              createdAt: now,
+              updatedAt: now,
+            })
+            .run();
+        }
+
+        const seenConnections = new Set<string>();
+        for (const c of w.connections ?? []) {
+          const dedupeKey = `${c.connectionType}:${c.connectionId}`;
+          if (!connectionIds[c.connectionType]?.has(c.connectionId)) continue;
+          if (seenConnections.has(dedupeKey)) continue;
+          seenConnections.add(dedupeKey);
+          db.insert(widgetConnections)
+            .values({
+              widgetInstanceId: wId,
+              connectionType: c.connectionType,
+              connectionId: c.connectionId,
+              sortOrder: c.sortOrder,
+            })
+            .run();
         }
 
         if (w.type === 'links_list' && !linksTargetWidgetId) {

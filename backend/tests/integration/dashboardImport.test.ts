@@ -10,6 +10,8 @@
  * - 201 with overrideName resolving conflict
  * - Imported dashboard has correct children (placeholders, widgets, links)
  * - Background image type downgraded to solid
+ * - v3 round-trip of App Shortcuts, breakpoint layouts, connections and
+ *   placeholder styling (#94)
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -20,6 +22,17 @@ import {
   csrfHeader,
   type TestApp,
 } from '../helpers/http.js';
+import { eq } from 'drizzle-orm';
+import { getDb } from '../../src/db/drizzle.js';
+import {
+  appShortcuts,
+  appWidgetInstances,
+  dockerConnections,
+  placeholderBreakpointLayouts,
+  placeholderWidgets,
+  shortcutGroups,
+  widgetConnections,
+} from '../../src/db/schema/index.js';
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
 
@@ -789,7 +802,7 @@ describe('Import/Export Round-Trip', () => {
       }>;
     };
 
-    expect(exported.version).toBe(2);
+    expect(exported.version).toBe(3);
     expect(exported.dashboard.name).toBe('RoundTrip Dash');
 
     // 7. Delete original
@@ -866,6 +879,184 @@ describe('Import/Export Round-Trip', () => {
       expect(sortedViewLinks[i]!.iconOverrideKey).toBe(sortedExpLinks[i]!.iconOverrideKey);
       expect(sortedViewLinks[i]!.orderIndex).toBe(sortedExpLinks[i]!.orderIndex);
     }
+  });
+
+  it('v3 round-trip keeps App Shortcuts, layouts, connections and placeholder styling (#94)', async () => {
+    const auth = { Cookie: sessionCookie, ...csrfHeader(csrfToken) };
+    const createRes = await testApp.request
+      .post('/api/admin/dashboards')
+      .set(auth)
+      .send({ name: 'V3 Source' });
+    const dashboardId = (createRes.body as { id: string }).id;
+    const phRes = await testApp.request
+      .post(`/api/admin/dashboards/${dashboardId}/placeholders`)
+      .set(auth)
+      .send({ x: 0, y: 0, w: 4, h: 3 });
+    const placeholderId = (phRes.body as { id: string }).id;
+    const widgetRes = await testApp.request
+      .post(`/api/admin/placeholders/${placeholderId}/widgets`)
+      .set(auth)
+      .send({ type: 'app_shortcuts' });
+    const widgetId = (widgetRes.body as { id: string }).id;
+
+    const db = getDb();
+    const now = new Date().toISOString();
+    db.update(placeholderWidgets)
+      .set({ borderSize: 4, showTitle: true, titleStyle: 'pill', childLayout: 'side-by-side' })
+      .where(eq(placeholderWidgets.id, placeholderId))
+      .run();
+    db.insert(placeholderBreakpointLayouts)
+      .values([
+        { id: 'v3-bp-sm', placeholderId, breakpoint: 'sm', x: 1, y: 2, w: 3, h: 4, createdAt: now, updatedAt: now },
+        { id: 'v3-bp-xs', placeholderId, breakpoint: 'xs', x: 0, y: 5, w: 2, h: 2, createdAt: now, updatedAt: now },
+      ])
+      .run();
+    db.insert(shortcutGroups)
+      .values([
+        { id: 'v3-grp-a', widgetInstanceId: widgetId, name: 'Infra', orderIndex: 0, createdAt: now, updatedAt: now },
+        { id: 'v3-grp-b', widgetInstanceId: widgetId, name: 'Media', orderIndex: 1, createdAt: now, updatedAt: now },
+      ])
+      .run();
+    db.insert(appShortcuts)
+      .values([
+        { id: 'v3-sc-1', widgetInstanceId: widgetId, groupId: 'v3-grp-b', name: 'Plex', url: 'http://plex.lan', pingEnabled: 1, orderIndex: 0, createdAt: now, updatedAt: now },
+        { id: 'v3-sc-2', widgetInstanceId: widgetId, groupId: null, name: 'NAS', url: 'smb://nas.lan/share', iconKey: 'nas', orderIndex: 1, createdAt: now, updatedAt: now },
+      ])
+      .run();
+    db.insert(dockerConnections)
+      .values({ id: 'v3-docker', name: 'Docker', dockerUrl: 'http://docker.lan:2375', createdAt: now, updatedAt: now })
+      .run();
+    db.insert(widgetConnections)
+      .values([
+        { widgetInstanceId: widgetId, connectionType: 'docker', connectionId: 'v3-docker', sortOrder: 0 },
+        { widgetInstanceId: widgetId, connectionType: 'pihole', connectionId: 'missing-elsewhere', sortOrder: 1 },
+      ])
+      .run();
+
+    const exportRes = await testApp.request
+      .get(`/api/admin/dashboards/${dashboardId}/export`)
+      .set('Cookie', sessionCookie);
+    expect(exportRes.status).toBe(200);
+    const exported = exportRes.body as {
+      version: number;
+      placeholders: Array<{
+        layouts?: Record<string, unknown>;
+        widgets: Array<{ shortcutGroups?: unknown[]; shortcuts?: Array<{ groupIndex: number | null }> }>;
+      }>;
+    };
+    expect(exported.version).toBe(3);
+    expect(exported.placeholders[0]!.layouts).toEqual({
+      sm: { x: 1, y: 2, w: 3, h: 4 },
+      xs: { x: 0, y: 5, w: 2, h: 2 },
+    });
+    expect(exported.placeholders[0]!.widgets[0]!.shortcuts!.map((sc) => sc.groupIndex)).toEqual([1, null]);
+    expect(JSON.stringify(exported)).not.toContain('v3-grp');
+
+    const importRes = await testApp.request
+      .post('/api/admin/dashboards/import')
+      .set(auth)
+      .send({ ...exported, overrideName: 'V3 Imported' });
+    expect(importRes.status).toBe(201);
+    const importedId = (importRes.body as { id: string }).id;
+
+    const ph = db.select().from(placeholderWidgets).where(eq(placeholderWidgets.dashboardId, importedId)).get()!;
+    expect([ph.borderSize, ph.showTitle, ph.titleStyle, ph.childLayout]).toEqual([4, true, 'pill', 'side-by-side']);
+    const layouts = db
+      .select()
+      .from(placeholderBreakpointLayouts)
+      .where(eq(placeholderBreakpointLayouts.placeholderId, ph.id))
+      .all()
+      .map(({ breakpoint, x, y, w, h }) => ({ breakpoint, x, y, w, h }))
+      .sort((a, b) => a.breakpoint.localeCompare(b.breakpoint));
+    expect(layouts).toEqual([
+      { breakpoint: 'sm', x: 1, y: 2, w: 3, h: 4 },
+      { breakpoint: 'xs', x: 0, y: 5, w: 2, h: 2 },
+    ]);
+
+    const widget = db.select().from(appWidgetInstances).where(eq(appWidgetInstances.placeholderId, ph.id)).get()!;
+    const groups = db.select().from(shortcutGroups).where(eq(shortcutGroups.widgetInstanceId, widget.id)).all();
+    const groupName = new Map(groups.map((g) => [g.id, g.name]));
+    expect(groups.map((g) => [g.name, g.orderIndex]).sort()).toEqual([['Infra', 0], ['Media', 1]]);
+    const shortcuts = db
+      .select()
+      .from(appShortcuts)
+      .where(eq(appShortcuts.widgetInstanceId, widget.id))
+      .all()
+      .sort((a, b) => a.orderIndex - b.orderIndex);
+    expect(
+      shortcuts.map((sc) => [sc.name, sc.url, sc.iconKey, sc.pingEnabled, sc.groupId ? groupName.get(sc.groupId) : null]),
+    ).toEqual([
+      ['Plex', 'http://plex.lan', null, 1, 'Media'],
+      ['NAS', 'smb://nas.lan/share', 'nas', 0, null],
+    ]);
+
+    // Connections that do not exist on this instance are dropped, not dangled.
+    const connections = db.select().from(widgetConnections).where(eq(widgetConnections.widgetInstanceId, widget.id)).all();
+    expect(connections.map((c) => `${c.connectionType}:${c.connectionId}`)).toEqual(['docker:v3-docker']);
+  });
+
+  it('accepts a v2 export without the v3 sections', async () => {
+    const res = await testApp.request
+      .post('/api/admin/dashboards/import')
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .send({ ...fullExportPayload('V2 Compat'), version: 2 });
+    expect(res.status).toBe(201);
+  });
+
+  function shortcutPayload(name: string, shortcut: Record<string, unknown>, groups: unknown[] = []) {
+    return {
+      ...validExportPayload(name),
+      version: 3,
+      placeholders: [
+        {
+          stableKey: '66666666-6666-6666-6666-666666666666',
+          x: 0, y: 0, w: 4, h: 3,
+          borderColor: '#000000', title: null, opacity: 1,
+          widgets: [
+            {
+              type: 'app_shortcuts', orderIndex: 0, configJson: '{}',
+              shortcutGroups: groups,
+              shortcuts: [{ name: 'S', url: 'http://s.lan', iconKey: null, orderIndex: 0, groupIndex: null, ...shortcut }],
+            },
+          ],
+        },
+      ],
+    };
+  }
+
+  it('accepts a v3 shortcut with a non-web scheme and a valid group', async () => {
+    const res = await testApp.request
+      .post('/api/admin/dashboards/import')
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .send(
+        shortcutPayload('Valid Shortcut', { url: 'smb://nas.lan/share', groupIndex: 0 }, [
+          { name: 'Storage', orderIndex: 0 },
+        ]),
+      );
+    expect(res.status).toBe(201);
+  });
+
+  it.each(['javascript:alert(1)', ' JavaScript:alert(1)', 'java\tscript:alert(1)', 'data:text/html,x'])(
+    'rejects a shortcut with a script URL (%s)',
+    async (url) => {
+      const res = await testApp.request
+        .post('/api/admin/dashboards/import')
+        .set('Cookie', sessionCookie)
+        .set(csrfHeader(csrfToken))
+        .send(shortcutPayload('Script URL', { url }));
+      expect(res.status).toBe(422);
+    },
+  );
+
+  it('rejects a shortcut whose groupIndex has no matching group', async () => {
+    const res = await testApp.request
+      .post('/api/admin/dashboards/import')
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .send(shortcutPayload('Bad Group', { groupIndex: 0 }));
+    expect(res.status).toBe(422);
   });
 
   // ── T019: Edge-case integration tests ─────────────────────────────────────

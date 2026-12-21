@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+- **App Shortcut URLs** (#94): shortcuts can no longer use `javascript:`,
+  `data:` or `vbscript:` URLs, whether created, edited or imported. Other
+  schemes such as `smb://` still work.
+
 - **Error logging and photo browsing** (#91):
   - OAuth token exchange, session lookup, and calendar sync failures now log
     only the error type and code. Raw messages, which can include provider
@@ -65,6 +69,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Dashboard export and import keep everything** (#94): exports now use
+  format version 3 and include App Shortcuts and their groups, tablet and phone
+  layouts, and widget connections. Import also keeps placeholder border size,
+  title style and side-by-side layout. Connections that don't exist on the
+  importing instance are skipped. Version 1 and 2 files still import.
 - **Reliable tests and CI** (#76, #89, #92):
   - Backend test servers bind to loopback, so another local process can no
     longer receive their requests (the cause of intermittent failures).

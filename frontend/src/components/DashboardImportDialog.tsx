@@ -23,7 +23,7 @@ import { useImportDashboard } from '../state/adminDashboards.js';
 import { ApiRequestError } from '../lib/apiClient.js';
 
 interface ImportPayload {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   dashboard: {
     name: string;
     applicability: string;
@@ -88,7 +88,7 @@ export function DashboardImportDialog({ open, onOpenChange }: Props) {
       try {
         const json = JSON.parse(reader.result as string) as unknown;
         const data = json as ImportPayload;
-        if ((data.version !== 1 && data.version !== 2) || !data.dashboard?.name) {
+        if (![1, 2, 3].includes(data.version) || !data.dashboard?.name) {
           setParseError('Invalid export file: missing version or dashboard name');
           setPayload(null);
           return;

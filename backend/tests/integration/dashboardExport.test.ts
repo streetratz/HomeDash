@@ -102,7 +102,7 @@ describe('Dashboard Export', () => {
     );
   });
 
-  it('returns export body with version=1 and dashboard fields', async () => {
+  it('returns export body with the current version and dashboard fields', async () => {
     const createRes = await testApp.request
       .post('/api/admin/dashboards')
       .set('Cookie', sessionCookie)
@@ -116,7 +116,7 @@ describe('Dashboard Export', () => {
       .set('Cookie', sessionCookie);
 
     const body = res.body as Record<string, unknown>;
-    expect(body['version']).toBe(2);
+    expect(body['version']).toBe(3);
     const dash = body['dashboard'] as Record<string, unknown>;
     expect(dash['name']).toBe('My Dash');
     expect(dash['applicability']).toBe('web');
@@ -226,7 +226,7 @@ describe('Dashboard Export', () => {
       }>;
     };
 
-    expect(body.version).toBe(2);
+    expect(body.version).toBe(3);
     expect(body.dashboard.name).toBe('Full Export');
     expect(JSON.stringify(body)).not.toContain('publicVisibility');
     expect(JSON.stringify(body)).not.toContain('publicSourceUserId');

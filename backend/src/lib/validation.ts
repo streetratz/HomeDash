@@ -279,11 +279,69 @@ const ImportLinkSchema = z.object({
   orderIndex: z.number().int().min(0),
 });
 
-const ImportWidgetSchema = z.object({
-  type: WidgetTypeSchema,
+/**
+ * App Shortcut URLs may use non-web schemes (smb://, rdp://, vnc://) but never
+ * script-bearing ones, because the widget renders them as links.
+ */
+export const ShortcutUrlSchema = z
+  .string()
+  .min(1)
+  .max(2048)
+  .refine(
+    (url) => {
+      // Browsers ignore control characters and whitespace when reading a scheme.
+      const compact = [...url].filter((ch) => ch.charCodeAt(0) > 0x20).join('');
+      return !/^(javascript|data|vbscript):/i.test(compact);
+    },
+    { message: 'Shortcut URL scheme is not allowed' },
+  );
+
+const ImportShortcutGroupSchema = z.object({
+  name: z.string().min(1).max(50),
   orderIndex: z.number().int().min(0),
-  configJson: z.string().max(100_000),
-  links: z.array(ImportLinkSchema).max(200).optional(),
+});
+
+// Mirrors the App Shortcuts create rules in appShortcutService.
+const ImportShortcutSchema = z.object({
+  name: z.string().min(1).max(100),
+  url: ShortcutUrlSchema,
+  iconKey: z.string().max(128).nullable(),
+  iconAssetId: z.string().uuid().nullable().optional(),
+  iconOverrideAssetId: z.string().uuid().nullable().optional(),
+  pingEnabled: z.boolean().default(false),
+  orderIndex: z.number().int().min(0),
+  groupIndex: z.number().int().min(0).nullable(),
+});
+
+const ImportConnectionSchema = z.object({
+  connectionType: z.enum(['pihole', 'docker', 'unifi']),
+  connectionId: z.string().min(1).max(128),
+  sortOrder: z.number().int().min(0),
+});
+
+const ImportWidgetSchema = z
+  .object({
+    type: WidgetTypeSchema,
+    orderIndex: z.number().int().min(0),
+    configJson: z.string().max(100_000),
+    links: z.array(ImportLinkSchema).max(200).optional(),
+    shortcutGroups: z.array(ImportShortcutGroupSchema).max(50).optional(),
+    shortcuts: z.array(ImportShortcutSchema).max(500).optional(),
+    connections: z.array(ImportConnectionSchema).max(20).optional(),
+  })
+  .refine(
+    (w) =>
+      (w.shortcuts ?? []).every(
+        (sc) => sc.groupIndex === null || sc.groupIndex < (w.shortcutGroups ?? []).length,
+      ),
+    { message: 'Shortcut groupIndex must reference an entry in shortcutGroups' },
+  );
+
+const ImportBreakpointLayoutSchema = z.object({
+  x: z.number().int().min(0),
+  y: z.number().int().min(0),
+  w: z.number().int().min(1).max(12),
+  h: z.number().int().min(1).max(20),
 });
 
 const ImportPlaceholderSchema = z.object({
@@ -293,17 +351,30 @@ const ImportPlaceholderSchema = z.object({
   w: z.number().int().min(1).max(12),
   h: z.number().int().min(1).max(20),
   borderColor: HexColorSchema,
+  borderSize: z.number().int().min(1).max(8).optional(),
   showBorder: z.boolean().default(true),
+  showTitle: z.boolean().optional(),
+  titleStyle: z.enum(['header', 'pill']).optional(),
+  childLayout: z.enum(['stacked', 'side-by-side']).optional(),
   title: z.string().max(64).nullable(),
   opacity: OpacitySchema,
   backgroundStyle: z.enum(['solid', 'aurora', 'aurora-australis']).optional(),
   backgroundColor: z.string().max(64).nullable().optional(),
   widgets: z.array(ImportWidgetSchema).max(100),
   links: z.array(ImportLinkSchema).max(200).optional(),
+  layouts: z
+    .object({
+      md: ImportBreakpointLayoutSchema.optional(),
+      sm: ImportBreakpointLayoutSchema.optional(),
+      xs: ImportBreakpointLayoutSchema.optional(),
+      xxs: ImportBreakpointLayoutSchema.optional(),
+    })
+    .strict()
+    .optional(),
 });
 
 export const DashboardImportSchema = z.object({
-  version: z.union([z.literal(1), z.literal(2)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   dashboard: z.object({
     name: z.string().min(1).max(128),
     applicability: ApplicabilitySchema,
