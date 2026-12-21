@@ -1,16 +1,15 @@
 /**
- * 002 Phase 5 (US3): Widget list editor with drag-and-drop reorder and delete.
+ * 002 Phase 5 (US3): Widget list editor with reorder and delete.
  *
- * Uses @hello-pangea/dnd for reordering. Each item shows type icon, name,
- * grip handle, configure button, and delete button.
+ * Reordering uses Move up / Move down buttons, the same pattern as the
+ * settings lists, so it works with touch, mouse and keyboard without a
+ * drag-and-drop library (#51).
  *
- * FR-003: Reorder widgets via drag-and-drop.
  * FR-004: Delete widgets with confirmation.
  */
 
-import { useState } from 'react';
-import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd';
-import { GripVertical, Settings, Trash2, Plus } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ChevronDown, ChevronUp, Settings, Trash2, Plus } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import {
   AlertDialog,
@@ -47,12 +46,32 @@ export function WidgetListEditor({
 }: WidgetListEditorProps) {
   const [deleteTarget, setDeleteTarget] = useState<WidgetDraft | null>(null);
 
-  function handleDragEnd(result: DropResult) {
-    if (!result.destination || result.source.index === result.destination.index) return;
+  const listRef = useRef<HTMLUListElement>(null);
+  const [announcement, setAnnouncement] = useState('');
+
+  function move(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= widgets.length) return;
     const ordered = [...widgets];
-    const [moved] = ordered.splice(result.source.index, 1);
-    ordered.splice(result.destination.index, 0, moved!);
+    const [moved] = ordered.splice(index, 1);
+    ordered.splice(target, 0, moved!);
     onReorder(ordered.map((w) => w.draftId));
+    const name = widgetRegistry.get(moved!.type)?.displayName ?? moved!.type;
+    setAnnouncement(`${name} moved to position ${target + 1} of ${widgets.length}`);
+    // Keep focus on the moved row; at either end the pressed button becomes
+    // disabled, so fall back to the opposite one.
+    requestAnimationFrame(() => {
+      const row = Array.from(listRef.current?.children ?? []).find(
+        (el) => el.getAttribute('data-draft-id') === moved!.draftId,
+      );
+      const preferred = row?.querySelector<HTMLButtonElement>(
+        `[data-move="${direction === -1 ? 'up' : 'down'}"]`,
+      );
+      const fallback = row?.querySelector<HTMLButtonElement>(
+        `[data-move="${direction === -1 ? 'down' : 'up'}"]`,
+      );
+      (preferred && !preferred.disabled ? preferred : fallback)?.focus();
+    });
   }
 
   function confirmDelete() {
@@ -76,73 +95,80 @@ export function WidgetListEditor({
 
   return (
     <>
-      <DragDropContext onDragEnd={handleDragEnd}>
-        <Droppable droppableId="widget-list">
-          {(provided) => (
-            <div ref={provided.innerRef} {...provided.droppableProps} className="flex flex-col gap-1">
-              {widgets.map((widget, index) => {
-                const def = widgetRegistry.get(widget.type);
-                const Icon = def?.icon;
-                const name = def?.displayName ?? widget.type;
+      <ul ref={listRef} className="flex flex-col gap-1" aria-label="Widgets in this placeholder">
+        {widgets.map((widget, index) => {
+          const def = widgetRegistry.get(widget.type);
+          const Icon = def?.icon;
+          const name = def?.displayName ?? widget.type;
 
-                return (
-                  <Draggable key={widget.draftId} draggableId={widget.draftId} index={index}>
-                    {(dragProvided, snapshot) => (
-                      <div
-                        ref={dragProvided.innerRef}
-                        {...dragProvided.draggableProps}
-                        className={`flex items-center gap-2 rounded-md border px-2 py-1.5 ${
-                          snapshot.isDragging
-                            ? 'border-primary bg-accent shadow-md'
-                            : 'border-border bg-background'
-                        }`}
-                      >
-                        <div
-                          {...dragProvided.dragHandleProps}
-                          className="cursor-grab text-muted-foreground hover:text-foreground"
-                          aria-label="Drag to reorder"
-                        >
-                          <GripVertical className="h-4 w-4" />
-                        </div>
-                        {Icon && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />}
-                        <span className="flex-1 truncate text-sm">{name}</span>
-                        {INTRINSIC_PUBLIC_WIDGET_TYPES.has(widget.type) ? (
-                          <Badge variant="info" className="hidden sm:inline-flex">Public</Badge>
-                        ) : widget.publicVisibility !== 'hidden' ? (
-                          <Badge variant="warning" className="hidden sm:inline-flex">
-                            {visibilityLabel(widget.publicVisibility)}
-                          </Badge>
-                        ) : null}
-                        {def?.ConfigFormComponent && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="no-drag h-7 w-7"
-                            onClick={() => onConfigure(widget.draftId)}
-                            aria-label={`Configure ${name}`}
-                          >
-                            <Settings className="h-3.5 w-3.5" />
-                          </Button>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="no-drag h-7 w-7 text-status-danger hover:text-status-danger"
-                          onClick={() => setDeleteTarget(widget)}
-                          aria-label={`Delete ${name}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    )}
-                  </Draggable>
-                );
-              })}
-              {provided.placeholder}
-            </div>
-          )}
-        </Droppable>
-      </DragDropContext>
+          return (
+            <li
+              key={widget.draftId}
+              data-draft-id={widget.draftId}
+              className="flex items-center gap-2 rounded-md border border-border bg-background px-2 py-1.5"
+            >
+              {Icon && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+              <span className="flex-1 truncate text-sm">{name}</span>
+              {INTRINSIC_PUBLIC_WIDGET_TYPES.has(widget.type) ? (
+                <Badge variant="info" className="hidden sm:inline-flex">Public</Badge>
+              ) : widget.publicVisibility !== 'hidden' ? (
+                <Badge variant="warning" className="hidden sm:inline-flex">
+                  {visibilityLabel(widget.publicVisibility)}
+                </Badge>
+              ) : null}
+              {widgets.length > 1 && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground"
+                    data-move="up"
+                    onClick={() => move(index, -1)}
+                    disabled={index === 0}
+                    aria-label={`Move ${name} up`}
+                  >
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7 text-muted-foreground"
+                    data-move="down"
+                    onClick={() => move(index, 1)}
+                    disabled={index === widgets.length - 1}
+                    aria-label={`Move ${name} down`}
+                  >
+                    <ChevronDown className="h-3.5 w-3.5" />
+                  </Button>
+                </>
+              )}
+              {def?.ConfigFormComponent && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={() => onConfigure(widget.draftId)}
+                  aria-label={`Configure ${name}`}
+                >
+                  <Settings className="h-3.5 w-3.5" />
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-status-danger hover:text-status-danger"
+                onClick={() => setDeleteTarget(widget)}
+                aria-label={`Delete ${name}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="sr-only" aria-live="polite">
+        {announcement}
+      </p>
 
       <div className="mt-2">
         <Button variant="outline" size="sm" onClick={onAddWidget}>
