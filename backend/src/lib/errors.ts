@@ -25,6 +25,8 @@ export const ErrorCode = {
   ASSET_TYPE_INVALID: 'ASSET_TYPE_INVALID',
   RESOURCE_CONFLICT: 'RESOURCE_CONFLICT',
   SONOS_UPSTREAM_UNAVAILABLE: 'SONOS_UPSTREAM_UNAVAILABLE',
+  /** Spotify rejected the stored refresh token; the user must reconnect. */
+  SPOTIFY_REAUTH_REQUIRED: 'SPOTIFY_REAUTH_REQUIRED',
   // Docker endpoint (043) — see data-model.md § DockerEndpointError.
   // These are deliberately NOT collapsed into one "connection failed" code:
   // each maps to different operator action, and #181 was hard to diagnose

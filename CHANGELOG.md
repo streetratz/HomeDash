@@ -41,6 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Spotify widget errors** (#72): if HomeDash can't check the Spotify
+  connection, the widget now says so and offers Retry, instead of asking you to
+  connect again. If playback fails, a banner offers Reconnect when Spotify has
+  revoked the sign-in (new `SPOTIFY_REAUTH_REQUIRED` API error code), otherwise
+  Retry. Devices that can't be controlled remotely say so.
+
 - **Route guards declared up front** (#74): backend routes declare their
   sign-in, admin and CSRF checks as route hooks instead of calling them inside
   each handler, and a test now fails if a new route is missing them. Weather,
@@ -79,6 +85,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   shown when no preference is set for the current device.
 - **Stocks** (#47) — Removed the Show Sparklines and Reduce polling off-hours
   toggles, which had no effect. Stored values are kept.
+
+### Removed
+
+- **Spotify in-browser player** (#72): the "this dashboard" Spotify device and
+  "Play here" button are gone. They depended on the Spotify Web Playback SDK,
+  which the Content Security Policy always blocked, so they never worked. The
+  widget controls your existing Spotify apps and speakers as before.
+  `POST /api/spotify/token` is removed, so the browser no longer receives the
+  Spotify access token, and new connections no longer request the `streaming`
+  permission. Existing connections keep working.
 
 ### Fixed
 

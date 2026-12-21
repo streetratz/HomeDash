@@ -6,7 +6,7 @@ import { eq, and } from 'drizzle-orm';
 import { getDb } from '../db/drizzle.js';
 import { oauthAccounts } from '../db/schema/index.js';
 import { encryptToken, decryptToken } from '../lib/token-encryption.js';
-import { Errors } from '../lib/errors.js';
+import { AppError, ErrorCode, Errors } from '../lib/errors.js';
 import { getEnv } from '../config/env.js';
 import { getIntegrationConfigs } from './integrationConfigService.js';
 
@@ -113,6 +113,7 @@ export async function refreshSpotifyToken(accountId: string): Promise<string> {
   });
 
   let tokenData: SpotifyTokens;
+  let grantRejected = false;
   try {
     const res = await fetch('https://accounts.spotify.com/api/token', {
       method: 'POST',
@@ -122,6 +123,8 @@ export async function refreshSpotifyToken(accountId: string): Promise<string> {
 
     if (!res.ok) {
       const text = await res.text();
+      // RFC 6749 §5.2: a revoked or expired refresh token is `invalid_grant`.
+      grantRejected = res.status === 400 && text.includes('invalid_grant');
       throw new Error(text);
     }
 
@@ -133,6 +136,12 @@ export async function refreshSpotifyToken(accountId: string): Promise<string> {
       .set({ status: 'error', lastError: message, updatedAt: now })
       .where(eq(oauthAccounts.id, accountId))
       .run();
+    if (grantRejected) {
+      throw new AppError(
+        ErrorCode.SPOTIFY_REAUTH_REQUIRED,
+        'Spotify sign-in expired. Reconnect Spotify in Settings.',
+      );
+    }
     throw Errors.badRequest(`Spotify token refresh failed: ${message}`);
   }
 
