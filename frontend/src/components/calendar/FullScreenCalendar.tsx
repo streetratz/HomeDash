@@ -15,6 +15,7 @@ import { toCalendarDateKey } from '../../lib/calendarDates.js';
 import { useCollectionDisplay } from '../../state/collectionHooks.js';
 import { CollectionGroup } from './CollectionGroup.js';
 import { addCollectionDays } from '../../lib/collectionDates.js';
+import { useModalDialog } from '../../hooks/useModalDialog.js';
 import { useIsTopScrim } from '../../lib/scrimStack.js';
 
 export interface FullScreenCalendarProps {
@@ -153,36 +154,7 @@ export function FullScreenCalendar({
     return showPrivateEvents ? raw : raw.filter((ev) => !ev.isPrivate);
   }, [eventsQuery.data, showPrivateEvents]);
 
-  // Trap focus while modal, restore its originating control on close.
-  useEffect(() => {
-    const previous = document.activeElement;
-    dialogRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-      if (e.key !== 'Tab') return;
-      const controls = dialogRef.current?.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex="0"]',
-      );
-      if (!controls?.length) return;
-      const first = controls[0]!;
-      const last = controls[controls.length - 1]!;
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('keydown', handleKey);
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
-    };
-  }, [onClose]);
+  useModalDialog(dialogRef, onClose);
 
   const sourceMap = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources]);
 

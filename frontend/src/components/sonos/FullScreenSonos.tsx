@@ -10,9 +10,10 @@
  * backdrop follows the theme via the shared scrim.
  */
 
-import { useEffect } from 'react';
+import { useId, useRef } from 'react';
 import { Users, X } from 'lucide-react';
 import { useBootstrap } from '../../state/bootstrap.js';
+import { useModalDialog } from '../../hooks/useModalDialog.js';
 import { useIsTopScrim } from '../../lib/scrimStack.js';
 import { useFullScreenSonos } from './useFullScreenSonos.js';
 import { MobileNowPlaying } from './MobileNowPlaying.js';
@@ -35,17 +36,17 @@ export function FullScreenSonos({ householdId, initialGroupId, onClose }: FullSc
   const sonos = useFullScreenSonos(householdId, initialGroupId);
   const { imageUrl, accent, handlePartyMode, modifyGroup } = sonos;
 
-  // Escape to close
-  useEffect(() => {
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', handleKey);
-    return () => document.removeEventListener('keydown', handleKey);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useModalDialog(dialogRef, onClose);
 
   return (
-    <div className={`fixed inset-0 z-50 flex items-center justify-center transition-colors duration-200 animate-in fade-in ${isTopScrim ? 'bg-scrim' : 'bg-transparent'}`}>
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className={`fixed inset-0 z-50 flex items-center justify-center transition-colors duration-200 animate-in fade-in ${isTopScrim ? 'bg-scrim' : 'bg-transparent'}`}>
       <div className="dark relative flex h-[100dvh] w-full max-w-[1400px] flex-col overflow-hidden border-0 bg-media shadow-2xl animate-in fade-in duration-200 ease-out sm:h-[85vh] sm:w-[85vw] sm:rounded-xl sm:border sm:border-border sm:bg-media/95 sm:backdrop-blur sm:zoom-in-[0.97]">
         {/* Ambient background */}
         {imageUrl && (
@@ -72,10 +73,11 @@ export function FullScreenSonos({ householdId, initialGroupId, onClose }: FullSc
             <Users className="h-4 w-4" />
             <span className="hidden sm:inline">Party Mode</span>
           </button>
-          <h2 className="text-sm font-semibold tracking-wide text-foreground">Sonos</h2>
+          <h2 id={titleId} className="text-sm font-semibold tracking-wide text-foreground">Sonos</h2>
           <button
             type="button"
             onClick={onClose}
+            data-autofocus
             aria-label="Close Sonos"
             className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2 text-muted-foreground transition-[background-color,color,transform] duration-150 ease-out can-hover:hover:bg-foreground/[0.06] can-hover:hover:text-foreground active:scale-[0.97]"
           >

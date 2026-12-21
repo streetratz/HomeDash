@@ -7,14 +7,17 @@
  * - Today's calendar events (right side, vertically centered)
  * - Supports 12h / 24h clock format
  * - Transition effects: fade, slide, kenburns, crossfade
- * - Dismissed only by click or touch (not mouse move / keyboard)
+ * - Dismissed by click, touch, Escape, or Enter/Space on its focused dismiss
+ *   control (not mouse move); modal, portalled to <body>
  * - Respects prefers-reduced-motion
  */
 
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { CloudSun, Music, Sun, Cloud, CloudRain, CloudSnow, CloudLightning, CloudDrizzle, CloudFog } from 'lucide-react';
 import { usePhotoRotation } from '../hooks/usePhotoFrame.js';
 import { useWeather } from '../hooks/useWeather.js';
+import { useModalDialog } from '../hooks/useModalDialog.js';
 import { useSpotifyStatus, useNowPlaying } from '../hooks/useSpotify.js';
 import {
   useSonosStatus,
@@ -249,10 +252,11 @@ export function ScreensaverOverlay({
     return () => clearInterval(timer);
   }, []);
 
-  // Dismiss only on click or touch
   const handleDismiss = useCallback(() => {
     onDismiss();
   }, [onDismiss]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModalDialog(dialogRef, handleDismiss);
 
   useEffect(() => {
     const events = ['mousedown', 'touchstart', 'click'] as const;
@@ -277,8 +281,21 @@ export function ScreensaverOverlay({
 
   const transitionClass = getTransitionClasses(transition);
 
-  return (
-    <div className="fixed inset-0 z-[100] bg-black cursor-pointer" role="button" tabIndex={0} onClick={handleDismiss}>
+  return createPortal(
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Screensaver"
+      className="fixed inset-0 z-[100] bg-black cursor-pointer"
+      onClick={handleDismiss}
+    >
+      <button
+        type="button"
+        data-autofocus
+        aria-label="Dismiss screensaver"
+        className="absolute inset-0 z-20 cursor-pointer focus-visible:outline-none"
+      />
       <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900" />
 
       {underlayUrl && underlayUrl !== currentUrl && (
@@ -397,6 +414,7 @@ export function ScreensaverOverlay({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Full-screen views behave like dialogs** (#60): the Sonos controller, the
+  calendar month view and the screensaver now share one dialog behaviour.
+  Focus moves into the view and stays there, Escape closes it, the page behind
+  can't be reached by keyboard or screen reader, and focus returns to where
+  you were. The screensaver can now be dismissed from the keyboard, and
+  notifications stay announced while a full-screen view is open.
 - **Reordering widgets in a placeholder** (#51): use the **Move up** and
   **Move down** buttons, the same as settings lists, instead of dragging.
   Moves are announced to screen readers and focus stays on the moved widget.

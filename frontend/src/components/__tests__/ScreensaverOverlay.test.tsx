@@ -46,7 +46,7 @@ afterEach(cleanup);
 
 describe('ScreensaverOverlay photos', () => {
   it('keeps a photo hidden over the fallback until it decodes', () => {
-    const { container } = render(<ScreensaverOverlay sourceId="src" onDismiss={() => {}} />);
+    const { baseElement: container } = render(<ScreensaverOverlay sourceId="src" onDismiss={() => {}} />);
     const img = photo(container, '/photos/a.jpg')!;
     expect(container.querySelector('.bg-gradient-to-br')).toBeTruthy();
     expect(img.classList.contains('invisible')).toBe(true);
@@ -61,7 +61,7 @@ describe('ScreensaverOverlay photos', () => {
   ] as const)(
     'keeps the previous photo underneath while the next loads (%s)',
     (transition, keptAfterLoad) => {
-      const { container, rerender } = render(
+      const { baseElement: container, rerender } = render(
         <ScreensaverOverlay sourceId="src" transition={transition} onDismiss={() => {}} />,
       );
       fireEvent.load(photo(container, '/photos/a.jpg')!);
@@ -78,7 +78,7 @@ describe('ScreensaverOverlay photos', () => {
   );
 
   it('drops a failed photo and skips to the next one', () => {
-    const { container } = render(<ScreensaverOverlay sourceId="src" onDismiss={() => {}} />);
+    const { baseElement: container } = render(<ScreensaverOverlay sourceId="src" onDismiss={() => {}} />);
     fireEvent.error(photo(container, '/photos/a.jpg')!);
     expect(photo(container, '/photos/a.jpg')).toBeNull();
     expect(rotation.goNext).toHaveBeenCalledTimes(1);
@@ -87,9 +87,21 @@ describe('ScreensaverOverlay photos', () => {
   it('stops skipping once every photo has failed', () => {
     rotation.imageCount = 1;
     rotation.nextUrl = null;
-    const { container } = render(<ScreensaverOverlay sourceId="src" onDismiss={() => {}} />);
+    const { baseElement: container } = render(<ScreensaverOverlay sourceId="src" onDismiss={() => {}} />);
     fireEvent.error(photo(container, '/photos/a.jpg')!);
     expect(rotation.goNext).not.toHaveBeenCalled();
     expect(container.querySelector('.bg-gradient-to-br')).toBeTruthy();
+  });
+});
+
+describe('ScreensaverOverlay keyboard (#60)', () => {
+  it('is a modal dialog that keyboard users can dismiss', () => {
+    const onDismiss = vi.fn();
+    const { getByRole } = render(<ScreensaverOverlay sourceId="src" onDismiss={onDismiss} />);
+    expect(getByRole('dialog', { name: 'Screensaver' }).getAttribute('aria-modal')).toBe('true');
+    const dismiss = getByRole('button', { name: 'Dismiss screensaver' });
+    expect(document.activeElement).toBe(dismiss);
+    fireEvent.keyDown(dismiss, { key: 'Escape' });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

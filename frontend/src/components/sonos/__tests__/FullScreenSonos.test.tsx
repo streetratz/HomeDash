@@ -134,6 +134,18 @@ describe('FullScreenSonos mobile composition', () => {
     expect(screen.getByRole('button', { name: /Rooms/ }).className).not.toContain('flex-col');
   });
 
+  it('is a named modal dialog that focuses Close and closes on Escape (#60)', () => {
+    const onClose = vi.fn();
+    render(<FullScreenSonos householdId="local" onClose={onClose} />);
+
+    const dialog = screen.getByRole('dialog', { name: 'Sonos' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const close = screen.getByRole('button', { name: 'Close Sonos' });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps secondary playback controls collapsed until requested', () => {
     render(<FullScreenSonos householdId="local" onClose={vi.fn()} />);
 
