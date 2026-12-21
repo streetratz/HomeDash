@@ -647,10 +647,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
       : '';
 
     return (
-      <div
-        className="dark bg-card relative flex flex-col h-full overflow-hidden cursor-pointer"
-        onClick={() => setExpanded(true)}
-      >
+      <div className="dark bg-card relative flex flex-col h-full overflow-hidden">
         {/* Ambient background from album art — prominent color wash */}
         {showAlbumArt && nowPlaying?.albumArtUrl ? (
           <>
@@ -664,10 +661,18 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
           <div className="absolute inset-0 bg-gradient-to-b from-media/80 to-media/95" />
         )}
 
+        {/* Opener: covers the tile; the content above it lets clicks through. */}
+        <button
+          type="button"
+          aria-label={activeRoomName ? `Open Spotify player for ${activeRoomName}` : 'Open Spotify player'}
+          className="absolute inset-0 z-[5] focus-visible:outline-offset-[-2px]"
+          onClick={() => setExpanded(true)}
+        />
+
         {/* Centered album art with play/pause overlay */}
-        <div className="relative z-10 flex-1 flex items-center justify-center min-h-0 p-2">
+        <div className="media-art-box pointer-events-none relative z-10 flex-1 flex items-center justify-center min-h-0 p-2">
           {hasTrack && showAlbumArt && nowPlaying?.albumArtUrl ? (
-            <div className="relative h-full aspect-square">
+            <div className="media-art relative">
               <img
                 src={nowPlaying.albumArtUrl}
                 alt={nowPlaying.albumName ?? ''}
@@ -675,11 +680,9 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
               />
               {/* Play/pause overlay on art */}
               <button
-                className="absolute bottom-1.5 right-1.5 h-9 w-9 rounded-full flex items-center justify-center shadow-lg transition-colors disabled:opacity-30 bg-foreground/90 hover:bg-foreground text-background"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void (isPlaying ? handlePause : handlePlay)();
-                }}
+                type="button"
+                className="pointer-events-auto absolute bottom-1.5 right-1.5 h-9 w-9 rounded-full flex items-center justify-center shadow-lg transition-colors disabled:opacity-30 bg-foreground/90 hover:bg-foreground text-background"
+                onClick={() => void (isPlaying ? handlePause : handlePlay)()}
                 disabled={controlsLoading || controlsDisabled}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
                 aria-busy={controlsLoading || undefined}
@@ -694,7 +697,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
               </button>
             </div>
           ) : (
-            <div className="h-full aspect-square rounded-lg bg-foreground/5 flex items-center justify-center">
+            <div className="media-art rounded-lg bg-foreground/5 flex items-center justify-center">
               <Music aria-hidden="true" className="h-8 w-8 text-foreground/15" />
             </div>
           )}
@@ -702,7 +705,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
 
         {/* Track info — marquee only when playing, static when paused */}
         {hasTrack ? (
-          <div className="relative z-10 shrink-0 overflow-hidden px-2 pb-1.5">
+          <div className="pointer-events-none relative z-10 shrink-0 overflow-hidden px-2 pb-1.5">
             {isPlaying ? (
               <div className="w-[200%] flex whitespace-nowrap animate-marquee">
                 <span className="w-1/2 text-center text-xs text-foreground font-medium">{marqueeText}</span>
@@ -715,7 +718,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
             )}
           </div>
         ) : (
-          <div className="relative z-10 shrink-0 px-2 pb-1.5 text-center">
+          <div className="pointer-events-none relative z-10 shrink-0 px-2 pb-1.5 text-center">
             <span className="text-xs text-muted-foreground">Tap to open player</span>
           </div>
         )}
@@ -730,7 +733,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
 
         {/* Restricted banner */}
         {activeIsRestricted && activeDevice && (
-          <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-center bg-warning/15 px-2 py-0.5">
+          <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-center justify-center bg-warning/15 px-2 py-0.5">
             <span className="text-xs text-warning-fg truncate">
               ⚠ {activeDevice.name} can’t be controlled remotely. Pick another device.
             </span>

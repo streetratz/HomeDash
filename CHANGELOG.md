@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Media widgets** (#120): the compact Spotify tile opens its player from a
+  real button, so it can be reached with the keyboard and is announced by
+  screen readers. Clicking **Retry** no longer opens the player. Compact album
+  art in the Sonos and Spotify widgets now fits tall, narrow tiles, and
+  tabbing to **Pause** no longer shifts the tile sideways.
+
 ## [3.4.0] - 2026-12-22
 
 ### Added
