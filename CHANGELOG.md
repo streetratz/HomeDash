@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.4.5] - 2026-12-21
+
 ### Added
 
 - **Docker widget** (#27): when a widget shows several hosts, each host header
