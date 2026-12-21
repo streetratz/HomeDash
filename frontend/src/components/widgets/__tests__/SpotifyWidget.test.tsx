@@ -1,0 +1,126 @@
+/**
+ * @vitest-environment jsdom
+ */
+
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { WidgetView } from '../../../state/dashboards.js';
+import { SpotifyWidget } from '../SpotifyWidget.js';
+import { ApiRequestError } from '../../../lib/apiClient.js';
+import type * as SpotifyHooks from '../../../hooks/useSpotify.js';
+
+const mocks = vi.hoisted(() => ({
+  useNowPlaying: vi.fn(),
+  useSpotifyStatus: vi.fn(),
+  retry: vi.fn(),
+}));
+
+vi.mock('../../../hooks/useSpotify.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof SpotifyHooks>();
+  const mutation = () => ({ mutate: vi.fn(), isPending: false });
+  return {
+    ...actual,
+    useSpotifyStatus: mocks.useSpotifyStatus,
+    useNowPlaying: mocks.useNowPlaying,
+    useSpotifyDevices: () => ({ data: { devices: [] }, isFetching: false }),
+    useSpotifyControls: () => ({
+      play: mutation(),
+      pause: mutation(),
+      next: mutation(),
+      previous: mutation(),
+      volume: mutation(),
+      transfer: mutation(),
+    }),
+  };
+});
+
+vi.mock('../../../hooks/useWidgetVisibility.js', () => ({ useWidgetVisibility: () => true }));
+
+const widget: WidgetView = {
+  id: 'w-spotify',
+  type: 'spotify',
+  orderIndex: 0,
+  config: {},
+  links: [],
+};
+
+function nowPlayingFails(error: Error) {
+  mocks.useNowPlaying.mockReturnValue({
+    data: undefined,
+    error,
+    isRefetching: false,
+    refetch: mocks.retry,
+  });
+}
+
+afterEach(cleanup);
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.useSpotifyStatus.mockReturnValue({
+    data: { connected: true },
+    isLoading: false,
+    isError: false,
+  });
+});
+
+describe('SpotifyWidget playback errors (#72)', () => {
+  it('offers Reconnect when the Spotify sign-in has expired', () => {
+    nowPlayingFails(
+      new ApiRequestError(400, {
+        error: 'SPOTIFY_REAUTH_REQUIRED',
+        message: 'Spotify sign-in expired. Reconnect Spotify in Settings.',
+      }),
+    );
+    render(<SpotifyWidget widget={widget} />);
+
+    expect(screen.getByRole('alert').textContent).toContain('Spotify sign-in expired');
+    expect(screen.getByRole('link', { name: 'Reconnect' }).getAttribute('href')).toBe(
+      '/settings?tab=integrations',
+    );
+  });
+
+  it('offers Retry for other playback failures', () => {
+    // A transient refresh failure (network, 5xx) must not ask the user to reconnect.
+    nowPlayingFails(
+      new ApiRequestError(400, {
+        error: 'BAD_REQUEST',
+        message: 'Spotify token refresh failed: fetch failed',
+      }),
+    );
+    render(<SpotifyWidget widget={widget} />);
+
+    expect(screen.getByRole('alert').textContent).toContain("Spotify isn't responding");
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(mocks.retry).toHaveBeenCalledOnce();
+  });
+
+  it('shows no banner when playback loads', () => {
+    mocks.useNowPlaying.mockReturnValue({
+      data: { isPlaying: false },
+      error: null,
+      isRefetching: false,
+      refetch: mocks.retry,
+    });
+    render(<SpotifyWidget widget={widget} />);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps a working player when a background status refetch fails', () => {
+    mocks.useSpotifyStatus.mockReturnValue({
+      data: { connected: true },
+      isLoading: false,
+      isError: true,
+    });
+    mocks.useNowPlaying.mockReturnValue({
+      data: { isPlaying: false },
+      error: null,
+      isRefetching: false,
+      refetch: mocks.retry,
+    });
+    render(<SpotifyWidget widget={widget} />);
+
+    expect(screen.queryByText(/Couldn.t check your Spotify connection/)).toBeNull();
+    expect(screen.getByText('Tap to open player')).toBeTruthy();
+  });
+});

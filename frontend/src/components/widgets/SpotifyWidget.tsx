@@ -20,9 +20,9 @@ import {
   ExternalLink,
   ListMusic,
   RefreshCw,
-  Wifi,
   Lock,
   ChevronDown,
+  AlertTriangle,
 } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import { Slider } from '../ui/slider.js';
@@ -39,11 +39,11 @@ import {
   type SpotifyTrackResult,
   type SpotifyPlaylist,
 } from '../../hooks/useSpotify.js';
-import { useSpotifyPlayer } from '../../hooks/useSpotifyPlayer.js';
 import { useWidgetVisibility } from '../../hooks/useWidgetVisibility.js';
 import { queryClient } from '../../state/queryClient.js';
 import { WidgetSkeleton } from './WidgetSkeleton.js';
 import { formatClockMs } from '../../lib/format.js';
+import { ApiRequestError } from '../../lib/apiClient.js';
 
 // ─── Config type ────────────────────────────────────────────────────────────
 
@@ -208,31 +208,59 @@ function VolumeSlider({
   );
 }
 
+/** Actionable banner when now-playing fails: reconnect for expired sign-in, otherwise retry. */
+function PlaybackErrorBanner({
+  error,
+  retrying,
+  onRetry,
+}: {
+  error: Error;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  const signInExpired =
+    error instanceof ApiRequestError && error.body.error === 'SPOTIFY_REAUTH_REQUIRED';
+  return (
+    <div
+      role="alert"
+      className="absolute top-0 left-0 right-0 z-30 flex items-center justify-center gap-2 bg-amber-500/15 border-b border-amber-500/25 px-3 py-1"
+    >
+      <span className="text-[10px] text-amber-200 truncate">
+        {signInExpired ? 'Spotify sign-in expired' : "Spotify isn't responding"}
+      </span>
+      {signInExpired ? (
+        <a
+          href="/settings?tab=integrations"
+          className="rounded px-2 py-1 -my-1 text-[10px] font-medium text-green-400 hover:text-green-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400/70"
+        >
+          Reconnect
+        </a>
+      ) : (
+        <button
+          className="rounded px-2 py-1 -my-1 text-[10px] font-medium text-green-400 hover:text-green-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400/70 disabled:opacity-50"
+          onClick={onRetry}
+          disabled={retrying}
+        >
+          Retry
+        </button>
+      )}
+    </div>
+  );
+}
+
 function DevicePicker({
   devices,
   onTransfer,
   onRefresh,
   refreshing,
-  sdkReady,
-  sdkDeviceId,
-  sdkError,
 }: {
   devices: SpotifyDevice[];
   onTransfer: (deviceId: string) => void;
   onRefresh: () => void;
   refreshing: boolean;
-  sdkReady: boolean;
-  sdkDeviceId: string | null;
-  sdkError: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const activeDevice = devices.find((d) => d.isActive);
-
-  // Show all API devices; label the SDK device so user understands it
-  const displayDevices = devices.map((d) => ({
-    ...d,
-    isSdkDevice: sdkDeviceId != null && d.id === sdkDeviceId,
-  }));
 
   return (
     <div className="relative">
@@ -242,11 +270,6 @@ function DevicePicker({
         title={activeDevice ? activeDevice.name : 'Devices'}
       >
         <Speaker className="h-3.5 w-3.5" />
-        {sdkReady && (
-          <span title="SDK connected">
-            <Wifi className="h-2 w-2 text-green-400" />
-          </span>
-        )}
       </button>
       {open && (
         <div className="absolute bottom-full left-0 mb-1 w-56 rounded-md bg-zinc-800/95 border border-white/10 shadow-lg py-1 z-10">
@@ -264,12 +287,12 @@ function DevicePicker({
               <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} />
             </button>
           </div>
-          {displayDevices.map((d) => (
+          {devices.map((d) => (
             <button
               key={d.id}
               className={`w-full text-left px-3 py-1.5 text-xs hover:bg-white/10 transition-colors flex items-center gap-2 ${
                 d.isActive ? 'text-green-400' : 'text-white/80'
-              } ${d.isSdkDevice ? 'opacity-60' : ''}`}
+              }`}
               onClick={() => {
                 onTransfer(d.id);
                 setOpen(false);
@@ -282,9 +305,6 @@ function DevicePicker({
               )}
               <span className="truncate">
                 {d.name}
-                {d.isSdkDevice && (
-                  <span className="text-[9px] text-white/40 ml-1">(this dashboard)</span>
-                )}
               </span>
               {d.isActive && (
                 <span className="ml-auto text-[9px] text-green-400 shrink-0">●</span>
@@ -294,18 +314,9 @@ function DevicePicker({
               )}
             </button>
           ))}
-          {devices.length === 0 && !sdkError && (
+          {devices.length === 0 && (
             <div className="px-3 py-2 text-xs text-white/40">
-              {sdkReady
-                ? 'No devices found yet — play something from a Spotify app to wake up speakers, then they\'ll appear here'
-                : 'Connecting to Spotify…'}
-            </div>
-          )}
-          {sdkError && (
-            <div className="px-3 py-1.5 text-[10px] text-amber-400/80 border-t border-white/10">
-              {sdkError.includes('Premium')
-                ? '⚠ Premium required for device control'
-                : `⚠ ${sdkError}`}
+              No devices found. Open Spotify on a phone, computer or speaker, then refresh.
             </div>
           )}
         </div>
@@ -499,15 +510,23 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const isActive = useWidgetVisibility(containerRef);
 
-  const { data: status, isLoading: statusLoading } = useSpotifyStatus();
+  const {
+    data: status,
+    isLoading: statusLoading,
+    isError: statusError,
+    isRefetching: statusRetrying,
+    refetch: retryStatus,
+  } = useSpotifyStatus();
   const connected = status?.connected ?? false;
-  const { data: nowPlaying } = useNowPlaying(connected, isActive);
+  const {
+    data: nowPlaying,
+    error: nowPlayingError,
+    isRefetching: nowPlayingRetrying,
+    refetch: retryNowPlaying,
+  } = useNowPlaying(connected, isActive);
   const { data: devicesData, isFetching: devicesRefreshing } = useSpotifyDevices(connected, isActive);
   const controls = useSpotifyControls();
   const [showBrowse, setShowBrowse] = useState(false);
-
-  // Web Playback SDK — registers dashboard as a Spotify Connect device
-  const sdk = useSpotifyPlayer(connected);
 
   const refreshDevices = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: spotifyKeys.devices });
@@ -549,6 +568,23 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
     return (
       <div ref={containerRef} className="h-full">
         <WidgetSkeleton variant="media" />
+      </div>
+    );
+  }
+
+  // Only replace the player when there is no cached status; a failed background
+  // refetch keeps a working player on screen.
+  if (statusError && !status) {
+    return (
+      <div ref={containerRef} className="flex flex-col items-center justify-center h-full gap-3 px-4" role="alert">
+        <AlertTriangle className="h-8 w-8 text-status-warning" aria-hidden="true" />
+        <p className="text-xs text-muted-foreground text-center">
+          Couldn&apos;t check your Spotify connection. Make sure HomeDash is running, then try again.
+        </p>
+        <Button size="sm" variant="outline" onClick={() => void retryStatus()} disabled={statusRetrying}>
+          <RefreshCw className={`h-3 w-3 ${statusRetrying ? 'animate-spin' : ''}`} aria-hidden="true" />
+          Retry
+        </Button>
       </div>
     );
   }
@@ -676,11 +712,19 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
           </div>
         )}
 
+        {nowPlayingError && (
+          <PlaybackErrorBanner
+            error={nowPlayingError}
+            retrying={nowPlayingRetrying}
+            onRetry={() => void retryNowPlaying()}
+          />
+        )}
+
         {/* Restricted banner */}
         {activeIsRestricted && activeDevice && (
           <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-center bg-amber-500/15 px-2 py-0.5">
             <span className="text-[9px] text-amber-300/80 truncate">
-              ⚠ {activeDevice.name} restricted
+              ⚠ {activeDevice.name} can’t be controlled remotely. Pick another device.
             </span>
           </div>
         )}
@@ -803,31 +847,26 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
                 onTransfer={(id) => controls.transfer.mutate({ device_id: id, play: true })}
                 onRefresh={refreshDevices}
                 refreshing={devicesRefreshing}
-                sdkReady={sdk.ready}
-                sdkDeviceId={sdk.deviceId}
-                sdkError={sdk.error}
               />
             </div>
           </div>
         </div>
       </div>
 
+      {nowPlayingError && (
+        <PlaybackErrorBanner
+          error={nowPlayingError}
+          retrying={nowPlayingRetrying}
+          onRetry={() => void retryNowPlaying()}
+        />
+      )}
+
       {/* Restricted banner */}
       {activeIsRestricted && activeDevice && (
         <div className="absolute top-8 left-0 right-0 z-20 flex items-center justify-center bg-amber-500/10 border-b border-amber-500/20 px-3 py-1">
           <span className="text-[10px] text-amber-300/80 truncate">
-            ⚠ {activeDevice.name} — restricted
+            ⚠ {activeDevice.name} can’t be controlled remotely. Pick another device.
           </span>
-          {sdk.ready && sdk.deviceId ? (
-            <button
-              className="text-[10px] text-green-400 hover:text-green-300 whitespace-nowrap ml-2"
-              onClick={() =>
-                controls.transfer.mutate({ device_id: sdk.deviceId!, play: true })
-              }
-            >
-              Play here
-            </button>
-          ) : null}
         </div>
       )}
     </div>

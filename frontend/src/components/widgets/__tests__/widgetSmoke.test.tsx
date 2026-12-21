@@ -25,10 +25,6 @@ import type { LinkView, WidgetView } from '../../../state/dashboards.js';
 import { WidgetErrorBoundary } from '../../WidgetErrorBoundary.js';
 import { widgetRegistry } from '../registry.js';
 
-// The Web Playback SDK injects a third-party script; not exercisable in jsdom.
-vi.mock('../../../hooks/useSpotifyPlayer.js', () => ({
-  useSpotifyPlayer: () => ({ deviceId: null, ready: false, error: null }),
-}));
 
 // ── Harness ──────────────────────────────────────────────────────────────────
 
@@ -633,10 +629,13 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
         absent(/Connect your Spotify account/);
       },
     },
-    // No distinct error UI: a failed status check is treated as "not connected".
     error: {
       routes: { '/api/spotify/status': UPSTREAM_DOWN },
-      assert: () => text(/Connect your Spotify account/),
+      assert: () => {
+        text(/Couldn't check your Spotify connection/);
+        screen.getByRole('button', { name: /Retry/ });
+        absent(/Connect your Spotify account/);
+      },
     },
     empty: {
       routes: { ...spotifyConnected, '/api/spotify/now-playing': ok({ isPlaying: false }) },

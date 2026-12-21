@@ -12,7 +12,6 @@ import { errorSummary } from '../lib/logger.js';
 import { getEnv } from '../config/env.js';
 import {
   getSpotifyAccount,
-  getAccessToken,
   exchangeSpotifyCode,
   deleteSpotifyAccount,
   spotifyFetch,
@@ -213,7 +212,7 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
       response_type: 'code',
       redirect_uri: creds.redirectUri,
       scope:
-        'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative user-library-read',
+        'user-read-email user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative user-library-read',
       state,
       show_dialog: 'true',
     });
@@ -270,13 +269,6 @@ export function registerSpotifyRoutes(app: FastifyInstance): void {
       displayName: account.displayName,
       email: account.email,
     });
-  });
-
-  // ── Token: Provide access token for Web Playback SDK ───────────────────
-  app.post('/api/spotify/token', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
-    const token = await getAccessToken(request.user!.id);
-    void reply.header('Cache-Control', 'no-store, private');
-    return reply.status(200).send({ accessToken: token });
   });
 
   // ── Playback: Now Playing ───────────────────────────────────────────────

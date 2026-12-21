@@ -112,6 +112,10 @@ describe('route authorization inventory (#74)', () => {
     expect(misordered.map((r) => r.key)).toEqual([]);
   });
 
+  it('does not expose Spotify access tokens to the browser (#72)', () => {
+    expect(routes.map((r) => r.key)).not.toContain('POST /api/spotify/token');
+  });
+
   it('keeps allowlists free of stale entries', () => {
     const keys = new Set(routes.map((r) => r.key));
     expect(
