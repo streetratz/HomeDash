@@ -48,7 +48,7 @@ import { useAdaptivePoll } from '../../hooks/useAdaptivePoll.js';
 import type { SonosViewMode } from '../../hooks/useAdaptivePoll.js';
 import { usePositionTimer } from '../../hooks/usePositionTimer.js';
 import { getServiceAccent, DEFAULT_ACCENT, type ServiceAccent } from '../sonos/sonos-theme.js';
-import { useScreensaverActive } from '../../hooks/useScreensaverActive.js';
+import { useWidgetActive } from '../../hooks/usePolledQuery.js';
 import { MarqueeText } from '../sonos/MarqueeText.js';
 import { SonosArtworkFrame } from '../sonos/SonosArtworkFrame.js';
 import { useIsPublicView } from '../../state/publicView.js';
@@ -178,7 +178,8 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
   const householdId = config.householdId ?? householdsData?.households?.[0]?.id;
 
   // ── Adaptive polling + visibility ─────────────────────────────────────────
-  const screensaverActive = useScreensaverActive();
+  // False while the tile is off screen or under the screensaver (#52).
+  const widgetActive = useWidgetActive();
   const { isVisible } = useDocumentVisibility({
     onVisible: useCallback(() => {
       void qc.invalidateQueries({ queryKey: ['sonos-playback'] });
@@ -194,8 +195,8 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
   const [expanded, setExpanded] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
 
-  // Pause widget polling when fullscreen or screensaver is active
-  const shouldPoll = isVisible && !fullscreen && !screensaverActive;
+  // Pause widget polling when fullscreen, off screen or under the screensaver
+  const shouldPoll = isVisible && !fullscreen && widgetActive;
   const viewMode: SonosViewMode = expanded ? 'expanded' : 'compact';
   const intervals = useAdaptivePoll(lastPlaybackState, shouldPoll, viewMode);
 

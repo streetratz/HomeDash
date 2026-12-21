@@ -5,7 +5,7 @@
  * States: not connected → connected/idle → now playing
  */
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback } from 'react';
 import {
   Play,
   Pause,
@@ -39,7 +39,7 @@ import {
   type SpotifyTrackResult,
   type SpotifyPlaylist,
 } from '../../hooks/useSpotify.js';
-import { useWidgetVisibility } from '../../hooks/useWidgetVisibility.js';
+import { useWidgetActive } from '../../hooks/usePolledQuery.js';
 import { queryClient } from '../../state/queryClient.js';
 import { WidgetSkeleton } from './WidgetSkeleton.js';
 import { formatClockMs } from '../../lib/format.js';
@@ -507,8 +507,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
   const showAlbumArt = config.showAlbumArt !== false;
 
   // Visibility-aware adaptive polling
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isActive = useWidgetVisibility(containerRef);
+  const isActive = useWidgetActive();
 
   const {
     data: status,
@@ -566,7 +565,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
   // ── Not connected state ──────────────────────────────────────────────────
   if (statusLoading) {
     return (
-      <div ref={containerRef} className="h-full">
+      <div className="h-full">
         <WidgetSkeleton variant="media" />
       </div>
     );
@@ -576,7 +575,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
   // refetch keeps a working player on screen.
   if (statusError && !status) {
     return (
-      <div ref={containerRef} className="flex flex-col items-center justify-center h-full gap-3 px-4" role="alert">
+      <div className="flex flex-col items-center justify-center h-full gap-3 px-4" role="alert">
         <AlertTriangle className="h-8 w-8 text-status-warning" aria-hidden="true" />
         <p className="text-xs text-muted-foreground text-center">
           Couldn&apos;t check your Spotify connection. Make sure HomeDash is running, then try again.
@@ -591,7 +590,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
 
   if (!connected) {
     return (
-      <div ref={containerRef} className="flex flex-col items-center justify-center h-full gap-3 px-4">
+      <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
         <Music className="h-8 w-8 text-status-success" aria-hidden="true" />
         <p className="text-xs text-muted-foreground text-center">
           Connect your Spotify account in Settings → Integrations
@@ -610,7 +609,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
   // ── Browse overlay (playlists + search) ─────────────────────────────────
   if (showBrowse) {
     return (
-      <div ref={containerRef} className="h-full">
+      <div className="h-full">
         <BrowsePanel
           onPlayUri={(uri) => {
             controls.play.mutate({ uri });
@@ -641,7 +640,6 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
 
     return (
       <div
-        ref={containerRef}
         className="relative flex flex-col h-full overflow-hidden cursor-pointer"
         onClick={() => setExpanded(true)}
       >
@@ -734,7 +732,7 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
 
   // ── Expanded mode ───────────────────────────────────────────────────────
   return (
-    <div ref={containerRef} className="relative flex flex-col h-full overflow-hidden">
+    <div className="relative flex flex-col h-full overflow-hidden">
       {/* Ambient background from album art */}
       {showAlbumArt && nowPlaying?.albumArtUrl ? (
         <>

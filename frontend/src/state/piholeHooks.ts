@@ -3,6 +3,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { usePolledQuery } from '../hooks/usePolledQuery.js';
 import { toast } from 'sonner';
 import { apiClient, ApiRequestError } from '../lib/apiClient.js';
 
@@ -68,7 +69,7 @@ export function usePiholeConfig(widgetId: string) {
 }
 
 export function usePiholeStats(widgetId: string, pollIntervalSec = 60) {
-  return useQuery({
+  return usePolledQuery({
     queryKey: piholeKeys.stats(widgetId),
     queryFn: () => apiClient.get<PiholeStats>(`/api/pihole/stats/${widgetId}`),
     enabled: !!widgetId,
@@ -80,7 +81,7 @@ export function usePiholeStats(widgetId: string, pollIntervalSec = 60) {
 }
 
 export function usePiholeSystemHealth(widgetId: string, pollIntervalSec = 60) {
-  return useQuery({
+  return usePolledQuery({
     queryKey: piholeKeys.system(widgetId),
     queryFn: () => apiClient.get<PiholeSystemHealth>(`/api/pihole/system/${widgetId}`),
     enabled: !!widgetId && pollIntervalSec > 0,

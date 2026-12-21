@@ -5,7 +5,7 @@
  * a full-screen month view overlay with prev/next month navigation.
  */
 
-import { useMemo, useState, useCallback, useEffect, useRef } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Expand, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Button } from '../ui/button.js';
@@ -21,7 +21,7 @@ import { FullScreenCalendar } from '../calendar/FullScreenCalendar.js';
 import { useClockFormat } from '../../state/bootstrap.js';
 import { toCalendarDateKey, toLocalDateKey } from '../../lib/calendarDates.js';
 import { useCollectionDisplay } from '../../state/collectionHooks.js';
-import { useWidgetVisibility } from '../../hooks/useWidgetVisibility.js';
+import { useWidgetActive } from '../../hooks/usePolledQuery.js';
 import { useLocalDay } from '../../hooks/useLocalDay.js';
 import { formatRelativeTime } from '../../lib/format.js';
 
@@ -68,8 +68,7 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
   const { hour12 } = useClockFormat();
   const syncMutation = useSyncCalendarSource();
   const [syncing, setSyncing] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const visible = useWidgetVisibility(containerRef);
+  const visible = useWidgetActive();
   const collectionEnabled = config.collectionStreamIds.length > 0;
   const collectionQuery = useCollectionDisplay(
     widget.id,
@@ -175,7 +174,7 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
   const sources = sourcesQuery.data ?? [];
 
   return (
-    <div ref={containerRef} className="flex h-full min-w-0 flex-col px-3 py-2">
+    <div className="flex h-full min-w-0 flex-col px-3 py-2">
       {/* Toolbar: expand left, sync right */}
       <div className="flex items-center justify-between shrink-0 pb-1">
         <Button

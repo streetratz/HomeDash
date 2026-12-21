@@ -3,6 +3,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
+import { usePolledQuery } from './usePolledQuery.js';
 import { apiClient } from '../lib/apiClient.js';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -40,7 +41,7 @@ export interface SymbolSearchResult {
  * Fetch stock quotes for a widget's configured tickers.
  */
 export function useStockQuotes(widgetId: string | undefined, refetchInterval = 300_000) {
-  return useQuery<QuotesResponse>({
+  return usePolledQuery<QuotesResponse>({
     queryKey: ['stocks', 'quotes', widgetId],
     queryFn: () => apiClient.get<QuotesResponse>(`/api/stocks/${widgetId}/quotes`),
     enabled: !!widgetId,
