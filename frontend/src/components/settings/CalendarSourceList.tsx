@@ -54,12 +54,12 @@ const TYPE_LABELS: Record<string, string> = {
   birthday_local: 'Birthdays',
 };
 
-const TYPE_VARIANTS: Record<string, 'info' | 'purple' | 'secondary'> = {
+const TYPE_VARIANTS: Record<string, 'info' | 'outline' | 'secondary'> = {
   microsoft: 'info',
-  google: 'purple',
+  google: 'outline',
   ical: 'secondary',
   ical_file: 'secondary',
-  birthday_local: 'purple',
+  birthday_local: 'outline',
 };
 
 function formatSyncTime(iso: string | null): string {
@@ -257,7 +257,7 @@ export function CalendarSourceList() {
                     <Clock3 className="h-3 w-3 shrink-0" aria-hidden="true" />
                     <span>Synced {formatSyncTime(source.lastSyncAt)}</span>
                     {source.lastSyncError && (
-                      <span className="font-medium text-status-danger" title={source.lastSyncError}>
+                      <span className="font-medium text-danger-fg" title={source.lastSyncError}>
                         · Error
                       </span>
                     )}
@@ -313,7 +313,7 @@ export function CalendarSourceList() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className={`${canEdit ? 'col-span-2' : ''} min-h-10 text-status-danger hover:text-status-danger sm:col-span-1 sm:ml-auto sm:min-h-9`}
+                      className={`${canEdit ? 'col-span-2' : ''} min-h-10 text-danger-fg hover:text-danger-fg sm:col-span-1 sm:ml-auto sm:min-h-9`}
                       aria-label={`Delete ${source.name}`}
                     >
                       <Trash2 className="mr-2 h-3.5 w-3.5" />

@@ -20,7 +20,7 @@ interface SliderProps
 
 const variantStyles = {
   default: { track: "bg-primary/20", range: "bg-primary", thumb: "border-2 border-primary bg-background" },
-  media: { track: "bg-white/10", range: "bg-white/30", thumb: "bg-white" },
+  media: { track: "bg-media-fg/10", range: "bg-media-fg/30", thumb: "bg-media-fg" },
 } as const;
 
 const trackSizeMap = { xs: "h-0.5", sm: "h-1", md: "h-1.5" } as const;

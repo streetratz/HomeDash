@@ -70,6 +70,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   calendar is solid instead of see-through. Fullscreen Sonos keeps its dark
   player by design. The screensaver no longer shows a broken image: a photo
   appears only once it has loaded, and photos that fail are skipped.
+- **Theme guard-rails** (#85): the Spotify and Sonos widget settings,
+  ConnectionPicker, to-do priority badges, System Status dots and the
+  dashboard import warning now use theme colours, so they stay readable in
+  light mode. Status badges and notices across Settings use the
+  contrast-tested status colours. Google and birthday calendar badges are now
+  outlined instead of purple. A lint rule now rejects raw palette, white/black
+  and hex colour classes outside the immersive Sonos and screensaver
+  surfaces, and an end-to-end test checks text contrast on the dashboard,
+  Settings and login pages in both themes.
 
 ## [3.3.0] - 2026-12-21
 

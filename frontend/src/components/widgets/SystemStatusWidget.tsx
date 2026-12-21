@@ -9,9 +9,9 @@ import { useStatusCheck } from '../../hooks/useStatusCheck.js';
 import { formatRelativeTime } from '../../lib/format.js';
 
 const STATUS_COLORS: Record<string, string> = {
-  up: 'bg-green-500',
-  down: 'bg-red-500',
-  unknown: 'bg-gray-400',
+  up: 'bg-success',
+  down: 'bg-danger',
+  unknown: 'bg-muted-foreground',
 };
 
 function StatusDot({ status }: { status: string }) {

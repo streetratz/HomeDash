@@ -151,7 +151,7 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
   if (eventsQuery.isError && !collectionEnabled) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 p-4 text-center">
-        <AlertTriangle className="h-6 w-6 text-status-warning" />
+        <AlertTriangle className="h-6 w-6 text-warning-fg" />
         <p className="text-sm text-muted-foreground">Calendar unavailable</p>
         <Button variant="outline" size="sm" onClick={() => void eventsQuery.refetch()}>
           <RefreshCw className="mr-1 h-3.5 w-3.5" />

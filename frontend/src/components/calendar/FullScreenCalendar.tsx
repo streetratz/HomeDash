@@ -489,7 +489,7 @@ export function FullScreenCalendar({
                       {/* Source badge — uses configured name from settings */}
                       {source?.name && (
                         <span
-                          className="shrink-0 mt-0.5 text-[10px] px-2 py-0.5 rounded-full border border-white/[0.1]"
+                          className="shrink-0 mt-0.5 text-[10px] px-2 py-0.5 rounded-full border border-border"
                           style={{ color }}
                         >
                           {source.name}

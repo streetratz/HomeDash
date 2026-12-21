@@ -69,14 +69,6 @@
     --panel-header: var(--muted);
     --panel-header-alpha: 0.9;
 
-    /* Semantic status colors — light mode (darker for contrast on white) */
-    --status-info: 212 92% 45%;
-    --status-success: 135 53% 33%;
-    --status-warning: 35 84% 40%;
-    --status-danger: 0 72.2% 50.6%;
-    --status-purple: 262 60% 50%;
-    --status-cyan: 152 56% 36%;
-
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
@@ -133,14 +125,6 @@
     --panel-border-alpha: 0.55;
     --panel-header: var(--card);
     --panel-header-alpha: 0.68;
-
-    /* Semantic status colors — dark mode (brighter for contrast on dark) */
-    --status-info: 211 100% 67%;
-    --status-success: 130 55% 48%;
-    --status-warning: 39 72% 49%;
-    --status-danger: 3 94% 63%;
-    --status-purple: 262 100% 77%;
-    --status-cyan: 135 63% 53%;
 
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;

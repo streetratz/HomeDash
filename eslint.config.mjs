@@ -25,6 +25,15 @@ const testRuleOverrides = {
   '@typescript-eslint/no-unsafe-argument': 'off',
 };
 
+/**
+ * esquery regex for a raw colour utility: a Tailwind palette shade, white/black,
+ * a retired `status-*` token, or an arbitrary hex value (e.g. `text-red-500`,
+ * `hover:bg-white`, `text-status-danger`, `border-[#fff]`).
+ * esquery regex literals cannot contain `/`, so opacity suffixes are left unmatched.
+ */
+const RAW_COLOUR_CLASS =
+  '/(^|[^\\w-])(bg|text|border|ring|ring-offset|from|via|to|fill|stroke|divide|outline|placeholder|accent|caret|decoration|shadow)-((white|black|(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}|status-(info|success|warning|danger|purple|cyan))(?![\\w-])|\\[#)/';
+
 export default tseslint.config(
   // Global ignores
   {
@@ -123,6 +132,27 @@ export default tseslint.config(
       ...sharedTsRules,
       ...reactHooks.configs.flat.recommended.rules,
       'react/prop-types': 'off',
+    },
+  },
+
+  // Theme guard-rail (#85): colours come from theme tokens, never raw palette classes.
+  {
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    ignores: [
+      'frontend/src/**/__tests__/**',
+      // Immersive surfaces that stay dark in both themes and own their palette.
+      'frontend/src/components/sonos/sonos-theme.ts',
+      'frontend/src/components/ScreensaverOverlay.tsx',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['Literal', 'TemplateElement'].map((node) => ({
+          selector: `${node}[${node === 'Literal' ? 'value' : 'value.raw'}=${RAW_COLOUR_CLASS}]`,
+          message:
+            'Use a theme token (foreground, muted, border, success, warning, danger, info, media, scrim) instead of a raw palette, white/black or hex colour class.',
+        })),
+      ],
     },
   },
 

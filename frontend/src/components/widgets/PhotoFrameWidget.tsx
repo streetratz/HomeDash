@@ -86,7 +86,7 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden bg-black/20"
+      className="relative h-full w-full overflow-hidden bg-media/20"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
@@ -113,8 +113,8 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
 
       {/* Caption overlay */}
       {showCaption && caption && (
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent px-3 py-2">
-          <p className="truncate text-xs text-white/90">{caption}</p>
+        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-media/60 to-transparent px-3 py-2">
+          <p className="truncate text-xs text-media-fg/90">{caption}</p>
         </div>
       )}
     </div>

@@ -25,21 +25,21 @@ export function SonosWidgetConfig({ config, onChange }: WidgetConfigFormProps) {
   return (
     <div className="space-y-4">
       {/* Connection status */}
-      <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+      <div className="rounded-lg border border-border bg-muted/40 p-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Speaker className="h-4 w-4 text-orange-400" />
+            <Speaker className="h-4 w-4 text-warning-fg" />
             <span className="text-sm font-medium">Sonos Speakers</span>
           </div>
           {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-white/40" />
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           ) : status?.connected ? (
-            <div className="flex items-center gap-1.5 text-xs text-green-400">
+            <div className="flex items-center gap-1.5 text-xs text-success-fg">
               <CheckCircle2 className="h-3.5 w-3.5" />
               {`${status.speakerCount ?? 0} speaker${(status.speakerCount ?? 0) !== 1 ? 's' : ''} found`}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 text-xs text-yellow-400">
+            <div className="flex items-center gap-1.5 text-xs text-warning-fg">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Discovering speakers…
             </div>
@@ -47,23 +47,23 @@ export function SonosWidgetConfig({ config, onChange }: WidgetConfigFormProps) {
         </div>
 
         {!isLoading && !status?.connected && (
-          <p className="mt-2 text-[10px] text-white/40">
+          <p className="mt-2 text-[10px] text-muted-foreground">
             Speakers are discovered automatically via UPnP on your local network.
           </p>
         )}
       </div>
 
       {/* Settings link */}
-      <p className="text-[10px] text-white/40">
+      <p className="text-[10px] text-muted-foreground">
         Manage Sonos speakers and account labels in{' '}
-        <a href="/settings#integrations" className="text-blue-400 hover:text-blue-300 underline">
+        <a href="/settings#integrations" className="text-info-fg hover:text-info-fg/80 underline">
           Settings → Integrations
         </a>
       </p>
 
       {/* Display options */}
       <div className="space-y-3">
-        <h4 className="text-xs font-medium text-white/60 uppercase tracking-wider">
+        <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           Display Options
         </h4>
 
@@ -91,7 +91,7 @@ export function SonosWidgetConfig({ config, onChange }: WidgetConfigFormProps) {
       </div>
 
       {/* Info */}
-      <p className="text-[10px] text-white/40">
+      <p className="text-[10px] text-muted-foreground">
         Controls any music service playing through Sonos — Spotify, Apple Music,
         Amazon Music, radio, and more.
       </p>

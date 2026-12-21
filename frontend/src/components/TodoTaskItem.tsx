@@ -7,9 +7,9 @@ import { cn } from '../lib/utils.js';
 import type { TodoItem } from '../types/todo.js';
 
 const PRIORITY_BADGES: Record<number, { label: string; className: string } | undefined> = {
-  3: { label: '!!!', className: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400' },
-  2: { label: '!!', className: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400' },
-  1: { label: '!', className: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400' },
+  3: { label: '!!!', className: 'bg-danger/15 text-danger-fg' },
+  2: { label: '!!', className: 'bg-warning/15 text-warning-fg' },
+  1: { label: '!', className: 'bg-info/15 text-info-fg' },
 };
 
 function dueDateBadge(dueDate: string | null) {
@@ -24,13 +24,13 @@ function dueDateBadge(dueDate: string | null) {
   let className: string;
   if (diff < 0) {
     label = 'Overdue';
-    className = 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400';
+    className = 'bg-danger/15 text-danger-fg';
   } else if (diff === 0) {
     label = 'Today';
-    className = 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400';
+    className = 'bg-warning/15 text-warning-fg';
   } else if (diff === 1) {
     label = 'Tomorrow';
-    className = 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400';
+    className = 'bg-info/15 text-info-fg';
   } else {
     label = due.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     className = 'bg-muted text-muted-foreground';
@@ -106,7 +106,7 @@ export function TodoTaskItem({ item, listColor, onToggleComplete, onDelete }: To
       {/* Delete button */}
       <button
         type="button"
-        className="shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-status-danger group-hover:opacity-100 focus:opacity-100"
+        className="shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-danger-fg group-hover:opacity-100 focus:opacity-100"
         onClick={() => onDelete(item.id)}
         aria-label="Delete task"
       >

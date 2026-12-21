@@ -56,7 +56,7 @@ export class WidgetErrorBoundary extends Component<Props, State> {
         role="alert"
         className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center text-sm"
       >
-        <AlertTriangle className="h-5 w-5 text-status-warning" aria-hidden="true" />
+        <AlertTriangle className="h-5 w-5 text-warning-fg" aria-hidden="true" />
         <p className="font-medium text-foreground">{this.props.widgetLabel} couldn&apos;t load</p>
         <p className="text-xs text-muted-foreground">
           {staleChunk

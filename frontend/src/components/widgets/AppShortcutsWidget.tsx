@@ -186,20 +186,20 @@ function LinkHero({ shortcut, cfg }: { shortcut: ShortcutView; cfg: AppShortcuts
       title={shortcut.url}
       data-testid="links-hero"
     >
-      {onColour && <div className="absolute inset-0 bg-black/20" aria-hidden />}
+      {onColour && <div className="absolute inset-0 bg-media/20" aria-hidden />}
       <div className="relative flex aspect-square max-h-[60%] min-h-10 flex-1 items-center">
         <ShortcutIcon
           iconKey={shortcut.iconKey}
           iconUrl={shortcut.iconUrl}
           className={`h-full w-full ${onColour ? 'drop-shadow-md' : ''}`}
-          toneClassName={onColour ? 'text-white' : 'text-muted-foreground'}
+          toneClassName={onColour ? 'text-media-fg' : 'text-muted-foreground'}
         />
       </div>
-      <span className={`relative text-center text-sm font-medium leading-tight ${onColour ? 'text-white drop-shadow-sm' : ''}`}>
+      <span className={`relative text-center text-sm font-medium leading-tight ${onColour ? 'text-media-fg drop-shadow-sm' : ''}`}>
         {shortcut.name}
       </span>
       {cfg.subtitle && (
-        <span className={`relative text-center text-xs leading-tight ${onColour ? 'text-white/85 drop-shadow-sm' : 'text-muted-foreground'}`}>
+        <span className={`relative text-center text-xs leading-tight ${onColour ? 'text-media-fg/85 drop-shadow-sm' : 'text-muted-foreground'}`}>
           {cfg.subtitle}
         </span>
       )}

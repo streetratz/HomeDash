@@ -27,21 +27,21 @@ export function SpotifyConfigForm({ config, onChange }: WidgetConfigFormProps) {
   return (
     <div className="space-y-4">
       {/* Connection status */}
-      <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+      <div className="rounded-lg border border-border bg-muted/40 p-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Music className="h-4 w-4 text-green-400" />
+            <Music className="h-4 w-4 text-success-fg" />
             <span className="text-sm font-medium">Spotify Account</span>
           </div>
           {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-white/40" />
+            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           ) : status?.connected ? (
-            <div className="flex items-center gap-1.5 text-xs text-green-400">
+            <div className="flex items-center gap-1.5 text-xs text-success-fg">
               <CheckCircle2 className="h-3.5 w-3.5" />
               Connected
             </div>
           ) : (
-            <div className="flex items-center gap-1.5 text-xs text-red-400">
+            <div className="flex items-center gap-1.5 text-xs text-danger-fg">
               <XCircle className="h-3.5 w-3.5" />
               Not connected
             </div>
@@ -49,8 +49,8 @@ export function SpotifyConfigForm({ config, onChange }: WidgetConfigFormProps) {
         </div>
 
         {status?.connected && (
-          <div className="mt-2 text-xs text-white/60">
-            Signed in as <span className="text-white/80">{status.displayName ?? status.email}</span>
+          <div className="mt-2 text-xs text-muted-foreground">
+            Signed in as <span className="text-foreground">{status.displayName ?? status.email}</span>
           </div>
         )}
 
@@ -71,7 +71,7 @@ export function SpotifyConfigForm({ config, onChange }: WidgetConfigFormProps) {
           ) : (
             <a
               href="/api/spotify/login"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-green-500 hover:bg-green-400 text-black text-xs font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-success hover:bg-success/90 text-success-on text-xs font-medium transition-colors"
             >
               <ExternalLink className="h-3 w-3" />
               Connect Spotify
@@ -81,16 +81,16 @@ export function SpotifyConfigForm({ config, onChange }: WidgetConfigFormProps) {
       </div>
 
       {/* Settings link */}
-      <p className="text-[10px] text-white/40">
+      <p className="text-[10px] text-muted-foreground">
         Manage your Spotify connection in{' '}
-        <a href="/settings#integrations" className="text-blue-400 hover:text-blue-300 underline">
+        <a href="/settings#integrations" className="text-info-fg hover:text-info-fg/80 underline">
           Settings → Integrations
         </a>
       </p>
 
       {/* Display options */}
       <div className="space-y-3">
-        <h4 className="text-xs font-medium text-white/60 uppercase tracking-wider">
+        <h4 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
           Display Options
         </h4>
 
@@ -118,7 +118,7 @@ export function SpotifyConfigForm({ config, onChange }: WidgetConfigFormProps) {
       </div>
 
       {/* Info */}
-      <p className="text-[10px] text-white/40">
+      <p className="text-[10px] text-muted-foreground">
         Spotify Premium is required for playback control. Free accounts can view
         what&apos;s playing but cannot play, pause, or skip tracks.
       </p>

@@ -20,7 +20,7 @@ export function WidgetErrorState({
       data-testid={testId}
       className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-sm"
     >
-      <AlertTriangle className="h-5 w-5 text-status-warning" aria-hidden="true" />
+      <AlertTriangle className="h-5 w-5 text-warning-fg" aria-hidden="true" />
       <p className="text-muted-foreground">{message}</p>
       <button
         type="button"

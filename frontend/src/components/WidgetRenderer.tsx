@@ -21,7 +21,7 @@ export function WidgetRenderer({ widget }: WidgetRendererProps) {
   if (!definition) {
     return (
       <div className="flex items-center gap-2 p-2 text-xs text-muted-foreground">
-        <AlertTriangle className="h-4 w-4 text-status-warning" />
+        <AlertTriangle className="h-4 w-4 text-warning-fg" />
         <span>Unknown widget type: {widget.type}</span>
       </div>
     );
