@@ -1349,34 +1349,24 @@ function syncBreakpointLayouts(
   for (const [bp, layout] of Object.entries(layouts)) {
     if (!validBreakpoints.includes(bp) || !layout) continue;
 
-    // Upsert: try update first, insert if not exists
-    const existing = db
-      .select()
-      .from(placeholderBreakpointLayouts)
-      .where(eq(placeholderBreakpointLayouts.placeholderId, placeholderId))
-      .all()
-      .find((r) => r.breakpoint === bp);
-
-    if (existing) {
-      db.update(placeholderBreakpointLayouts)
-        .set({ x: layout.x, y: layout.y, w: layout.w, h: layout.h, updatedAt: now })
-        .where(eq(placeholderBreakpointLayouts.id, existing.id))
-        .run();
-    } else {
-      db.insert(placeholderBreakpointLayouts)
-        .values({
-          id: crypto.randomUUID(),
-          placeholderId,
-          breakpoint: bp,
-          x: layout.x,
-          y: layout.y,
-          w: layout.w,
-          h: layout.h,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .run();
-    }
+    // Single-statement upsert on the (placeholder_id, breakpoint) unique index (#54).
+    db.insert(placeholderBreakpointLayouts)
+      .values({
+        id: crypto.randomUUID(),
+        placeholderId,
+        breakpoint: bp,
+        x: layout.x,
+        y: layout.y,
+        w: layout.w,
+        h: layout.h,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [placeholderBreakpointLayouts.placeholderId, placeholderBreakpointLayouts.breakpoint],
+        set: { x: layout.x, y: layout.y, w: layout.w, h: layout.h, updatedAt: now },
+      })
+      .run();
   }
 }
 
