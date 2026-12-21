@@ -152,3 +152,30 @@ describe('phone order', () => {
     expect(moveInOrder(order, 'z', 1)).toBe(order);
   });
 });
+
+describe('chooseGridFit kiosk (#10)', () => {
+  const tall = layoutsFor([{ i: 'a', x: 0, y: 0, w: 12, h: 10 }]);
+
+  it('fills a 1920 px wall display with the 12-column layout', () => {
+    expect(chooseGridFit({ width: 1920, height: 1144, layouts: twelveWide, mode: 'kiosk', isEditing: false })).toEqual({
+      breakpoint: 'lg',
+      cols: 12,
+      cell: 147,
+      width: 1920,
+    });
+  });
+
+  it('keeps 12 columns on a 1280 px panel where fit mode would switch to md', () => {
+    expect(chooseGridFit({ width: 1280, height: 744, layouts: twelveWide, mode: 'fit', isEditing: false }).breakpoint).toBe('md');
+    expect(chooseGridFit({ width: 1280, height: 744, layouts: twelveWide, mode: 'kiosk', isEditing: false })).toMatchObject({
+      breakpoint: 'lg',
+      cols: 12,
+      cell: 93,
+    });
+  });
+
+  it('shrinks tiles so every row fits the height, down to the minimum', () => {
+    expect(chooseGridFit({ width: 1920, height: 1144, layouts: tall, mode: 'kiosk', isEditing: false }).cell).toBe(101);
+    expect(chooseGridFit({ width: 1920, height: 400, layouts: tall, mode: 'kiosk', isEditing: false }).cell).toBe(80);
+  });
+});

@@ -16,6 +16,7 @@ import { RouteErrorPage } from '../components/RouteErrorPage.js';
 const DashboardPage = lazy(() => import('../pages/DashboardPage.js').then(m => ({ default: m.DashboardPage })));
 const FirstRunPage = lazy(() => import('../pages/FirstRunPage.js').then(m => ({ default: m.FirstRunPage })));
 const LoginPage = lazy(() => import('../pages/LoginPage.js').then(m => ({ default: m.LoginPage })));
+const KioskPage = lazy(() => import('../pages/KioskPage.js').then(m => ({ default: m.KioskPage })));
 const SettingsPage = lazy(() => import('../pages/SettingsPage.js').then(m => ({ default: m.SettingsPage })));
 
 // ─── Loading fallback ───────────────────────────────────────────────────────
@@ -56,6 +57,10 @@ const router = createBrowserRouter([
       {
         path: 'login',
         element: <LoginPage />,
+      },
+      {
+        path: 'kiosk',
+        element: <KioskPage />,
       },
       {
         path: 'settings',

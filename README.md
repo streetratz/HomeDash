@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.3.19-blue)
+![Main Version](https://img.shields.io/badge/main-v3.3.20-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.3.0-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -102,6 +102,9 @@ Point to local directories containing images to power the Photo Frame widget wit
 - **Export / Import** — share dashboard configurations as JSON files
 - **Duplicate** — clone an existing dashboard as a starting point
 - **Public defaults** — set which dashboard unauthenticated visitors see
+- **Kiosk mode** — open `/kiosk` on a wall-mounted touch display for a
+  full-screen view with a sleep schedule and automatic reconnect (see
+  [Kiosk Mode](docs/getting-started.md#kiosk-mode))
 - **Per-widget public visibility** — integration widgets are hidden from
   anonymous visitors unless an administrator explicitly exposes them; public
   widgets are always read-only

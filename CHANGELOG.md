@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Kiosk mode** (#10): open `/kiosk` on a wall-mounted touch display for a
+  full-screen view of your web dashboard, scaled to fit with no scrolling,
+  with large Sleep and Exit buttons. Displays sleep on a schedule set in the
+  URL (23:00 to 06:00 by default) behind a dim clock and stop polling until
+  tapped. The screen is kept on while awake, and if the server goes away the
+  last dashboard stays up and refreshes when it is back. Existing desktop and
+  phone views are unchanged.
+
 ### Changed
 
 - **Reordering widgets in a placeholder** (#51): use the **Move up** and
