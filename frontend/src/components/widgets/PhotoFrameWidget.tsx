@@ -12,6 +12,7 @@
 import { useState } from 'react';
 import { ImageOff, Loader2 } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetErrorState } from './WidgetErrorState.js';
 import type { PhotoFrameConfig } from '../../state/dashboards.js';
 import { usePhotoRotation } from '../../hooks/usePhotoFrame.js';
 
@@ -31,6 +32,9 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
     caption,
     imageCount,
     isLoading,
+    isError,
+    isRetrying,
+    retry,
   } = usePhotoRotation({
     sourceId: config.sourceId,
     scope: { kind: 'widget', widgetId: widget.id },
@@ -57,6 +61,17 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
         <Loader2 className="h-4 w-4 animate-spin" />
         Loading photos…
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <WidgetErrorState
+        message="Couldn’t load photos"
+        onRetry={() => void retry()}
+        retrying={isRetrying}
+        testId="photo-frame-error"
+      />
     );
   }
 

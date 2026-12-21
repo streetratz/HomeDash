@@ -4,7 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { apiClient } from '../lib/apiClient.js';
+import { apiClient, ApiRequestError } from '../lib/apiClient.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -61,6 +61,9 @@ export function usePiholeConfig(widgetId: string) {
     queryKey: piholeKeys.config(widgetId),
     queryFn: () => apiClient.get<PiholeConfigPublic>(`/api/pihole/config/${widgetId}`),
     enabled: !!widgetId,
+    // 404 means "not configured yet" — show the setup prompt immediately.
+    retry: (failureCount, error) =>
+      !(error instanceof ApiRequestError && error.status === 404) && failureCount < 3,
   });
 }
 

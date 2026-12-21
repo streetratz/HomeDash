@@ -130,7 +130,8 @@ export function usePhotoRotation(options: {
   const { sourceId, scope, intervalSeconds = 30, shuffle = true, paused = false } = options;
 
   const access = usePhotoAccess(sourceId, scope);
-  const { data: manifest } = usePhotoManifest(access);
+  const manifestQuery = usePhotoManifest(access);
+  const manifest = manifestQuery.data;
   const preloadedRef = useRef<HTMLImageElement | null>(null);
 
   // Generate a stable identity for the manifest to detect changes
@@ -198,6 +199,9 @@ export function usePhotoRotation(options: {
     currentIndex,
     goNext,
     goPrev,
-    isLoading: !manifest,
+    isLoading: !manifest && !manifestQuery.isError,
+    isError: !manifest && manifestQuery.isError,
+    isRetrying: manifestQuery.isFetching,
+    retry: manifestQuery.refetch,
   };
 }

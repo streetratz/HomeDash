@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { TrendingUp, TrendingDown, Minus, ChevronDown, ChevronRight } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetErrorState } from './WidgetErrorState.js';
 import { useStockQuotes } from '../../hooks/useStocks.js';
 import type { QuotesResponse } from '../../hooks/useStocks.js';
 import { useIsPublicView } from '../../state/publicView.js';
@@ -70,8 +71,9 @@ export function StocksWidget({ widget }: WidgetDisplayProps) {
   const widgetId = widget.id;
   const isPublicView = useIsPublicView();
 
+  const hasTickers = cfg.groups.some((g) => g.tickers.length > 0);
   const privateQuery = useStockQuotes(
-    isPublicView ? undefined : widgetId,
+    isPublicView || !hasTickers ? undefined : widgetId,
     (cfg.refreshInterval ?? 300) * 1000,
   );
   const publicQuery = usePublicWidgetSnapshot<QuotesResponse>(
@@ -83,7 +85,7 @@ export function StocksWidget({ widget }: WidgetDisplayProps) {
   const isLoading = isPublicView ? publicQuery.isLoading : privateQuery.isLoading;
   const error = isPublicView ? publicQuery.error : privateQuery.error;
 
-  if (cfg.groups.length === 0) {
+  if (!hasTickers) {
     return (
       <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
         <p>Add stock tickers in widget settings to get started.</p>
@@ -107,9 +109,11 @@ export function StocksWidget({ widget }: WidgetDisplayProps) {
 
   if (error && !data) {
     return (
-      <div className="flex items-center justify-center h-full text-status-danger text-sm">
-        <p>Failed to load stock data</p>
-      </div>
+      <WidgetErrorState
+        message="Failed to load stock data"
+        onRetry={() => void (isPublicView ? publicQuery.refetch() : privateQuery.refetch())}
+        retrying={isPublicView ? publicQuery.isFetching : privateQuery.isFetching}
+      />
     );
   }
 
