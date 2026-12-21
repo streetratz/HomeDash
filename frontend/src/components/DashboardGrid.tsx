@@ -18,6 +18,7 @@ import { Eye, GripVertical, Settings, Trash2 } from 'lucide-react';
 import type { DashboardView, PlaceholderView } from '../state/dashboards.js';
 import type { PlaceholderDraft } from '../state/useEditMode.js';
 import { PlaceholderWidget } from './PlaceholderWidget.js';
+import { PhoneEditList } from './PhoneEditList.js';
 import { WidgetRenderer } from './WidgetRenderer.js';
 import { widgetRegistry } from './widgets/registry.js';
 import { Button } from './ui/button.js';
@@ -27,6 +28,7 @@ import {
   GAP,
   PHONE_MAX_WIDTH,
   chooseGridFit,
+  phoneOrder,
   resolveBreakpointLayout,
   type GridBreakpoint,
 } from '../lib/gridFit.js';
@@ -90,6 +92,7 @@ interface DashboardGridProps {
   onActiveBreakpointChange?: (breakpoint: string) => void;
   onPlaceholderEdit?: (stableKey: string) => void;
   onPlaceholderDelete?: (stableKey: string) => void;
+  onPhoneOrderChange?: (orderedKeys: readonly string[]) => void;
 }
 
 export function DashboardGrid({
@@ -101,6 +104,7 @@ export function DashboardGrid({
   onActiveBreakpointChange,
   onPlaceholderEdit,
   onPlaceholderDelete,
+  onPhoneOrderChange,
 }: DashboardGridProps) {
   const { backgroundType, backgroundColor, backgroundUrl, backgroundDisplayMode } = dashboard;
 
@@ -136,6 +140,8 @@ export function DashboardGrid({
     }
     return result;
   }, [lgLayout, activePlaceholders]);
+
+  const phoneKeys = useMemo(() => phoneOrder(lgLayout, layouts.xxs), [lgLayout, layouts]);
 
   // Measure the space the grid can use (the outer wrapper never depends on the grid's width).
   const outerRef = useRef<HTMLDivElement>(null);
@@ -202,8 +208,23 @@ export function DashboardGrid({
   }, []);
 
   // Mobile stacked layout — widgets auto-expand, no internal scroll
+  if (isMobile && isEditing && editLayout) {
+    return (
+      <div className="flex min-h-full flex-col gap-3 p-3" data-testid="dashboard-grid" data-phone-edit>
+        <PhoneEditList
+          drafts={editLayout}
+          order={phoneKeys}
+          onReorder={(keys) => onPhoneOrderChange?.(keys)}
+          onEdit={(key) => onPlaceholderEdit?.(key)}
+          onDelete={(key) => onPlaceholderDelete?.(key)}
+        />
+      </div>
+    );
+  }
+
   if (isMobile && !isEditing) {
-    const sorted = [...dashboard.placeholders].sort((a, b) => a.y - b.y || a.x - b.x);
+    const byKey = new Map(dashboard.placeholders.map((ph) => [ph.stableKey, ph]));
+    const sorted = phoneKeys.flatMap((key) => byKey.get(key) ?? []);
     const mobileBackgroundStyle = {
       ...backgroundStyle,
       backgroundAttachment: 'scroll' as const,

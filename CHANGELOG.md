@@ -114,6 +114,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   Settings replaces its second ☰ button with a full-width switcher that
   names the current section (for example "Account · General"), so the app
   menu is the only hamburger.
+- **Phone-friendly editing** (#57): at phone widths Edit Mode shows the
+  containers as a list with Move up, Move down, Configure and Delete instead of
+  the 12-column canvas. The order set here is saved as the phone layout, so
+  phones can show containers in a different order from the desktop, whose
+  layout is not changed.
 
 ## [3.3.0] - 2026-12-21
 

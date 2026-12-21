@@ -143,3 +143,37 @@ export function chooseGridFit(options: {
   }
   return fitAt('xxs');
 }
+
+/**
+ * Phone order (#57): the saved xxs layout when it is complete and valid,
+ * otherwise the lg reading order. Returns stable keys top to bottom.
+ */
+export function phoneOrder(
+  lgLayout: readonly GridItem[],
+  savedXxs: readonly (GridItem | undefined)[],
+): string[] {
+  return [...resolveBreakpointLayout(lgLayout, savedXxs, 'xxs')]
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .map((item) => item.i);
+}
+
+/** Stack items top-down into a one-column (xxs) layout, keeping each height. */
+export function stackPhoneLayout(items: readonly { i: string; h: number }[]): GridItem[] {
+  let y = 0;
+  return items.map(({ i, h }) => {
+    const item = { i, x: 0, y, w: 1, h };
+    y += h;
+    return item;
+  });
+}
+
+/** Move `key` one step up (-1) or down (+1); returns the same array when it cannot move. */
+export function moveInOrder(order: readonly string[], key: string, delta: -1 | 1): readonly string[] {
+  const from = order.indexOf(key);
+  const to = from + delta;
+  if (from < 0 || to < 0 || to >= order.length) return order;
+  const next = [...order];
+  next[from] = order[to]!;
+  next[to] = key;
+  return next;
+}

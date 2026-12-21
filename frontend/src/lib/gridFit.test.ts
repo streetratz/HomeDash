@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   BREAKPOINT_ORDER,
   chooseGridFit,
+  moveInOrder,
+  phoneOrder,
   resolveBreakpointLayout,
+  stackPhoneLayout,
   type GridBreakpoint,
   type GridItem,
 } from './gridFit.js';
@@ -104,5 +107,48 @@ describe('resolveBreakpointLayout', () => {
     expect(resolveBreakpointLayout(lg, [undefined], 'xs')).toEqual([
       { i: 'a', x: 0, y: 0, w: 2, h: 1 },
     ]);
+  });
+});
+
+describe('phone order', () => {
+  const lg: GridItem[] = [
+    { i: 'a', x: 0, y: 0, w: 6, h: 2 },
+    { i: 'b', x: 6, y: 0, w: 6, h: 1 },
+    { i: 'c', x: 0, y: 2, w: 12, h: 3 },
+  ];
+
+  it('follows lg reading order without a saved phone layout', () => {
+    expect(phoneOrder(lg, [undefined, undefined, undefined])).toEqual(['a', 'b', 'c']);
+  });
+
+  it('uses a complete saved phone layout', () => {
+    const saved = stackPhoneLayout([
+      { i: 'c', h: 3 },
+      { i: 'a', h: 2 },
+      { i: 'b', h: 1 },
+    ]);
+    const byKey = new Map(saved.map((item) => [item.i, item]));
+    expect(phoneOrder(lg, lg.map((item) => byKey.get(item.i)))).toEqual(['c', 'a', 'b']);
+  });
+
+  it('ignores a partial or lg-copied phone layout', () => {
+    expect(phoneOrder(lg, [{ i: 'a', x: 0, y: 9, w: 1, h: 2 }, undefined, undefined])).toEqual(['a', 'b', 'c']);
+    expect(phoneOrder(lg, lg)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('stacks heights cumulatively in one column', () => {
+    expect(stackPhoneLayout([{ i: 'a', h: 2 }, { i: 'b', h: 1 }])).toEqual([
+      { i: 'a', x: 0, y: 0, w: 1, h: 2 },
+      { i: 'b', x: 0, y: 2, w: 1, h: 1 },
+    ]);
+  });
+
+  it('moves one step and refuses to move past either end', () => {
+    const order = ['a', 'b', 'c'];
+    expect(moveInOrder(order, 'b', -1)).toEqual(['b', 'a', 'c']);
+    expect(moveInOrder(order, 'b', 1)).toEqual(['a', 'c', 'b']);
+    expect(moveInOrder(order, 'a', -1)).toBe(order);
+    expect(moveInOrder(order, 'c', 1)).toBe(order);
+    expect(moveInOrder(order, 'z', 1)).toBe(order);
   });
 });

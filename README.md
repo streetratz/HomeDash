@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.3.17-blue)
+![Main Version](https://img.shields.io/badge/main-v3.3.18-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.3.0-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -49,6 +49,10 @@ HomeDash ships with **15 widget types** that you can place on any dashboard:
 3. Configure it (each widget has its own settings panel)
 4. Drag to position and resize on the grid
 5. Save the layout
+
+On a phone, Edit Mode shows the containers as a list instead of the grid. Use the
+up and down arrows to set the order phones show them in; the desktop layout stays
+as it is.
 
 ---
 

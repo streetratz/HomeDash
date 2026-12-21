@@ -230,7 +230,8 @@ for (const viewport of VIEWPORTS) {
           expect(alpha(await computed(laterHeading, 'color'))).toBeGreaterThanOrEqual(0.75);
 
           for (const row of await page.locator('section:has(> h4) li').all()) {
-            expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+            // Fit-mode tiles scale to fractional pixels, so allow sub-pixel rounding.
+            expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(35.5);
             expect(await computed(row, 'border-top-width')).toBe('0px');
             expect(alpha(await computed(row, 'background-color'))).toBeLessThanOrEqual(0.1);
             const title = row.locator('.text-\\[15px\\]').first();
