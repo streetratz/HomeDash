@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Docker widget** (#27): when a widget shows several hosts, each host header
+  shows its running and stopped counts and can be clicked or tapped to collapse
+  the group to that one row. Each widget remembers which groups are collapsed on
+  that device. A host that can't be reached shows "Unavailable" in its header.
+
 ### Changed
 
 - **Releases** (#29): **Promote to Release** now moves the `[Unreleased]`
