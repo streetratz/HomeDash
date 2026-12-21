@@ -40,6 +40,10 @@ import {
   SENSITIVE_PUBLIC_WIDGET_TYPES,
   type PublicVisibility,
 } from '../state/widgetVisibility.js';
+import { resolveThemeColor, type ThemeColorToken } from '../lib/themeColor.js';
+
+const BORDER_TOKENS: readonly ThemeColorToken[] = ['foreground', 'border-strong', 'border', 'primary', 'info', 'success', 'warning', 'danger'];
+const BACKGROUND_TOKENS: readonly ThemeColorToken[] = ['card', 'muted', 'primary', 'info', 'success', 'warning', 'danger'];
 
 interface PlaceholderConfigDialogProps {
   placeholder: PlaceholderDraft | null;
@@ -82,6 +86,7 @@ export function PlaceholderConfigDialog({
   const [childLayout, setChildLayout] = useState<'stacked' | 'side-by-side'>('stacked');
   const [backgroundStyle, setBackgroundStyle] = useState<'solid' | 'aurora' | 'aurora-australis'>('solid');
   const [backgroundColor, setBackgroundColor] = useState<string | null>(null);
+  const resolvedBorder = resolveThemeColor(borderColor, { adaptWhite: true });
   const [pickerOpen, setPickerOpen] = useState(false);
   const [configWidgetId, setConfigWidgetId] = useState<string | null>(null);
   const sessionSnapshotRef = useRef<PlaceholderDraft | null>(null);
@@ -388,6 +393,7 @@ export function PlaceholderConfigDialog({
                     value={borderColor}
                     onChange={setBorderColor}
                     disabled={!showBorder}
+                    themeTokens={BORDER_TOKENS}
                   />
                 </div>
               </div>
@@ -472,8 +478,9 @@ export function PlaceholderConfigDialog({
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground mr-1">Color:</span>
                   <ColorPicker
-                    value={backgroundColor ?? 'hsl(var(--card))'}
-                    onChange={(c) => setBackgroundColor(c)}
+                    value={backgroundColor ?? 'token:card'}
+                    onChange={(c) => setBackgroundColor(c === 'token:card' ? null : c)}
+                    themeTokens={BACKGROUND_TOKENS}
                   />
                   {backgroundColor && (
                     <button
@@ -492,7 +499,7 @@ export function PlaceholderConfigDialog({
                 <Label className="text-xs">Preview</Label>
                 <div
                   className="relative h-16 overflow-visible rounded-lg"
-                  style={{ border: showBorder ? `${borderSize}px solid ${borderColor}` : `${borderSize}px solid transparent` }}
+                  style={{ border: showBorder ? `${borderSize}px solid ${resolvedBorder}` : `${borderSize}px solid transparent` }}
                 >
                   {backgroundStyle === 'aurora' ? (
                     <div className="absolute inset-0 rounded-[8px] ss-aurora-bg" />
@@ -501,21 +508,21 @@ export function PlaceholderConfigDialog({
                   ) : (
                     <div
                       className={`absolute inset-0 rounded-[8px] ${backgroundColor ? '' : 'bg-card'}`}
-                      style={{ opacity, ...(backgroundColor ? { backgroundColor } : {}) }}
+                      style={{ opacity, ...(backgroundColor ? { backgroundColor: resolveThemeColor(backgroundColor, { fallback: 'card' }) } : {}) }}
                     />
                   )}
                   {title.trim() && showTitle && titleStyle === 'pill' && (
                     <div className="absolute -top-2.5 left-3 z-10">
                       <span
-                        className="inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold text-white"
-                        style={{ backgroundColor: borderColor, borderColor }}
+                        className="inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold text-foreground backdrop-blur-md"
+                        style={{ backgroundColor: 'hsl(var(--card) / 0.7)', borderColor: resolvedBorder }}
                       >
                         {title.trim()}
                       </span>
                     </div>
                   )}
                   {title.trim() && showTitle && titleStyle === 'header' && (
-                    <div className="relative z-10 flex items-center rounded-t-[8px] px-3 py-1" style={{ backgroundColor: `${borderColor}33` }}>
+                    <div className="relative z-10 flex items-center rounded-t-[8px] px-3 py-1" style={{ backgroundColor: resolveThemeColor(borderColor, { alpha: 0.2, adaptWhite: true }) }}>
                       <span className="text-xs font-semibold text-foreground">{title.trim()}</span>
                     </div>
                   )}

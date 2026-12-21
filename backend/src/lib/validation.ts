@@ -82,6 +82,31 @@ export const HexColorSchema = z
   .string()
   .regex(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, 'Invalid hex color');
 
+/**
+ * Theme colour tokens a placeholder may store as `token:<name>`. They resolve
+ * to the active theme's CSS variable, so one value works in light and dark.
+ * Keep in sync with frontend/src/lib/themeColor.ts.
+ */
+export const THEME_COLOR_TOKENS = [
+  'foreground',
+  'muted-foreground',
+  'border',
+  'border-strong',
+  'primary',
+  'card',
+  'muted',
+  'success',
+  'warning',
+  'danger',
+  'info',
+] as const;
+
+/** Placeholder colour: a hex value or an allow-listed theme token */
+export const ThemeColorSchema = z.union([
+  HexColorSchema,
+  z.enum(THEME_COLOR_TOKENS.map((t) => `token:${t}`) as [string, ...string[]]),
+]);
+
 /** Opacity 0..1 */
 export const OpacitySchema = z.number().min(0).max(1);
 
@@ -345,7 +370,7 @@ const ImportPlaceholderSchema = z.object({
   y: z.number().int().min(0),
   w: z.number().int().min(1).max(12),
   h: z.number().int().min(1).max(20),
-  borderColor: HexColorSchema,
+  borderColor: ThemeColorSchema,
   borderSize: z.number().int().min(1).max(8).optional(),
   showBorder: z.boolean().default(true),
   showTitle: z.boolean().optional(),
@@ -354,7 +379,7 @@ const ImportPlaceholderSchema = z.object({
   title: z.string().max(64).nullable(),
   opacity: OpacitySchema,
   backgroundStyle: z.enum(['solid', 'aurora', 'aurora-australis']).optional(),
-  backgroundColor: z.string().max(64).nullable().optional(),
+  backgroundColor: ThemeColorSchema.nullable().optional(),
   widgets: z.array(ImportWidgetSchema).max(100),
   links: z.array(ImportLinkSchema).max(200).optional(),
   layouts: z

@@ -20,6 +20,7 @@ import { PlaceholderWidget } from './PlaceholderWidget.js';
 import { WidgetRenderer } from './WidgetRenderer.js';
 import { widgetRegistry } from './widgets/registry.js';
 import { Button } from './ui/button.js';
+import { resolveThemeColor } from '../lib/themeColor.js';
 
 /** Look up per-widget-type min sizes from the registry. */
 function getWidgetMinSize(ph: PlaceholderView | PlaceholderDraft): { minW: number; minH: number } {
@@ -363,7 +364,7 @@ function EditablePlaceholder({ draft, onEdit, onDelete }: EditablePlaceholderPro
   return (
     <div
       className="relative flex h-full w-full flex-col overflow-hidden rounded-lg"
-      style={{ border: showBorder ? `${borderSize}px solid ${borderColor}` : `${borderSize}px solid transparent` }}
+      style={{ border: showBorder ? `${borderSize}px solid ${resolveThemeColor(borderColor, { adaptWhite: true })}` : `${borderSize}px solid transparent` }}
     >
       {/* Translucent background */}
       <div
