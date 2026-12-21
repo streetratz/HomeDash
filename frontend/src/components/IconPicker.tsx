@@ -8,8 +8,8 @@
  * Lucide icon keys are stored as plain names (e.g. "Globe") for backward compat.
  */
 
-import { createElement, useEffect, useMemo, useRef, useState } from 'react';
-import { icons, Loader2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -20,26 +20,13 @@ import { Input } from './ui/input.js';
 import { Button } from './ui/button.js';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs.js';
 import { apiClient } from '../lib/apiClient.js';
+import { cdnIconUrl, isCdnIcon, parseCdnIcon } from '../lib/iconKeys.js';
+import { useLucideIcons } from '../lib/lucideIcons.js';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
 const ICON_LIST_URL = '/api/icons/dashboard';
 const INITIAL_LIMIT = 120;
-
-/** Resolve a stored "cdn:" icon name to its backend-served image URL. */
-export function cdnIconUrl(cdnName: string): string {
-  return `/api/public/icons/dashboard/${encodeURIComponent(cdnName)}.png`;
-}
-
-/** Check if an icon key is a CDN dashboard icon. */
-export function isCdnIcon(iconKey: string | null): boolean {
-  return !!iconKey?.startsWith('cdn:');
-}
-
-/** Extract the CDN name from a stored icon key. */
-export function parseCdnIcon(iconKey: string): string {
-  return iconKey.slice(4); // strip "cdn:"
-}
 
 // ── Dashboard icon list (fetched once, cached in module scope) ────────────────
 
@@ -79,10 +66,6 @@ function useDashboardIcons() {
   return { names, loading };
 }
 
-// ── Lucide icon names ────────────────────────────────────────────────────────
-
-const allLucideNames = Object.keys(icons);
-
 // ── Component ────────────────────────────────────────────────────────────────
 
 interface IconPickerProps {
@@ -113,11 +96,15 @@ export function IconPicker({
     );
   }, [search, dashboardNames]);
 
+  // The full Lucide set is a separate chunk, fetched when the picker opens.
+  const { icons: lucideIcons, failed: lucideFailed } = useLucideIcons(open);
+  const allLucideNames = useMemo(() => (lucideIcons ? Object.keys(lucideIcons) : []), [lucideIcons]);
+
   const filteredLucide = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return allLucideNames.slice(0, INITIAL_LIMIT);
     return allLucideNames.filter((n) => n.toLowerCase().includes(term));
-  }, [search]);
+  }, [search, allLucideNames]);
 
   function handleSelect(key: string | null) {
     onSelect(key);
@@ -216,31 +203,44 @@ export function IconPicker({
 
             {/* ── Lucide Icons tab ────────────────────────────── */}
             <TabsContent value="lucide" className="mt-2">
-              <div className="grid max-h-[400px] grid-cols-4 gap-1 overflow-y-auto sm:grid-cols-6">
-                {filteredLucide.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    title={name}
-                    className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md transition-colors hover:bg-accent ${
-                      selectedIcon === name
-                        ? 'ring-2 ring-primary bg-accent'
-                        : ''
-                    }`}
-                    onClick={() => handleSelect(name)}
-                  >
-                    {createElement(
-                      icons[name as keyof typeof icons],
-                      { size: 20, 'aria-hidden': true } as React.SVGAttributes<SVGSVGElement>,
-                    )}
-                  </button>
-                ))}
-                {filteredLucide.length === 0 && (
-                  <p className="col-span-full py-8 text-center text-sm text-muted-foreground">
-                    No icons match &ldquo;{search}&rdquo;
-                  </p>
-                )}
-              </div>
+              {!lucideIcons ? (
+                <div className="flex items-center justify-center py-12">
+                  {lucideFailed ? (
+                    <span className="text-sm text-muted-foreground">Couldn’t load icons</span>
+                  ) : (
+                    <>
+                      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                      <span className="ml-2 text-sm text-muted-foreground">Loading icons…</span>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <div className="grid max-h-[400px] grid-cols-4 gap-1 overflow-y-auto sm:grid-cols-6">
+                  {filteredLucide.map((name) => {
+                    const Glyph = lucideIcons[name];
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        title={name}
+                        className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md transition-colors hover:bg-accent ${
+                          selectedIcon === name
+                            ? 'ring-2 ring-primary bg-accent'
+                            : ''
+                        }`}
+                        onClick={() => handleSelect(name)}
+                      >
+                        {Glyph && <Glyph size={20} aria-hidden />}
+                      </button>
+                    );
+                  })}
+                  {filteredLucide.length === 0 && (
+                    <p className="col-span-full py-8 text-center text-sm text-muted-foreground">
+                      No icons match &ldquo;{search}&rdquo;
+                    </p>
+                  )}
+                </div>
+              )}
             </TabsContent>
           </Tabs>
         </div>

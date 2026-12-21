@@ -41,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Smaller dashboard bundle** (#49): the full Lucide icon set is no longer
+  part of the dashboard code. It loads on demand, only when a Links icon uses
+  a Lucide name or the icon picker opens. The dashboard chunk drops from
+  1,143 KB to 427 KB (243 KB to 116 KB gzip).
 - **One Links widget** (#70): Links List, Single Link and App Shortcuts are now
   one **Links** widget with three styles: an icon grid, a compact list, or one
   large hero tile with an optional subtitle and background. If its links can't

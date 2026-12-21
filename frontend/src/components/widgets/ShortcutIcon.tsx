@@ -1,6 +1,7 @@
 import { createElement } from 'react';
-import { Globe, icons as lucideIcons } from 'lucide-react';
-import { isCdnIcon, parseCdnIcon, cdnIconUrl } from '../IconPicker.js';
+import { Globe } from 'lucide-react';
+import { isCdnIcon, isLucideIconKey, parseCdnIcon, cdnIconUrl } from '../../lib/iconKeys.js';
+import { useLucideIcon } from '../../lib/lucideIcons.js';
 
 interface ShortcutIconProps {
   iconKey: string | null;
@@ -22,7 +23,8 @@ export function ShortcutIcon({
   className,
   toneClassName = 'text-muted-foreground',
 }: ShortcutIconProps) {
-  const imageSrc = iconKey && isCdnIcon(iconKey) ? cdnIconUrl(parseCdnIcon(iconKey)) : null;
+  const imageSrc = isCdnIcon(iconKey) ? cdnIconUrl(parseCdnIcon(iconKey)) : null;
+  const LucideGlyph = useLucideIcon(!imageSrc && isLucideIconKey(iconKey) ? iconKey : null);
   if (imageSrc) {
     return (
       <img
@@ -34,8 +36,12 @@ export function ShortcutIcon({
       />
     );
   }
-  if (iconKey && iconKey in lucideIcons) {
-    return createElement(lucideIcons[iconKey as keyof typeof lucideIcons], {
+  if (LucideGlyph === undefined) {
+    // Reserve the space while the Lucide set loads so the tile doesn't shift.
+    return <span className={`${className} inline-block`} aria-hidden />;
+  }
+  if (LucideGlyph) {
+    return createElement(LucideGlyph, {
       className: `${className} ${toneClassName}`,
       'aria-hidden': true,
     });

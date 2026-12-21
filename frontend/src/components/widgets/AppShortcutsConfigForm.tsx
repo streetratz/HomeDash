@@ -3,8 +3,8 @@
  * Chooses the preset (grid, list, hero), its options, and manages the links.
  */
 
-import { createElement, useState } from 'react';
-import { Pencil, Plus, Trash2, X, Check, Globe, icons as lucideIcons } from 'lucide-react';
+import { useState } from 'react';
+import { Pencil, Plus, Trash2, X, Check } from 'lucide-react';
 import type { WidgetConfigFormProps } from './registry.js';
 import type { AppShortcutsConfig, LinksPreset } from '../../state/dashboards.js';
 import {
@@ -19,7 +19,8 @@ import { Input } from '../ui/input.js';
 import { Button } from '../ui/button.js';
 import { ColorPicker } from '../ui/color-picker.js';
 import { GRADIENT_PRESETS } from './linkBackgrounds.js';
-import { IconPicker, isCdnIcon, parseCdnIcon, cdnIconUrl } from '../IconPicker.js';
+import { IconPicker } from '../IconPicker.js';
+import { ShortcutIcon } from './ShortcutIcon.js';
 
 const DEFAULT_CONFIG: AppShortcutsConfig = {
   preset: 'grid',
@@ -62,8 +63,6 @@ interface ShortcutFormState {
 const EMPTY_FORM: ShortcutFormState = { name: '', url: '', iconKey: null };
 
 function IconButton({ iconKey, onClick }: { iconKey: string | null; onClick: () => void }) {
-  const hasCdn = iconKey && isCdnIcon(iconKey);
-  const hasLucide = iconKey && !hasCdn && iconKey in lucideIcons;
   return (
     <button
       type="button"
@@ -72,17 +71,7 @@ function IconButton({ iconKey, onClick }: { iconKey: string | null; onClick: () 
       title={iconKey ?? 'Choose icon'}
       aria-label={iconKey ? `Change icon (${iconKey})` : 'Choose icon'}
     >
-      {hasCdn ? (
-        <img
-          src={cdnIconUrl(parseCdnIcon(iconKey))}
-          alt={parseCdnIcon(iconKey)}
-          className="h-5 w-5 object-contain"
-        />
-      ) : hasLucide ? (
-        createElement(lucideIcons[iconKey as keyof typeof lucideIcons], { className: 'h-4 w-4' })
-      ) : (
-        <Globe className="h-4 w-4 text-muted-foreground" />
-      )}
+      <ShortcutIcon iconKey={iconKey} className="h-5 w-5" toneClassName="text-foreground" />
     </button>
   );
 }
