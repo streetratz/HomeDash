@@ -29,6 +29,33 @@ export interface FullScreenCalendarProps {
 }
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DEFAULT_COLOR = '#3b82f6';
+const MAX_DOTS = 3;
+
+/**
+ * Phone day markers (#88): one dot per event in its source colour, a ring for
+ * collections, and "+N" past three. Decorative; the day button names the counts.
+ */
+function DayDots({ colors, collections }: { colors: readonly string[]; collections: number }) {
+  const total = colors.length + (collections > 0 ? 1 : 0);
+  if (total === 0) return null;
+  const shown = colors.slice(0, collections > 0 ? MAX_DOTS - 1 : MAX_DOTS);
+  return (
+    <span aria-hidden="true" className="flex h-2 items-center gap-0.5 sm:hidden" data-day-dots>
+      {collections > 0 && <span className="h-1.5 w-1.5 rounded-full ring-1 ring-inset ring-foreground/70" />}
+      {shown.map((color, i) => (
+        <span
+          key={i}
+          className="h-1.5 w-1.5 rounded-full ring-1 ring-inset ring-foreground/15"
+          style={{ backgroundColor: color }}
+        />
+      ))}
+      {total > MAX_DOTS && (
+        <span className="text-[9px] leading-none text-muted-foreground">+{total - MAX_DOTS}</span>
+      )}
+    </span>
+  );
+}
 
 function pad(n: number): string {
   return String(n).padStart(2, '0');
@@ -240,8 +267,8 @@ export function FullScreenCalendar({
     >
       <div className="flex h-full w-full sm:h-[85vh] sm:w-[85vw] max-w-[1400px] flex-col overflow-hidden rounded-none sm:rounded-xl border border-border bg-background shadow-2xl">
         {/* Top bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-2 py-2 sm:px-4 sm:py-3">
+          <div className="flex min-w-0 flex-1 items-center gap-1 sm:flex-none sm:gap-2">
             <Button
               aria-label="Previous month"
               className="min-h-11 min-w-11"
@@ -252,7 +279,9 @@ export function FullScreenCalendar({
             >
               <ChevronLeft className="h-5 w-5" />
             </Button>
-            <h2 className="text-lg font-semibold">{monthLabel}</h2>
+            <h2 className="min-w-0 flex-1 truncate text-center text-base font-semibold sm:flex-none sm:text-lg">
+              {monthLabel}
+            </h2>
             <Button
               aria-label="Next month"
               className="min-h-11 min-w-11"
@@ -263,13 +292,28 @@ export function FullScreenCalendar({
             >
               <ChevronRight className="h-5 w-5" />
             </Button>
-            <Button variant="outline" size="sm" className="ml-2 min-h-11" onClick={goToToday}>
-              {collectionWidgetId ? 'Browser Today (provider events)' : 'Today'}
+          </div>
+          <div className="order-last flex w-full gap-2 sm:order-none sm:w-auto">
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-h-11 flex-1 sm:flex-none"
+              onClick={goToToday}
+              aria-label={collectionWidgetId ? 'Browser Today (provider events)' : undefined}
+            >
+              {collectionWidgetId ? (
+                <>
+                  Browser Today<span className="hidden sm:inline">&nbsp;(provider events)</span>
+                </>
+              ) : (
+                'Today'
+              )}
             </Button>
             {collectionWidgetId && (
               <Button
                 variant="outline"
-                className="min-h-11"
+                size="sm"
+                className="min-h-11 flex-1 sm:flex-none"
                 onClick={() => {
                   const key = collectionQuery.data?.householdToday ?? householdToday;
                   if (!key) return;
@@ -285,7 +329,7 @@ export function FullScreenCalendar({
           </div>
           <Button
             aria-label="Close month view"
-            className="min-h-11 min-w-11"
+            className="min-h-11 min-w-11 sm:ml-auto"
             variant="ghost"
             size="icon"
             onClick={onClose}
@@ -350,7 +394,7 @@ export function FullScreenCalendar({
                     }}
                     data-date={dateKey}
                     aria-label={`${dateKey}${isToday ? (collectionWidgetId ? ', Household Today' : ', Today') : ''}${isBrowserToday ? ', Browser Today (provider events)' : ''}: ${dayEvents.length} provider events, ${collectionGroup?.streams.length ?? 0} collection streams. Open complete day detail`}
-                    className={`relative flex min-h-11 min-w-0 flex-col border-b border-r border-border/30 p-1 text-left transition-colors hover:bg-accent overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${
+                    className={`relative flex min-h-11 min-w-0 flex-col items-center border-b border-r border-border/30 p-1 text-left transition-colors sm:items-start hover:bg-accent overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${
                       isSelected ? 'bg-accent' : ''
                     }`}
                   >
@@ -365,8 +409,12 @@ export function FullScreenCalendar({
                     >
                       {day}
                     </span>
+                    <DayDots
+                      colors={dayEvents.map((evt) => sourceMap.get(evt.sourceId)?.color ?? DEFAULT_COLOR)}
+                      collections={collectionGroup?.streams.length ?? 0}
+                    />
                     {collectionGroup && (
-                      <div className="space-y-px text-[10px]">
+                      <div className="hidden w-full space-y-px text-[10px] sm:block">
                         {collectionGroup.streams.slice(0, 2).map((s) => (
                           <p key={s.key} className="truncate text-foreground">
                             {s.name}
@@ -381,10 +429,10 @@ export function FullScreenCalendar({
                     )}
                     {/* Event list */}
                     {dayEvents.length > 0 && (
-                      <div className="flex min-h-0 flex-1 flex-col gap-px overflow-hidden">
+                      <div className="hidden min-h-0 w-full flex-1 flex-col gap-px overflow-hidden sm:flex">
                         {dayEvents.slice(0, 3).map((evt) => {
                           const source = sourceMap.get(evt.sourceId);
-                          const color = source?.color ?? '#3b82f6';
+                          const color = source?.color ?? DEFAULT_COLOR;
                           return (
                             <div
                               key={evt.id}
@@ -453,7 +501,7 @@ export function FullScreenCalendar({
               <div className="flex flex-col gap-2">
                 {selectedEvents.map((event) => {
                   const source = sourceMap.get(event.sourceId);
-                  const color = source?.color ?? '#3b82f6';
+                  const color = source?.color ?? DEFAULT_COLOR;
                   return (
                     <div
                       key={event.id}
@@ -488,11 +536,13 @@ export function FullScreenCalendar({
                       </div>
                       {/* Source badge — uses configured name from settings */}
                       {source?.name && (
-                        <span
-                          className="shrink-0 mt-0.5 text-[10px] px-2 py-0.5 rounded-full border border-border"
-                          style={{ color }}
-                        >
-                          {source.name}
+                        <span className="mt-0.5 inline-flex max-w-[40%] shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 shrink-0 rounded-full ring-1 ring-inset ring-foreground/15"
+                            style={{ backgroundColor: color }}
+                          />
+                          <span className="truncate">{source.name}</span>
                         </span>
                       )}
                     </div>

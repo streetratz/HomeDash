@@ -155,6 +155,42 @@ describe('complete civil collection group', () => {
         'bg-accent',
       );
     });
+    it('shows phone day dots and keeps custom source colours off text (#88)', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2026, 9, 13, 12));
+      const day = (n: number, sourceId: string) => ({
+        id: `e${n}`,
+        sourceId,
+        providerEventId: `p${n}`,
+        title: `Event ${n}`,
+        description: null,
+        location: null,
+        startAt: `2026-10-13T0${n}:00:00`,
+        endAt: `2026-10-13T0${n}:30:00`,
+        startTz: null,
+        endTz: null,
+        isAllDay: false,
+        isPrivate: false,
+        recurrenceRule: null,
+        calendarName: null,
+      });
+      const list = [1, 2, 3, 4, 5].map((n) => day(n, n % 2 ? 'provider' : 'birthday'));
+      events.mockImplementation(() => ({ data: list as never[] }));
+      try {
+        render(<FullScreenCalendar widgetId="widget" hasProviderSources sources={sources} onClose={() => {}} />);
+        const cell = screen.getByRole('button', { name: /^2026-10-13, Today: 5 provider events/ });
+        const dots = cell.querySelector('[data-day-dots]')!;
+        expect(dots.getAttribute('aria-hidden')).toBe('true');
+        expect(dots.querySelectorAll('span[style]')).toHaveLength(3);
+        expect(dots.textContent).toBe('+2');
+
+        const badge = screen.getAllByText('provider').find((el) => el.closest('.widget-panel'))!;
+        expect(badge.closest('[style*="color"]:not([style*="background"])')).toBeNull();
+        expect(badge.parentElement!.className).toContain('text-muted-foreground');
+      } finally {
+        events.mockImplementation(() => ({ data: [] }));
+      }
+    });
     it('does not fetch provider events when the widget has no provider sources', () => {
       render(
         <FullScreenCalendar

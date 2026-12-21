@@ -119,6 +119,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   the 12-column canvas. The order set here is saved as the phone layout, so
   phones can show containers in a different order from the desktop, whose
   layout is not changed.
+- **Phone calendar month view** (#88): on phones the month view keeps the
+  title, arrows and Close on one row with Today below, and days show coloured
+  dots and a count instead of cramped event chips; the selected day's list
+  has the details. Source labels now use readable text with a colour dot, so
+  pale source colours stay legible in light mode.
 
 ## [3.3.0] - 2026-12-21
 
