@@ -179,6 +179,18 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+
+  /* Interactive targets: at least 24 px, and 44 px on touch screens (#64). */
+  .touch-target {
+    min-height: 1.5rem;
+    min-width: 1.5rem;
+  }
+  @media (pointer: coarse) {
+    .touch-target {
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+    }
+  }
 }
 
 /* Pulse animation for live status indicators */

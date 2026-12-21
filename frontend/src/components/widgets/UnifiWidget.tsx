@@ -52,7 +52,7 @@ function DeviceSection({ gateway, consoleUrl }: { gateway: UnifiGateway; console
       </div>
 
       {/* Client counts */}
-      <div className="flex items-center gap-4 mb-2 text-[11px]">
+      <div className="flex items-center gap-4 mb-2 text-xs">
         <span className="flex items-center gap-1 text-muted-foreground">
           <Wifi className="h-3 w-3" /> {gateway.wirelessClients} wireless
         </span>
@@ -63,7 +63,7 @@ function DeviceSection({ gateway, consoleUrl }: { gateway: UnifiGateway; console
       </div>
 
       {/* Device details grid */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[11px]">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
         <div className="flex gap-1.5">
           <span className="text-muted-foreground whitespace-nowrap">Gateway</span>
           <span className="font-mono ml-auto text-right">{gateway.lanIp || '—'}</span>
@@ -85,7 +85,7 @@ function DeviceSection({ gateway, consoleUrl }: { gateway: UnifiGateway; console
       </div>
 
       {/* CPU / Mem / IDPS — compact footer */}
-      <div className="flex flex-wrap gap-x-4 gap-y-0.5 mt-2 pt-2 border-t border-border/30 text-[10px] text-muted-foreground">
+      <div className="flex flex-wrap gap-x-4 gap-y-0.5 mt-2 pt-2 border-t border-border/30 text-xs text-muted-foreground">
         {gateway.cpu != null && <span>CPU {Math.round(gateway.cpu)}%</span>}
         {gateway.mem != null && <span>MEM {Math.round(gateway.mem)}%</span>}
         {gateway.temp != null && <span>{Math.round(gateway.temp)}°C</span>}
@@ -111,25 +111,25 @@ function NetworkSection({ gateway }: { gateway: UnifiGateway }) {
       <div className="flex items-center gap-2 mb-2">
         <Network className="h-4 w-4 text-muted-foreground" />
         <span className="font-semibold text-sm">Networks</span>
-        <span className="ml-auto text-muted-foreground text-[10px]">
+        <span className="ml-auto text-muted-foreground text-xs">
           {gateway.wifiNetworks.length + gateway.vpnSubnets.length} configured
         </span>
       </div>
-      <div className="flex flex-col gap-0.5 text-[11px]">
+      <div className="flex flex-col gap-0.5 text-xs">
         {gateway.wifiNetworks.map((w) => (
           <div key={w.name} className="flex items-center gap-1.5">
             <Wifi className="h-3 w-3 text-muted-foreground shrink-0" />
             <span className="truncate">{w.name}</span>
-            <span className="text-muted-foreground text-[10px]">({w.bands})</span>
+            <span className="text-muted-foreground text-xs">({w.bands})</span>
             <span className="text-muted-foreground">· {w.clients}</span>
-            <span className="ml-auto text-muted-foreground font-mono text-[10px]">{w.subnet || ''}</span>
+            <span className="ml-auto text-muted-foreground font-mono text-xs">{w.subnet || ''}</span>
           </div>
         ))}
         {gateway.vpnSubnets.map((v) => (
           <div key={v.name} className="flex items-center gap-1.5">
             <Shield className="h-3 w-3 text-success-fg shrink-0" />
             <span>{v.type}</span>
-            <span className="ml-auto text-muted-foreground font-mono text-[10px]">{v.subnet || ''}</span>
+            <span className="ml-auto text-muted-foreground font-mono text-xs">{v.subnet || ''}</span>
           </div>
         ))}
       </div>
@@ -155,14 +155,14 @@ function WanSection({ wan, ispDomainOverride }: { wan: UnifiWan; ispDomainOverri
           <Globe className="h-4 w-4 text-muted-foreground" />
         )}
         <span className="font-semibold text-sm">{wan.isp || 'WAN'}</span>
-        <span className="ml-auto flex items-center gap-1 text-success-fg text-[10px]">
+        <span className="ml-auto flex items-center gap-1 text-success-fg text-xs">
           <span className="h-1.5 w-1.5 rounded-full bg-success-fg" />
           Connected
         </span>
       </div>
 
       {/* IPs */}
-      <div className="flex flex-col gap-0.5 mb-2 text-[11px]">
+      <div className="flex flex-col gap-0.5 mb-2 text-xs">
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground w-8 shrink-0">IPv4</span>
           <span className="font-mono font-semibold">{wan.ip || '—'}</span>
@@ -170,7 +170,7 @@ function WanSection({ wan, ispDomainOverride }: { wan: UnifiWan; ispDomainOverri
         {wan.ipv6.map((addr, i) => (
           <div key={i} className="flex items-center gap-2 overflow-hidden">
             <span className="text-muted-foreground w-8 shrink-0">{i === 0 ? 'IPv6' : ''}</span>
-            <span className="font-mono text-[10px] truncate">{addr}</span>
+            <span className="font-mono text-xs truncate">{addr}</span>
           </div>
         ))}
       </div>
@@ -178,8 +178,8 @@ function WanSection({ wan, ispDomainOverride }: { wan: UnifiWan; ispDomainOverri
       {/* Monthly Data Usage — only show if data available */}
       {(wan.monthlyRx > 0 || wan.monthlyTx > 0) && (
         <div className="mb-2 p-2 rounded bg-muted/50 border border-border/30">
-          <div className="text-[10px] text-muted-foreground mb-1">Monthly Usage</div>
-          <div className="flex gap-4 text-[11px]">
+          <div className="text-xs text-muted-foreground mb-1">Monthly Usage</div>
+          <div className="flex gap-4 text-xs">
             <span className="flex items-center gap-1">
               <ArrowDown className="h-3 w-3 text-info-fg" />
               {formatBytes(wan.monthlyRx)}
@@ -196,7 +196,7 @@ function WanSection({ wan, ispDomainOverride }: { wan: UnifiWan; ispDomainOverri
       )}
 
       {/* Throughput */}
-      <div className="flex gap-4 text-[11px]">
+      <div className="flex gap-4 text-xs">
         <span className="flex items-center gap-1">
           <ArrowDown className="h-3 w-3 text-info-fg" />
           {formatRate(wan.rxRate)}
@@ -205,7 +205,7 @@ function WanSection({ wan, ispDomainOverride }: { wan: UnifiWan; ispDomainOverri
           <ArrowUp className="h-3 w-3 text-warning-fg" />
           {formatRate(wan.txRate)}
         </span>
-        <span className="ml-auto text-muted-foreground text-[10px]">
+        <span className="ml-auto text-muted-foreground text-xs">
           Up {formatUptime(wan.uptime)}
         </span>
       </div>

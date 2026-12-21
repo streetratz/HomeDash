@@ -248,7 +248,7 @@ export function CalendarSourceList() {
                     <h4 className="min-w-0 truncate text-sm font-semibold">{source.name}</h4>
                     <Badge
                       variant={TYPE_VARIANTS[source.type] ?? 'secondary'}
-                      className="text-[10px]"
+                      className="text-xs"
                     >
                       {TYPE_LABELS[source.type] ?? source.type}
                     </Badge>

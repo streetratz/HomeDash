@@ -104,7 +104,7 @@ export function ColorPicker({
         <div className="flex flex-col gap-3">
           {themeTokens && themeTokens.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-medium text-muted-foreground">Follows theme</span>
+              <span className="text-xs font-medium text-muted-foreground">Follows theme</span>
               <div className="grid grid-cols-5 gap-1.5">
                 {themeTokens.map((token) => {
                   const tokenValue = themeToken(token);
@@ -126,7 +126,7 @@ export function ColorPicker({
                   );
                 })}
               </div>
-              <span className="text-[11px] font-medium text-muted-foreground">Fixed</span>
+              <span className="text-xs font-medium text-muted-foreground">Fixed</span>
             </div>
           )}
           <div className="grid grid-cols-5 gap-1.5">

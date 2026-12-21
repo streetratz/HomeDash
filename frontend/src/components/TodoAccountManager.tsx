@@ -83,16 +83,16 @@ export function TodoAccountManager() {
                   <MicrosoftIcon className="h-4 w-4 shrink-0" />
                   <span className="text-sm font-medium">Microsoft To Do</span>
                   {account.status === 'active' ? (
-                    <Badge variant="success" className="text-[10px]">Active</Badge>
+                    <Badge variant="success" className="text-xs">Active</Badge>
                   ) : (
-                    <Badge variant="danger" className="text-[10px]">Error</Badge>
+                    <Badge variant="danger" className="text-xs">Error</Badge>
                   )}
                 </div>
                 <p className="truncate text-xs text-muted-foreground">
                   {account.email ?? account.displayName ?? 'Unknown'}
                 </p>
                 {microsoftListsQuery.data && (
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {microsoftListsQuery.data.lists.length} task list(s)
                   </p>
                 )}

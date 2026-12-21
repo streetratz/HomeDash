@@ -486,7 +486,7 @@ export function PlaceholderConfigDialog({
                     <button
                       type="button"
                       onClick={() => setBackgroundColor(null)}
-                      className="text-[10px] text-muted-foreground underline hover:text-foreground"
+                      className="text-xs text-muted-foreground underline hover:text-foreground"
                     >
                       Reset
                     </button>
@@ -514,7 +514,7 @@ export function PlaceholderConfigDialog({
                   {title.trim() && showTitle && titleStyle === 'pill' && (
                     <div className="absolute -top-2.5 left-3 z-10">
                       <span
-                        className="inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-semibold text-foreground backdrop-blur-md"
+                        className="inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold text-foreground backdrop-blur-md"
                         style={{ backgroundColor: 'hsl(var(--card) / 0.7)', borderColor: resolvedBorder }}
                       >
                         {title.trim()}

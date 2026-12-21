@@ -243,7 +243,7 @@ export function LibraryTab({ groupId, accent }: BrowseTabProps) {
 
       {/* Breadcrumb navigation */}
       {breadcrumbs.length > 0 && !deferredSearch && (
-        <div className="flex items-center gap-1 text-[10px]">
+        <div className="flex items-center gap-1 text-xs">
           <button
             onClick={goToRoot}
             className="text-muted-foreground hover:text-foreground transition-colors"
@@ -275,7 +275,7 @@ export function LibraryTab({ groupId, accent }: BrowseTabProps) {
       {breadcrumbs.length > 0 && !deferredSearch && (
         <button
           onClick={goBack}
-          className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="h-3 w-3" />
           Back
@@ -316,7 +316,7 @@ export function LibraryTab({ groupId, accent }: BrowseTabProps) {
             {hasMore && (
               <div ref={sentinelRef} className="flex items-center justify-center py-4">
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                <span className="text-[10px] text-muted-foreground ml-2">
+                <span className="text-xs text-muted-foreground ml-2">
                   {items.length} of {totalItems}
                 </span>
               </div>

@@ -207,13 +207,13 @@ export function DesktopNowPlaying({ sonos }: { sonos: FullScreenSonosState }) {
           if (!entries.length) return null;
           return (
             <div className="flex flex-wrap items-center gap-3 mt-auto pt-4">
-              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+              <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">
                 Services
               </span>
               {entries.map((e) => (
                 <div key={e.label} className="flex items-center gap-1.5">
                   <span className={`h-2 w-2 rounded-full ${getServiceAccent(e.name).btnBg}`} />
-                  <span className="text-[10px] text-muted-foreground">{e.label}</span>
+                  <span className="text-xs text-muted-foreground">{e.label}</span>
                 </div>
               ))}
             </div>

@@ -58,7 +58,7 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
           {/* Tracks */}
           {results.tracks.length > 0 && (
             <div>
-              <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 Tracks
               </h4>
               <div className="space-y-1">
@@ -77,8 +77,8 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[11px] text-foreground truncate">{t.name}</p>
-                      <p className="text-[9px] text-muted-foreground truncate">
+                      <p className="text-xs text-foreground truncate">{t.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">
                         {t.artist} · {t.album}
                       </p>
                     </div>
@@ -111,7 +111,7 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
           {/* Albums */}
           {results.albums.length > 0 && (
             <div>
-              <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 Albums
               </h4>
               <div className="grid grid-cols-3 gap-2">
@@ -136,7 +136,7 @@ export function SearchTab({ groupId, accent }: BrowseTabProps) {
           {/* Playlists */}
           {results.playlists.length > 0 && (
             <div>
-              <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                 Playlists
               </h4>
               <div className="grid grid-cols-3 gap-2">

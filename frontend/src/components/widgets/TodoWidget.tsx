@@ -139,7 +139,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {list.name}
                 </span>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {listItems.filter((i) => i.completed === 0).length}
                 </span>
               </div>

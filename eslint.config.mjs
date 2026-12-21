@@ -34,6 +34,12 @@ const testRuleOverrides = {
 const RAW_COLOUR_CLASS =
   '/(^|[^\\w-])(bg|text|border|ring|ring-offset|from|via|to|fill|stroke|divide|outline|placeholder|accent|caret|decoration|shadow)-((white|black|(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}|status-(info|success|warning|danger|purple|cyan))(?![\\w-])|\\[#)/';
 
+/**
+ * esquery regex for text below the 12 px floor (#64): an arbitrary size under
+ * 12px or 0.75rem (e.g. `text-[10px]`, `sm:text-[0.6rem]`). Use `text-xs` or larger.
+ */
+const SMALL_TEXT_CLASS = '/(^|[^\\w-])text-\\[(([0-9]|1[01])(\\.[0-9]+)?px|0?\\.([0-6][0-9]*|7|7[0-4][0-9]*)rem)\\]/';
+
 export default tseslint.config(
   // Global ignores
   {
@@ -136,6 +142,7 @@ export default tseslint.config(
   },
 
   // Theme guard-rail (#85): colours come from theme tokens, never raw palette classes.
+  // Readability guard-rail (#64): no text below 12 px.
   {
     files: ['frontend/src/**/*.{ts,tsx}'],
     ignores: [
@@ -151,6 +158,11 @@ export default tseslint.config(
           selector: `${node}[${node === 'Literal' ? 'value' : 'value.raw'}=${RAW_COLOUR_CLASS}]`,
           message:
             'Use a theme token (foreground, muted, border, success, warning, danger, info, media, scrim) instead of a raw palette, white/black or hex colour class.',
+        })),
+        ...['Literal', 'TemplateElement'].map((node) => ({
+          selector: `${node}[${node === 'Literal' ? 'value' : 'value.raw'}=${SMALL_TEXT_CLASS}]`,
+          message:
+            'Text must be at least 12 px: use text-xs or larger, and hide secondary details on small tiles instead of shrinking them.',
         })),
       ],
     },

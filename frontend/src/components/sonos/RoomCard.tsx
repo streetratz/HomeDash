@@ -72,7 +72,7 @@ function PlayerVolumeRow({
           <Speaker className={`h-3.5 w-3.5 ${accent.text}`} />
           <span className="text-sm text-foreground">{player.name}</span>
           {isCoordinator && (
-            <span className={`text-[8px] ${accent.text} opacity-60 px-1 rounded bg-foreground/5`}>
+            <span className={`text-xs ${accent.text} opacity-60 px-1 rounded bg-foreground/5`}>
               coordinator
             </span>
           )}
@@ -105,7 +105,7 @@ function PlayerVolumeRow({
             accentColor={accent.range}
             className="flex-1"
           />
-          <span className="text-[10px] text-muted-foreground w-5 text-right tabular-nums">
+          <span className="text-xs text-muted-foreground w-5 text-right tabular-nums">
             {pvol.volume ?? '–'}
           </span>
         </div>
@@ -280,7 +280,7 @@ export function RoomCard({ group, isActive, players, accent, onSelect, canReset 
           )}
 
           {modify.isPending && (
-            <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Loader2 className="h-3 w-3 animate-spin" /> Updating…
             </div>
           )}

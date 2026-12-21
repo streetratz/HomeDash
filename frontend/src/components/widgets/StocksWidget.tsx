@@ -274,19 +274,19 @@ function CompactView({
                         <span className="font-mono font-medium text-foreground">
                           {ticker.symbol}
                         </span>
-                        <span className="ml-2 font-mono text-[10px] text-muted-foreground">
+                        <span className="ml-2 font-mono text-xs text-muted-foreground">
                           {formatPrice(q.price, group.currency)}
                         </span>
                       </div>
                       <span className="shrink-0 justify-self-end">
                         <ChangeIndicator change={q.change} changePercent={q.changePercent} compact />
                       </span>
-                      <span className="truncate text-[10px] text-muted-foreground">
+                      <span className="truncate text-xs text-muted-foreground">
                         {qty > 0
                           ? `${qty % 1 === 0 ? qty : qty.toFixed(2)} units · avg ${formatPrice(averageCost, group.currency)}`
                           : 'Watchlist only'}
                       </span>
-                      <span className="justify-self-end font-mono text-[10px] tabular-nums text-muted-foreground">
+                      <span className="justify-self-end font-mono text-xs tabular-nums text-muted-foreground">
                         {qty > 0 ? formatCurrency(holdingValue, cfg.displayCurrency) : '—'}
                       </span>
                     </div>
@@ -328,7 +328,7 @@ function ChangeIndicator({
         </span>
       )}
       {compact && changePercent !== 0 && (
-        <span className="text-[10px] font-mono">
+        <span className="text-xs font-mono">
           {changePercent >= 0 ? '+' : ''}{changePercent.toFixed(1)}%
         </span>
       )}

@@ -75,7 +75,7 @@ export function PlayActionMenu({ onAction, accent, compact, isLoading, container
                   onAction(a.id);
                   setOpen(false);
                 }}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] text-foreground hover:text-foreground hover:bg-foreground/[0.08] transition-colors"
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-foreground hover:text-foreground hover:bg-foreground/[0.08] transition-colors"
               >
                 <Icon className="h-3 w-3" />
                 {a.label}

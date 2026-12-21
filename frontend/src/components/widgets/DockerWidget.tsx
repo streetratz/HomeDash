@@ -83,18 +83,18 @@ function ContainerRow({
       {/* Name + image */}
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium text-foreground">{container.name}</div>
-        <div className="truncate text-[10px] text-muted-foreground">{container.image}</div>
+        <div className="truncate text-xs text-muted-foreground">{container.image}</div>
       </div>
 
       {/* Ports */}
       {formatPorts(container) && (
-        <span className="hidden shrink-0 text-[10px] text-muted-foreground sm:inline">
+        <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
           {formatPorts(container)}
         </span>
       )}
 
       {/* Uptime/status */}
-      <span className="shrink-0 min-w-8 whitespace-nowrap text-right text-[10px] text-muted-foreground">
+      <span className="shrink-0 min-w-8 whitespace-nowrap text-right text-xs text-muted-foreground">
         {isRunning ? formatUptimeSince(container.created) : container.state}
       </span>
 
@@ -105,7 +105,7 @@ function ContainerRow({
             <Button
               variant="ghost"
               size="icon"
-              className="h-5 w-5"
+              className="touch-target h-6 w-6"
               onClick={() => handleAction('start')}
               disabled={isBusy}
               title="Start"
@@ -118,7 +118,7 @@ function ContainerRow({
             <Button
               variant="ghost"
               size="icon"
-              className="h-5 w-5"
+              className="touch-target h-6 w-6"
               onClick={() => handleAction('stop')}
               disabled={isBusy}
               title="Stop"
@@ -130,7 +130,7 @@ function ContainerRow({
           <Button
             variant="ghost"
             size="icon"
-            className="h-5 w-5"
+            className="touch-target h-6 w-6"
             onClick={() => handleAction('restart')}
             disabled={isBusy}
             title="Restart"
@@ -208,7 +208,7 @@ function DockerWidgetError({
       detail={
         <>
           {copy.hint && <span className="block">{copy.hint}</span>}
-          <span className="mt-1 block text-[10px]">{message}</span>
+          <span className="mt-1 block text-xs">{message}</span>
         </>
       }
       fill={fill}
@@ -282,7 +282,7 @@ function DockerHostSection({
         />
       ) : (
         <>
-          <div className="flex items-center gap-2 border-b border-border/50 px-3 py-1.5 text-[10px] text-muted-foreground">
+          <div className="flex items-center gap-2 border-b border-border/50 px-3 py-1.5 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-success-fg" />
               {runningCount} running
@@ -308,7 +308,7 @@ function DockerHostSection({
               />
             ))}
             {containers.length > maxContainers && (
-              <div className="py-1.5 text-center text-[10px] text-muted-foreground">
+              <div className="py-1.5 text-center text-xs text-muted-foreground">
                 +{containers.length - maxContainers} more
               </div>
             )}

@@ -120,7 +120,7 @@ function ClockItemRow({
 
   const DayNightIcon = (
     <span
-      className={['text-[11px] leading-none shrink-0', isDay ? 'text-warning-fg' : 'text-info-fg'].join(' ')}
+      className={['text-xs leading-none shrink-0', isDay ? 'text-warning-fg' : 'text-info-fg'].join(' ')}
       aria-label={isDay ? 'Day' : 'Night'}
     >
       {isDay ? <Sun className="w-3 h-3" /> : <Moon className="w-3 h-3" />}
@@ -191,7 +191,7 @@ function ClockItemColumn({
     >
       {/* Day/Night indicator */}
       <span
-        className={['text-[10px] leading-none mb-0.5', isDay ? 'text-warning-fg' : 'text-info-fg'].join(' ')}
+        className={['text-xs leading-none mb-0.5', isDay ? 'text-warning-fg' : 'text-info-fg'].join(' ')}
         aria-label={isDay ? 'Day' : 'Night'}
       >
         {isDay ? <Sun className="w-2.5 h-2.5" /> : <Moon className="w-2.5 h-2.5" />}

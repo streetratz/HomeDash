@@ -107,9 +107,9 @@ export function ConnectedAccounts() {
                 {PROVIDER_LABELS[account.provider] ?? account.provider}
               </span>
               {account.status === 'active' ? (
-                <Badge variant="success" className="text-[10px]">Active</Badge>
+                <Badge variant="success" className="text-xs">Active</Badge>
               ) : (
-                <Badge variant="danger" className="text-[10px]">Error</Badge>
+                <Badge variant="danger" className="text-xs">Error</Badge>
               )}
             </div>
             <p className="truncate text-xs text-muted-foreground">
@@ -175,7 +175,7 @@ export function ConnectedAccounts() {
                     Connect
                   </Button>
                 ) : (
-                  <Badge variant="secondary" className="text-[10px] whitespace-nowrap">Not configured</Badge>
+                  <Badge variant="secondary" className="text-xs whitespace-nowrap">Not configured</Badge>
                 )}
               </div>
             );

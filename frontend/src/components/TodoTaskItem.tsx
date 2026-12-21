@@ -37,7 +37,7 @@ function dueDateBadge(dueDate: string | null) {
   }
 
   return (
-    <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-medium', className)}>
+    <span className={cn('rounded px-1.5 py-0.5 text-xs font-medium', className)}>
       {label}
     </span>
   );
@@ -96,7 +96,7 @@ export function TodoTaskItem({ item, listColor, onToggleComplete, onDelete }: To
           {item.title}
         </span>
         {!isComplete && priority && (
-          <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium', priority.className)}>
+          <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-xs font-medium', priority.className)}>
             {priority.label}
           </span>
         )}

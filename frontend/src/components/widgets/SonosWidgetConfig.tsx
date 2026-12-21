@@ -47,14 +47,14 @@ export function SonosWidgetConfig({ config, onChange }: WidgetConfigFormProps) {
         </div>
 
         {!isLoading && !status?.connected && (
-          <p className="mt-2 text-[10px] text-muted-foreground">
+          <p className="mt-2 text-xs text-muted-foreground">
             Speakers are discovered automatically via UPnP on your local network.
           </p>
         )}
       </div>
 
       {/* Settings link */}
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Manage Sonos speakers and account labels in{' '}
         <a href="/settings#integrations" className="text-info-fg hover:text-info-fg/80 underline">
           Settings → Integrations
@@ -91,7 +91,7 @@ export function SonosWidgetConfig({ config, onChange }: WidgetConfigFormProps) {
       </div>
 
       {/* Info */}
-      <p className="text-[10px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Controls any music service playing through Sonos — Spotify, Apple Music,
         Amazon Music, radio, and more.
       </p>
