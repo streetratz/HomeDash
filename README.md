@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.4.2-blue)
+![Main Version](https://img.shields.io/badge/main-v3.4.3-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.4.0-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -181,7 +181,8 @@ HomeDash uses **GitHub Container Registry (GHCR)** for automated Docker deployme
 ```
 Develop on main → Manual "Promote to Release"
   → Promotes the exact Main Version → Commits to main → Fast-forwards release
-  → Creates git tag + GitHub Release (auto-changelog)
+  → Dates the CHANGELOG [Unreleased] entries under the new version
+  → Creates git tag + GitHub Release (notes from CHANGELOG.md)
   → GHCR builds image tagged: latest + version + SHA
   → Watchtower auto-pulls on NAS
 ```

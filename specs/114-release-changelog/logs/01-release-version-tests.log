@@ -1,0 +1,21 @@
+✔ validates a consistent unreleased version state (1.7145ms)
+✔ increments only Main Version for a normal PR (0.223292ms)
+✔ promotes the exact Main Version across minor and patch gaps (1.478375ms)
+✔ promotion moves [Unreleased] entries under a dated version heading (#29) (0.308167ms)
+✔ changelog promotion handles [Unreleased] as the last section (0.115208ms)
+✔ changelog promotion keeps a hand-prepared section and an empty [Unreleased] (0.081375ms)
+✔ changelog promotion rejects a missing [Unreleased] heading or a bad date (0.204208ms)
+✔ rejects promotion when Main and Release are equal (0.089375ms)
+✔ rejects inconsistent mirrors (0.129792ms)
+✔ rejects malformed stable versions (0.115042ms)
+✔ derives the first versions.json state from legacy mirrors (0.088292ms)
+✔ requires every normal PR to advance Main without changing Release (0.116584ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56.770041
+EXIT=0

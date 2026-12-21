@@ -1,0 +1,19 @@
+$ node scripts/version-state.mjs promote 2026-12-22
+3.4.1
+--- CHANGELOG.md lines 7-14
+
+## [Unreleased]
+
+## [3.4.1] - 2026-12-22
+
+### Changed
+
+- **Releases** (#29): **Promote to Release** now moves the `[Unreleased]`
+--- workflow awk extraction
+
+### Changed
+
+- **Releases** (#29): **Promote to Release** now moves the `[Unreleased]`
+  entries in `CHANGELOG.md` under the new version and date, and uses them as the
+  GitHub Release notes. A separate "prepare release" pull request is no longer
+  needed.
