@@ -216,6 +216,16 @@
   }
 }
 
+/* #120: compact media art fits the tile's shorter side, so it never
+   overflows a tall, narrow tile. */
+.media-art-box {
+  container-type: size;
+}
+.media-art {
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+}
+
 /* Pulse animation for live status indicators */
 @keyframes status-pulse {
   0%,

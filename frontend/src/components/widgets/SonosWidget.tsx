@@ -385,9 +385,9 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
         />
 
         {/* Centered album art with play/pause overlay */}
-        <div className="pointer-events-none relative z-10 flex-1 flex items-center justify-center min-h-0 pt-4 px-5 pb-2">
+        <div className="media-art-box pointer-events-none relative z-10 flex-1 flex items-center justify-center min-h-0 pt-4 px-5 pb-2">
           {hasTrack && imageUrl ? (
-            <div className="relative h-full aspect-square">
+            <div className="media-art relative">
               <img
                 src={imageUrl}
                 alt={albumName}
