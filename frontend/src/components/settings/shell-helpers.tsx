@@ -8,6 +8,7 @@ import { Input } from '../ui/input.js';
 import { Switch } from '../ui/switch.js';
 import { X, ChevronUp, ChevronDown } from 'lucide-react';
 import type { ClockDisplayConfig } from '../../state/bootstrap.js';
+import { ExternalLink } from '../ui/external-link.js';
 
 // ── Alignment Picker ─────────────────────────────────────────────────────────
 
@@ -85,14 +86,13 @@ export function TimezoneCombobox({
       </datalist>
       <p className="mt-0.5 text-[10px] text-muted-foreground">
         IANA timezone name.{' '}
-        <a
+        <ExternalLink
           href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary hover:underline"
+          className="inline-flex items-center gap-0.5 text-primary hover:underline"
+          iconClassName="h-2.5 w-2.5"
         >
-          Browse the list ↗
-        </a>
+          Browse the list
+        </ExternalLink>
       </p>
     </>
   );

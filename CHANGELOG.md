@@ -86,6 +86,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   behind a loading message, and Pi-hole and UniFi no longer show a blank tile
   when they return no data. Spotify, Sonos and Docker link straight to
   Settings → Integrations when they are not connected.
+- **Widget polish** (#67): Links hero tiles pick dark or light text from the
+  background so every gradient and custom colour stays readable (white,
+  yellow and the green, orange, sunset and ocean gradients failed before).
+  Links that open a new tab now share one component with the same arrow and a
+  screen-reader "opens in a new tab" cue, including the Links list (where the
+  arrow was hover-only), the Links grid with labels hidden, and the UniFi
+  console link, which had no accessible name. Markdown inline code renders as
+  a chip without stray backticks, and Markdown colours follow the theme.
+  Weather uses icons instead of emoji. The "Add in Settings" link in the
+  Pi-hole picker now opens the Integrations tab.
 
 ## [3.3.0] - 2026-12-21
 

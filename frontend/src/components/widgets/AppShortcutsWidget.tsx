@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ExternalLink, Link as LinkIcon } from 'lucide-react';
+import { Link as LinkIcon } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
 import { WidgetState } from './WidgetState.js';
 import type { AppShortcutsConfig, ShortcutView } from '../../state/dashboards.js';
@@ -17,7 +17,8 @@ import { useShortcuts } from '../../state/appShortcutHooks.js';
 import { useIsPublicView } from '../../state/publicView.js';
 import { usePublicWidgetSnapshot } from '../../state/publicWidgets.js';
 import { ShortcutIcon } from './ShortcutIcon.js';
-import { resolveLinkBackground } from './linkBackgrounds.js';
+import { linkForeground, resolveLinkBackground } from './linkBackgrounds.js';
+import { ExternalLink } from '../ui/external-link.js';
 
 const DEFAULT_CONFIG: AppShortcutsConfig = {
   preset: 'grid',
@@ -155,19 +156,17 @@ function LinksList({ shortcuts }: { shortcuts: ShortcutView[] }) {
     <ul className="flex h-full flex-col overflow-y-auto scrollbar-hide p-1" data-testid="links-list">
       {shortcuts.map((shortcut) => (
         <li key={shortcut.id}>
-          <a
+          <ExternalLink
             href={shortcut.url}
-            target="_blank"
-            rel="noopener noreferrer"
             className="group flex min-h-11 items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            iconClassName="text-muted-foreground transition-colors group-hover:text-foreground"
             title={shortcut.url}
           >
             <ShortcutIcon iconKey={shortcut.iconKey} iconUrl={shortcut.iconUrl} className="h-5 w-5 shrink-0" />
             <span className="min-w-0 flex-1 truncate text-sm text-foreground/90 group-hover:text-foreground">
               {shortcut.name}
             </span>
-            <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
-          </a>
+          </ExternalLink>
         </li>
       ))}
     </ul>
@@ -176,35 +175,42 @@ function LinksList({ shortcuts }: { shortcuts: ShortcutView[] }) {
 
 function LinkHero({ shortcut, cfg }: { shortcut: ShortcutView; cfg: AppShortcutsConfig }) {
   const bgStyle = resolveLinkBackground(cfg.background);
-  const onColour = bgStyle !== null;
+  const tone = bgStyle ? linkForeground(cfg.background) : null;
+  const onColour = tone !== null;
+  const text = tone === 'dark' ? 'text-media' : 'text-media-fg';
+  const muted = tone === 'dark' ? 'text-media/80' : 'text-media-fg/85';
   return (
-    <a
+    <ExternalLink
       href={shortcut.url}
-      target="_blank"
-      rel="noopener noreferrer"
+      showIcon={false}
       className="group relative flex h-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg p-4 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       style={bgStyle ?? undefined}
       title={shortcut.url}
       data-testid="links-hero"
     >
-      {onColour && <div className="absolute inset-0 bg-media/20" aria-hidden />}
+      {onColour && (
+        <div
+          className={`absolute inset-0 ${tone === 'dark' ? 'bg-media-fg/20' : 'bg-media/20'}`}
+          aria-hidden
+        />
+      )}
       <div className="relative flex aspect-square max-h-[60%] min-h-10 flex-1 items-center">
         <ShortcutIcon
           iconKey={shortcut.iconKey}
           iconUrl={shortcut.iconUrl}
           className={`h-full w-full ${onColour ? 'drop-shadow-md' : ''}`}
-          toneClassName={onColour ? 'text-media-fg' : 'text-muted-foreground'}
+          toneClassName={onColour ? text : 'text-muted-foreground'}
         />
       </div>
-      <span className={`relative text-center text-sm font-medium leading-tight ${onColour ? 'text-media-fg drop-shadow-sm' : ''}`}>
+      <span className={`relative text-center text-sm font-medium leading-tight ${onColour ? text : ''} ${tone === 'light' ? 'drop-shadow-sm' : ''}`}>
         {shortcut.name}
       </span>
       {cfg.subtitle && (
-        <span className={`relative text-center text-xs leading-tight ${onColour ? 'text-media-fg/85 drop-shadow-sm' : 'text-muted-foreground'}`}>
+        <span className={`relative text-center text-xs leading-tight ${onColour ? muted : 'text-muted-foreground'} ${tone === 'light' ? 'drop-shadow-sm' : ''}`}>
           {cfg.subtitle}
         </span>
       )}
-    </a>
+    </ExternalLink>
   );
 }
 
@@ -254,11 +260,10 @@ function LinksGrid({ shortcuts, cfg }: { shortcuts: ShortcutView[]; cfg: AppShor
     >
       <div className={`${innerCls} ${isSingleIcon ? 'h-full' : ''}`} style={innerStyle}>
         {shortcuts.map((shortcut: ShortcutView) => (
-          <a
+          <ExternalLink
             key={shortcut.id}
             href={shortcut.url}
-            target="_blank"
-            rel="noopener noreferrer"
+            showIcon={false}
             className={`group flex flex-col items-center justify-center gap-1 rounded-lg p-2 text-center shrink-0 transition-colors hover:bg-accent/50 active:scale-95 active:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSingleIcon ? 'h-full' : ''}`}
             style={{ flexBasis: isSingleIcon ? undefined : cellWidth }}
             title={shortcut.url}
@@ -268,10 +273,12 @@ function LinksGrid({ shortcuts, cfg }: { shortcuts: ShortcutView[]; cfg: AppShor
               iconUrl={shortcut.iconUrl}
               className={`${iconCls} transition-transform group-hover:scale-105`}
             />
-            {cfg.showLabels && (
-              <span className="max-w-full truncate text-xs leading-tight">{shortcut.name}</span>
-            )}
-          </a>
+            <span
+              className={cfg.showLabels ? 'max-w-full truncate text-xs leading-tight' : 'sr-only'}
+            >
+              {shortcut.name}
+            </span>
+          </ExternalLink>
         ))}
       </div>
     </div>
