@@ -24,6 +24,7 @@ import {
   type DockerHost,
 } from '../../hooks/useDocker.js';
 import { useBootstrap } from '../../state/bootstrap.js';
+import { formatUptimeSince } from '../../lib/format.js';
 
 const STATE_COLORS: Record<string, string> = {
   running: 'bg-emerald-500',
@@ -34,14 +35,6 @@ const STATE_COLORS: Record<string, string> = {
   dead: 'bg-red-500/70',
   removing: 'bg-orange-500',
 };
-
-function formatUptime(created: number): string {
-  const seconds = Math.floor(Date.now() / 1000 - created);
-  if (seconds < 60) return `${seconds}s`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h`;
-  return `${Math.floor(seconds / 86400)}d`;
-}
 
 function formatPorts(container: DockerContainer): string {
   return container.ports
@@ -101,7 +94,7 @@ function ContainerRow({
 
       {/* Uptime/status */}
       <span className="shrink-0 text-[10px] text-muted-foreground w-8 text-right">
-        {isRunning ? formatUptime(container.created) : container.state}
+        {isRunning ? formatUptimeSince(container.created) : container.state}
       </span>
 
       {/* Admin controls */}

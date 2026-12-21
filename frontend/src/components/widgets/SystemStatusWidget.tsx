@@ -6,6 +6,7 @@
 import type { WidgetDisplayProps } from './registry.js';
 import type { SystemStatusConfig, StatusCheckResult } from '../../state/dashboards.js';
 import { useStatusCheck } from '../../hooks/useStatusCheck.js';
+import { formatRelativeTime } from '../../lib/format.js';
 
 const STATUS_COLORS: Record<string, string> = {
   up: 'bg-green-500',
@@ -20,13 +21,6 @@ function StatusDot({ status }: { status: string }) {
       aria-label={status}
     />
   );
-}
-
-function formatRelativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  if (diff < 60_000) return 'just now';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  return `${Math.floor(diff / 3_600_000)}h ago`;
 }
 
 export function SystemStatusWidget({ widget }: WidgetDisplayProps) {

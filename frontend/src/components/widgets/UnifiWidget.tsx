@@ -10,6 +10,7 @@ import { Wifi, Router, Globe, ArrowDown, ArrowUp, ExternalLink, Cable, Shield, N
 import type { UnifiStats } from '../../state/unifiHooks.js';
 import { useIsPublicView } from '../../state/publicView.js';
 import { usePublicWidgetSnapshot } from '../../state/publicWidgets.js';
+import { formatBytes, formatRate, formatUptime } from '../../lib/format.js';
 
 // ─── Display config interface ──────────────────────────────────────────────
 
@@ -25,32 +26,6 @@ interface UnifiDisplayConfig {
   layout?: 'stacked' | 'grid';
   sectionOrder?: string[];
   ispDomain?: string;
-}
-
-// ─── Formatters ────────────────────────────────────────────────────────────
-
-function formatUptime(seconds: number): string {
-  const d = Math.floor(seconds / 86400);
-  const h = Math.floor((seconds % 86400) / 3600);
-  if (d > 0) return `${d}d ${h}h`;
-  const m = Math.floor((seconds % 3600) / 60);
-  return h > 0 ? `${h}h ${m}m` : `${m}m`;
-}
-
-function formatRate(bytesPerSec: number): string {
-  if (bytesPerSec === 0) return '0 B/s';
-  const k = 1024;
-  const sizes = ['B/s', 'KB/s', 'MB/s', 'GB/s'];
-  const i = Math.floor(Math.log(bytesPerSec) / Math.log(k));
-  return `${(bytesPerSec / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
 }
 
 // ─── Device Section (Gateway) ──────────────────────────────────────────────

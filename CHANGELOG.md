@@ -41,6 +41,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Consistent time, size and duration formats** (#73): widgets and settings now
+  share one set of formatters. Uptime shows two units everywhere (`2h 5m`,
+  including Docker containers, and seconds under a minute). Relative times read
+  `just now`, `5m ago`, `3h ago` or `2d ago` everywhere, including Calendar and
+  System Status after 24 hours. Weather location search is one shared component
+  in the Weather widget and screensaver settings.
+
 - **API (breaking for direct API clients)**:
   - Removed `GET /api/public/calendar/sources` and
     `GET /api/public/calendar/events`. Use the widget-scoped routes instead.

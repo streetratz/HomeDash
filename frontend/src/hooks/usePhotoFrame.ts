@@ -10,6 +10,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useAuthMe } from '../state/bootstrap.js';
+import { apiClient } from '../lib/apiClient.js';
 import { publicScopePath, type PublicDataScope } from './useWeather.js';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -98,12 +99,7 @@ function usePhotoManifest(access: PhotoAccess | null) {
       const url = access!.authenticated
         ? `/api/photos/manifest?sourceId=${encodeURIComponent(access!.sourceId)}`
         : `/api/public/photos/${publicScopePath(access!.scope)}/manifest`;
-      const res = await fetch(url);
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({ error: `HTTP ${res.status}` }))) as { error?: string };
-        throw new Error(body.error ?? `HTTP ${res.status}`);
-      }
-      return (await res.json()) as PhotoManifest;
+      return apiClient.get<PhotoManifest>(url);
     },
     enabled: !!access,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -115,9 +111,7 @@ export function usePhotoSources() {
   return useQuery<{ sources: PhotoSource[] }>({
     queryKey: ['photo-sources'],
     queryFn: async () => {
-      const res = await fetch('/api/admin/photos/sources');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return (await res.json()) as { sources: PhotoSource[] };
+      return apiClient.get<{ sources: PhotoSource[] }>('/api/admin/photos/sources');
     },
     staleTime: 30_000,
   });

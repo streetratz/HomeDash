@@ -70,15 +70,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '../ui/alert-dialog.js';
-
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-function formatMs(ms: number): string {
-  const totalSec = Math.floor(ms / 1000);
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
+import { formatClockMs } from '../../lib/format.js';
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 
@@ -682,7 +674,7 @@ export function FullScreenSonos({ householdId, initialGroupId, onClose }: FullSc
             {progress > 0 && (
               <div className="mt-1.5 flex items-center gap-2 px-1">
                 <span className="text-[10px] tabular-nums text-white/40 w-8">
-                  {formatMs(displayPosition)}
+                  {formatClockMs(displayPosition)}
                 </span>
                 <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden cursor-pointer">
                   <div
@@ -691,7 +683,7 @@ export function FullScreenSonos({ householdId, initialGroupId, onClose }: FullSc
                   />
                 </div>
                 <span className="text-[10px] tabular-nums text-white/40 w-8 text-right">
-                  {formatMs(track?.durationMillis ?? 0)}
+                  {formatClockMs(track?.durationMillis ?? 0)}
                 </span>
               </div>
             )}
@@ -824,8 +816,8 @@ export function FullScreenSonos({ householdId, initialGroupId, onClose }: FullSc
                   />
                 </div>
                 <div className="flex justify-between mt-1 text-xs text-white/40">
-                  <span>{formatMs(displayPosition)}</span>
-                  <span>{formatMs(track.durationMillis ?? 0)}</span>
+                  <span>{formatClockMs(displayPosition)}</span>
+                  <span>{formatClockMs(track.durationMillis ?? 0)}</span>
                 </div>
               </div>
             )}

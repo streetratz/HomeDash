@@ -1,0 +1,7 @@
+# Frontend unit suite
+ Test Files  54 passed (54)
+      Tests  254 passed (254)  (224 before + 30 new in lib/format.test.ts)
+
+# Playwright E2E (local, all projects)
+  1 skipped
+  44 passed

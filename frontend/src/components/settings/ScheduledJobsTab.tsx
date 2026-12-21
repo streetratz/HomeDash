@@ -46,6 +46,7 @@ import {
 import type { ScheduledJob } from '../../state/scheduledJobHooks.js';
 import { CronScheduleBuilder } from './CronScheduleBuilder.js';
 import { SettingsErrorState, SettingsLoadingState } from './SettingsDataState.js';
+import { formatRelativeTime } from '../../lib/format.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -61,19 +62,6 @@ function describeCron(expr: string): string {
   if (min === '0' && hour !== '*' && dom === '*' && mon === '*' && dow === '*')
     return `Daily at ${hour}:00`;
   return expr;
-}
-
-function timeAgo(dateStr: string): string {
-  const now = Date.now();
-  const then = new Date(dateStr).getTime();
-  const diffSec = Math.floor((now - then) / 1000);
-  if (diffSec < 60) return 'just now';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  return `${diffDay}d ago`;
 }
 
 const ACTION_TYPE_LABELS: Record<string, string> = {
@@ -99,7 +87,7 @@ function LastRun({ job }: { job: ScheduledJob }) {
       >
         {job.lastRunStatus}
       </Badge>
-      <span className="text-xs text-muted-foreground">{timeAgo(job.lastRunAt)}</span>
+      <span className="text-xs text-muted-foreground">{formatRelativeTime(job.lastRunAt)}</span>
     </div>
   );
 }

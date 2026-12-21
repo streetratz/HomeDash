@@ -15,7 +15,7 @@ export class ApiRequestError extends Error {
     public readonly status: number,
     public readonly body: ApiError,
   ) {
-    super(body.message);
+    super(body.message || body.error || `HTTP ${status}`);
     this.name = 'ApiRequestError';
   }
 }
@@ -32,6 +32,19 @@ export function setCsrfToken(token: string | null): void {
 
 export function getCsrfToken(): string | null {
   return _csrfToken;
+}
+
+async function toApiError(response: Response): Promise<ApiRequestError> {
+  let errorBody: ApiError;
+  try {
+    errorBody = (await response.json()) as ApiError;
+  } catch {
+    errorBody = {
+      error: 'UNKNOWN',
+      message: `HTTP ${response.status} ${response.statusText}`,
+    };
+  }
+  return new ApiRequestError(response.status, errorBody);
 }
 
 /**
@@ -67,18 +80,7 @@ async function request<T = unknown>(
     ...options,
   });
 
-  if (!response.ok) {
-    let errorBody: ApiError;
-    try {
-      errorBody = (await response.json()) as ApiError;
-    } catch {
-      errorBody = {
-        error: 'UNKNOWN',
-        message: `HTTP ${response.status} ${response.statusText}`,
-      };
-    }
-    throw new ApiRequestError(response.status, errorBody);
-  }
+  if (!response.ok) throw await toApiError(response);
 
   // 204 No Content
   if (response.status === 204) {
@@ -116,20 +118,28 @@ export const apiClient = {
       body: formData,
     });
 
-    if (!response.ok) {
-      let errorBody: ApiError;
-      try {
-        errorBody = (await response.json()) as ApiError;
-      } catch {
-        errorBody = {
-          error: 'UNKNOWN',
-          message: `HTTP ${response.status} ${response.statusText}`,
-        };
-      }
-      throw new ApiRequestError(response.status, errorBody);
-    }
+    if (!response.ok) throw await toApiError(response);
 
     if (response.status === 204) return undefined as T;
     return response.json() as Promise<T>;
   },
+
+  /** GET a binary/file response (exports, backups) as a Blob. */
+  download: async (path: string): Promise<Blob> => {
+    const response = await fetch(`${API_BASE}${path}`, { credentials: 'same-origin' });
+    if (!response.ok) throw await toApiError(response);
+    return response.blob();
+  },
 };
+
+/** Save a Blob as a browser download. */
+export function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

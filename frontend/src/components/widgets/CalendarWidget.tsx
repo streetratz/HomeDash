@@ -23,6 +23,7 @@ import { toCalendarDateKey, toLocalDateKey } from '../../lib/calendarDates.js';
 import { useCollectionDisplay } from '../../state/collectionHooks.js';
 import { useWidgetVisibility } from '../../hooks/useWidgetVisibility.js';
 import { useLocalDay } from '../../hooks/useLocalDay.js';
+import { formatRelativeTime } from '../../lib/format.js';
 
 interface CalendarConfig {
   sourceIds: string[];
@@ -86,12 +87,7 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
       .filter((s) => config.sourceIds.includes(s.id) && s.lastSyncAt)
       .map((s) => new Date(s.lastSyncAt!).getTime());
     if (syncTimes.length === 0) return null;
-    const latest = Math.max(...syncTimes);
-    const mins = Math.round((currentTime - latest) / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    return `${hrs}h ago`;
+    return formatRelativeTime(Math.max(...syncTimes), currentTime);
   }, [sourcesQuery.data, config.sourceIds, currentTime]);
 
   const handleSync = useCallback(async () => {

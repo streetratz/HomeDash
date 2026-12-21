@@ -17,16 +17,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '../ui/alert-dialog.js';
+import { formatClock } from '../../lib/format.js';
 
 interface QueuePanelProps {
   groupId: string | null;
   accent: { text: string; btnBg: string; dot: string };
-}
-
-function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
 export function QueuePanel({ groupId, accent }: QueuePanelProps) {
@@ -148,7 +143,7 @@ export function QueuePanel({ groupId, accent }: QueuePanelProps) {
 
                 {/* Duration */}
                 <span className="text-[10px] text-white/30 shrink-0">
-                  {item.duration ? formatDuration(item.duration) : ''}
+                  {item.duration ? formatClock(item.duration) : ''}
                 </span>
               </button>
             );
