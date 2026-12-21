@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.4.3-blue)
+![Main Version](https://img.shields.io/badge/main-v3.4.4-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.4.0-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)

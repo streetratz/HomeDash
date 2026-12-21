@@ -98,14 +98,14 @@ async function checkOne(svc: ServiceCheckInput): Promise<StatusCheckResult> {
       ...(status === 'down' ? { error: `Expected ${svc.expectedStatus}, got ${res.status}` } : {}),
     };
   } catch (err) {
-    const responseTimeMs = Math.round(performance.now() - start);
     const message = err instanceof Error ? err.message : 'Unknown error';
 
+    // No HTTP response arrived (refused, DNS failure, timeout), so there is no response time.
     return {
       name: svc.name,
       url: svc.url,
       status: 'down',
-      responseTimeMs,
+      responseTimeMs: null,
       checkedAt,
       error: message,
     };

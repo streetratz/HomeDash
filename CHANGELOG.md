@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **System Status** (#142): a service that is Down because it refused the
+  connection, failed DNS or timed out no longer shows a misleading "0ms"
+  response time. A service that answers with the wrong status code still shows
+  its real response time.
 - **Media widgets** (#120): the compact Spotify tile opens its player from a
   real button, so it can be reached with the keyboard and is announced by
   screen readers. Clicking **Retry** no longer opens the player. Compact album
