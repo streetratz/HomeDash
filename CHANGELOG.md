@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Pi-hole layout** (#28): panels now reflow to the tile's width instead of
+  the screen's, so narrow tiles stack rather than squeeze. Labels stay on one
+  line with their values, long labels are cut short with a tooltip, and wide
+  panels show their stats in two columns. Large counts no longer show as
+  `1000.0K`.
 - **Larger text and touch targets** (#64): widget text is now at least
   12 px. Small controls in Pi-hole, Docker, the calendar and Sonos grouping
   are at least 24 px, and 44 px on touch screens. The Pi-hole duration

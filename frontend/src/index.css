@@ -368,6 +368,49 @@
   -webkit-backdrop-filter: blur(14px) saturate(1.15);
 }
 
+/*
+ * Pi-hole widget (#28): panels reflow by tile width, not viewport width.
+ * Auto: side by side only when every panel gets about 13rem, otherwise stacked.
+ * Side-by-side: wraps a panel that would drop below 12rem.
+ * Each panel's stats split into two columns when the panel is wide.
+ */
+.pihole-widget {
+  container-type: inline-size;
+}
+.pihole-panels[data-layout='side-by-side'] {
+  flex-flow: row wrap;
+}
+.pihole-panels[data-layout='side-by-side'] > .pihole-panel {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+@container (min-width: 28rem) {
+  .pihole-panels[data-layout='auto'][data-panels='2'] {
+    flex-direction: row;
+  }
+}
+@container (min-width: 42rem) {
+  .pihole-panels[data-layout='auto'][data-panels='3'] {
+    flex-direction: row;
+  }
+}
+.pihole-panels > .pihole-panel {
+  min-width: 0;
+}
+.pihole-stat-panel {
+  container-type: inline-size;
+}
+.pihole-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 26rem) {
+  .pihole-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+
 /* Stocks widget: establishes local sizing for future detail-density rules. */
 .stocks-widget {
   container-type: inline-size;

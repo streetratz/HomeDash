@@ -87,8 +87,10 @@ const DISABLE_DURATIONS = [
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
+/** Short count: `950`, `12.3K`, `4.5M`, `1.2B`. Rounds up to the next unit rather than showing `1000.0K`. */
 function formatNumber(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 999_950_000) return `${(n / 1_000_000_000).toFixed(1)}B`;
+  if (n >= 999_950) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return n.toLocaleString();
 }
@@ -113,11 +115,11 @@ function StatRow({
   iconColor?: string;
 }) {
   return (
-    <div className="flex items-center gap-2 py-1">
-      <Icon className={`h-3.5 w-3.5 shrink-0 ${iconColor ?? 'text-muted-foreground'}`} />
-      <span className="flex-1 text-xs text-foreground">{label}</span>
-      <span className="text-xs font-semibold tabular-nums text-foreground">{value}</span>
-      {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
+    <div className="flex min-w-0 items-center gap-2 py-1">
+      <Icon className={`h-3.5 w-3.5 shrink-0 ${iconColor ?? 'text-muted-foreground'}`} aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate text-xs text-foreground" title={label}>{label}</span>
+      <span className="shrink-0 whitespace-nowrap text-xs font-semibold tabular-nums text-foreground">{value}</span>
+      {sub && <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">{sub}</span>}
     </div>
   );
 }
@@ -341,10 +343,8 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
     );
   }
 
-  const layoutClass =
-    statsLayout === 'stacked' ? 'flex-col' :
-    statsLayout === 'side-by-side' ? 'flex-row' :
-    'flex-col sm:flex-row';
+  const panelCount =
+    Number(hasControls) + Number(hasSystem && !!health) + Number(hasQueries);
 
   // ── Compact layout for small cells (≤200px) ────────────────────────────────
   if (isCompact) {
@@ -421,7 +421,7 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
 
   // ── Standard layout ─────────────────────────────────────────────────────────
   return (
-    <div ref={containerRef} className="flex h-full flex-col gap-2 p-2">
+    <div ref={containerRef} className="pihole-widget flex h-full flex-col gap-2 p-2">
       {/* Staleness indicator */}
       {isStale && (
         <div className="flex items-center gap-1.5 rounded-md bg-warning/10 px-3 py-1.5 text-xs text-warning-fg">
@@ -431,10 +431,14 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
       )}
 
       {/* ── All section panels ───────────────────────────────────── */}
-      <div className={`flex flex-1 gap-2 ${layoutClass}`}>
+      <div
+        className="pihole-panels flex flex-1 flex-col gap-2"
+        data-layout={statsLayout}
+        data-panels={panelCount}
+      >
         {/* Controls panel */}
         {hasControls && (
-          <div className="widget-panel flex flex-1 flex-col items-center justify-center rounded-lg border px-3.5 py-2.5">
+          <div className="pihole-panel widget-panel flex flex-1 flex-col items-center justify-center rounded-lg border px-3.5 py-2.5">
             <ControlsPanel
               stats={stats}
               isAdmin={isAdmin}
@@ -448,41 +452,45 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
 
         {/* System panel */}
         {hasSystem && health && (
-          <div className="widget-panel flex-1 rounded-lg border px-3.5 py-2.5">
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="pihole-panel pihole-stat-panel widget-panel flex-1 rounded-lg border px-3.5 py-2.5">
+            <p className="mb-1.5 truncate text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               System
             </p>
-            {health.cpu !== null && (
-              <StatRow icon={Cpu} label="CPU" value={`${health.cpu.toFixed(1)}%`} iconColor="text-warning-fg" />
-            )}
-            {health.memory !== null && (
-              <StatRow icon={HardDrive} label="Memory" value={`${health.memory.toFixed(1)}%`} iconColor="text-muted-foreground" />
-            )}
-            {health.temp !== null && (
-              <StatRow icon={Thermometer} label="Temp" value={`${health.temp.toFixed(1)}°C`} iconColor="text-muted-foreground" />
-            )}
-            {health.load !== null && (
-              <StatRow icon={Gauge} label="Load" value={formatLoad(health.load)} iconColor="text-muted-foreground" />
-            )}
-            {health.uptime !== null && (
-              <StatRow icon={Clock} label="Uptime" value={formatUptime(health.uptime)} iconColor="text-success-fg" />
-            )}
+            <div className="pihole-stats">
+              {health.cpu !== null && (
+                <StatRow icon={Cpu} label="CPU" value={`${health.cpu.toFixed(1)}%`} iconColor="text-warning-fg" />
+              )}
+              {health.memory !== null && (
+                <StatRow icon={HardDrive} label="Memory" value={`${health.memory.toFixed(1)}%`} iconColor="text-muted-foreground" />
+              )}
+              {health.temp !== null && (
+                <StatRow icon={Thermometer} label="Temp" value={`${health.temp.toFixed(1)}°C`} iconColor="text-muted-foreground" />
+              )}
+              {health.load !== null && (
+                <StatRow icon={Gauge} label="Load" value={formatLoad(health.load)} iconColor="text-muted-foreground" />
+              )}
+              {health.uptime !== null && (
+                <StatRow icon={Clock} label="Uptime" value={formatUptime(health.uptime)} iconColor="text-success-fg" />
+              )}
+            </div>
           </div>
         )}
 
         {/* Query Stats panel */}
         {hasQueries && (
-          <div className="widget-panel flex-1 rounded-lg border px-3.5 py-2.5">
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="pihole-panel pihole-stat-panel widget-panel flex-1 rounded-lg border px-3.5 py-2.5">
+            <p className="mb-1.5 truncate text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Query Stats
             </p>
-            <StatRow icon={Search} label="Total Queries" value={formatNumber(stats.totalQueries)} iconColor="text-info-fg" />
-            <StatRow icon={Ban} label="Blocked" value={formatNumber(stats.blockedQueries)} iconColor="text-danger-fg" />
-            <StatRow icon={Percent} label="Blocked %" value={`${stats.percentBlocked.toFixed(1)}%`} iconColor="text-warning-fg" />
-            <StatRow icon={Users} label="Clients" value={stats.uniqueClients.toString()} iconColor="text-muted-foreground" />
-            {displayConfig.showBlocklistCount !== false && (
-              <StatRow icon={ListFilter} label="Blocklist" value={formatNumber(stats.domainsOnBlocklist)} iconColor="text-muted-foreground" />
-            )}
+            <div className="pihole-stats">
+              <StatRow icon={Search} label="Total Queries" value={formatNumber(stats.totalQueries)} iconColor="text-info-fg" />
+              <StatRow icon={Ban} label="Blocked" value={formatNumber(stats.blockedQueries)} iconColor="text-danger-fg" />
+              <StatRow icon={Percent} label="Blocked %" value={`${stats.percentBlocked.toFixed(1)}%`} iconColor="text-warning-fg" />
+              <StatRow icon={Users} label="Clients" value={stats.uniqueClients.toString()} iconColor="text-muted-foreground" />
+              {displayConfig.showBlocklistCount !== false && (
+                <StatRow icon={ListFilter} label="Blocklist" value={formatNumber(stats.domainsOnBlocklist)} iconColor="text-muted-foreground" />
+              )}
+            </div>
           </div>
         )}
       </div>
