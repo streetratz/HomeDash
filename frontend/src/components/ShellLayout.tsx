@@ -10,10 +10,11 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, LogIn, Pencil, Save, X, Plus, LayoutGrid, Loader2, MonitorPlay, ArrowDownToLine } from 'lucide-react';
+import { Menu, LogIn, Pencil, Save, X, Plus, LayoutGrid, Loader2, MonitorPlay, ArrowDownToLine, MoreHorizontal } from 'lucide-react';
 import { Button } from './ui/button.js';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from './ui/sheet.js';
 import { Separator } from './ui/separator.js';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu.js';
 import type { AuthUser, ShellSettings, ClockDisplayConfig } from '../state/bootstrap.js';
 import { ThemeToggle } from './ThemeToggle.js';
 import { UserMenu } from './UserMenu.js';
@@ -128,7 +129,7 @@ export function ShellLayout({
         {/* Left — logo + title */}
         <Link
           to="/"
-          className="flex items-center gap-3 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-w-0 items-center gap-3 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Go to dashboard"
         >
           {logoUrl && (
@@ -136,7 +137,7 @@ export function ShellLayout({
               src={logoUrl}
               alt=""
               aria-hidden="true"
-              className="h-8 w-8 rounded object-contain"
+              className="h-8 w-8 shrink-0 rounded object-contain"
             />
           )}
           <span
@@ -148,10 +149,10 @@ export function ShellLayout({
         </Link>
 
         {/* Right — desktop nav */}
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="ml-3 hidden shrink-0 items-center gap-1 md:flex">
           {editMode?.isEditing ? (
             <>
-              <div className="mr-2 rounded-full bg-info/20 px-3 py-1 text-xs font-medium text-info-fg">
+              <div className="mr-2 whitespace-nowrap rounded-full bg-info/20 px-3 py-1 text-xs font-medium text-info-fg">
                 Edit Mode
               </div>
               {editMode.activeBreakpoint && editMode.activeBreakpoint !== 'lg' && (
@@ -159,22 +160,55 @@ export function ShellLayout({
                   {editMode.activeBreakpoint.toUpperCase()}
                 </div>
               )}
-              {editMode.onAddWidget && (
-                <Button variant="outline" size="sm" onClick={editMode.onAddWidget} disabled={editMode.isSaving}>
-                  <LayoutGrid className="mr-1.5 h-4 w-4" />
-                  Add Widget
+              <div className="hidden items-center gap-1 xl:flex">
+                {editMode.onAddWidget && (
+                  <Button variant="outline" size="sm" onClick={editMode.onAddWidget} disabled={editMode.isSaving}>
+                    <LayoutGrid className="mr-1.5 h-4 w-4" />
+                    Add Widget
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" onClick={editMode.onAddPlaceholder} disabled={editMode.isSaving}>
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  Add Container
                 </Button>
-              )}
-              <Button variant="outline" size="sm" onClick={editMode.onAddPlaceholder} disabled={editMode.isSaving}>
-                <Plus className="mr-1.5 h-4 w-4" />
-                Add Container
-              </Button>
-              {editMode.onCopyToSmaller && editMode.activeBreakpoint !== 'xxs' && (
-                <Button variant="outline" size="sm" onClick={editMode.onCopyToSmaller} disabled={editMode.isSaving}>
-                  <ArrowDownToLine className="mr-1.5 h-4 w-4" />
-                  Apply to Smaller Sizes
-                </Button>
-              )}
+                {editMode.onCopyToSmaller && editMode.activeBreakpoint !== 'xxs' && (
+                  <Button variant="outline" size="sm" onClick={editMode.onCopyToSmaller} disabled={editMode.isSaving}>
+                    <ArrowDownToLine className="mr-1.5 h-4 w-4" />
+                    Apply to Smaller Sizes
+                  </Button>
+                )}
+              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="xl:hidden"
+                    disabled={editMode.isSaving}
+                    aria-label="More edit actions"
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  {editMode.onAddWidget && (
+                    <DropdownMenuItem onSelect={editMode.onAddWidget}>
+                      <LayoutGrid className="mr-2 h-4 w-4" />
+                      Add Widget
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onSelect={editMode.onAddPlaceholder}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add Container
+                  </DropdownMenuItem>
+                  {editMode.onCopyToSmaller && editMode.activeBreakpoint !== 'xxs' && (
+                    <DropdownMenuItem onSelect={editMode.onCopyToSmaller}>
+                      <ArrowDownToLine className="mr-2 h-4 w-4" />
+                      Apply to Smaller Sizes
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <div className="mx-1 h-6 w-px bg-border" />
               <Button variant="ghost" size="sm" onClick={editMode.onCancel} disabled={editMode.isSaving}>
                 <X className="mr-1.5 h-4 w-4" />
