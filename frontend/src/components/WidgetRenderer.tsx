@@ -4,10 +4,12 @@
  * FR-027: System supports multiple widget types via extensible registry.
  */
 
+import { Suspense } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import type { WidgetView } from '../state/dashboards.js';
 import { widgetRegistry } from './widgets/registry.js';
 import { WidgetErrorBoundary } from './WidgetErrorBoundary.js';
+import { Skeleton } from './ui/skeleton.js';
 
 interface WidgetRendererProps {
   widget: WidgetView;
@@ -28,8 +30,19 @@ export function WidgetRenderer({ widget }: WidgetRendererProps) {
   const { DisplayComponent } = definition;
   return (
     <WidgetErrorBoundary widgetLabel={definition.displayName} resetKey={configKey(widget.config)}>
-      <DisplayComponent widget={widget} />
+      {/* Widget code is a per-type chunk; a failed fetch lands in the boundary. */}
+      <Suspense fallback={<WidgetTileSkeleton />}>
+        <DisplayComponent widget={widget} />
+      </Suspense>
     </WidgetErrorBoundary>
+  );
+}
+
+function WidgetTileSkeleton() {
+  return (
+    <div className="h-full min-h-16 w-full p-1" data-testid="widget-skeleton" aria-hidden>
+      <Skeleton className="h-full min-h-14 w-full rounded-md" />
+    </div>
   );
 }
 

@@ -6,7 +6,8 @@
  * All changes are immediate draft mutations — committed on layout Save.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { ChunkErrorBoundary } from './ChunkErrorBoundary.js';
 import {
   Dialog,
   DialogContent,
@@ -236,11 +237,29 @@ export function PlaceholderConfigDialog({
                         </Button>
                       </div>
                     )}
-                    <ConfigForm
-                      config={parseWidgetConfig(configWidget)}
-                      onChange={handleWidgetConfigChange}
-                      widget={configWidget}
-                    />
+                    <ChunkErrorBoundary
+                      key={configWidget.type}
+                      fallback={
+                        <p role="alert" className="py-6 text-center text-sm text-muted-foreground">
+                          HomeDash was updated. Save your changes, then reload to edit these
+                          settings.
+                        </p>
+                      }
+                    >
+                      <Suspense
+                        fallback={
+                          <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+                            Loading settings…
+                          </p>
+                        }
+                      >
+                        <ConfigForm
+                          config={parseWidgetConfig(configWidget)}
+                          onChange={handleWidgetConfigChange}
+                          widget={configWidget}
+                        />
+                      </Suspense>
+                    </ChunkErrorBoundary>
                     <WidgetVisibilityControl
                       widget={configWidget}
                       onChange={(visibility) =>

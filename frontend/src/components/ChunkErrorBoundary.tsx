@@ -10,13 +10,15 @@ import React, { type ReactNode } from 'react';
 
 interface ChunkErrorBoundaryProps {
   children: ReactNode;
+  /** Rendered in place of the full-page screen, for lazy parts of a page. */
+  fallback?: ReactNode;
 }
 
 interface ChunkErrorBoundaryState {
   hasError: boolean;
 }
 
-function isChunkLoadError(error: unknown): boolean {
+export function isChunkLoadError(error: unknown): boolean {
   if (error instanceof Error) {
     return (
       error.name === 'ChunkLoadError' ||
@@ -57,6 +59,7 @@ export class ChunkErrorBoundary extends React.Component<
 
   override render() {
     if (this.state.hasError) {
+      if (this.props.fallback !== undefined) return this.props.fallback;
       return (
         <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 p-8">
           <div className="text-center">
