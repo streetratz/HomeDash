@@ -22,7 +22,6 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import {
   calendarSources,
   calendarBirthdays,
-  dashboards,
   placeholderWidgets,
   appWidgetInstances,
 } from '../../src/db/schema/index.js';
@@ -83,9 +82,10 @@ describe('additive collection migration', () => {
           updatedAt: now,
         })
         .run();
-      db.insert(dashboards)
-        .values({ id: 'synthetic-dashboard', name: 'Synthetic', createdAt: now, updatedAt: now })
-        .run();
+      // Raw SQL: the current Drizzle schema has dashboard columns the baseline lacks.
+      raw
+        .prepare('INSERT INTO dashboards (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)')
+        .run('synthetic-dashboard', 'Synthetic', now, now);
       db.insert(placeholderWidgets)
         .values({
           id: 'synthetic-widget',
@@ -129,8 +129,8 @@ describe('additive collection migration', () => {
       raw = new Database(file);
       raw.pragma('foreign_keys = ON');
       migrate(drizzle(raw), { migrationsFolder: path.join(root, 'backend/drizzle') });
-      // Later features may append nullable columns, so compare the original
-      // columns and their data exactly and require any additions to be optional.
+      // Later features may append columns, so compare the original columns and
+      // their data exactly and require any additions to be nullable or defaulted.
       // links_list_items is intentionally dropped by 0038 (#104).
       const dropped = new Set(['links_list_items']);
       for (const name of dropped) {
@@ -142,10 +142,14 @@ describe('additive collection migration', () => {
         const columns = raw.prepare(`PRAGMA table_info("${table.name}")`).all() as {
           name: string;
           notnull: number;
+          dflt_value: string | null;
         }[];
         expect(columns.slice(0, table.columns.length)).toEqual(table.columns);
         for (const added of columns.slice(table.columns.length)) {
-          expect(added.notnull, `${table.name}.${added.name}`).toBe(0);
+          expect(
+            added.notnull === 0 || added.dflt_value !== null,
+            `${table.name}.${added.name} must be nullable or defaulted`,
+          ).toBe(true);
         }
         const originalNames = (table.columns as { name: string }[])
           .map(({ name }) => `"${name}"`)

@@ -27,6 +27,7 @@ import {
 import { Separator } from './ui/separator.js';
 import { BackgroundSettings } from './BackgroundSettings.js';
 import type { DashboardListItem } from '../state/adminDashboards.js';
+import type { DashboardLayoutMode } from '../state/dashboards.js';
 
 type Applicability = 'web' | 'mobile' | 'both';
 
@@ -37,6 +38,7 @@ export interface DashboardDialogSubmitData {
   backgroundColor?: string | null;
   backgroundAssetId?: string | null;
   backgroundDisplayMode?: 'fill' | 'stretch' | null;
+  layoutMode?: DashboardLayoutMode;
 }
 
 interface DashboardDialogProps {
@@ -58,6 +60,7 @@ export function DashboardDialog({
   const isEdit = !!dashboard;
   const [name, setName] = useState('');
   const [applicability, setApplicability] = useState<Applicability>('both');
+  const [layoutMode, setLayoutMode] = useState<DashboardLayoutMode>('fit');
 
   // Background state (edit mode only)
   const [bgType, setBgType] = useState<'solid' | 'image'>('solid');
@@ -72,6 +75,7 @@ export function DashboardDialog({
     setPrevId(targetId);
     setName(dashboard?.name ?? '');
     setApplicability(dashboard?.applicability ?? 'both');
+    setLayoutMode(dashboard?.layoutMode ?? 'fit');
     setBgType(dashboard?.backgroundType ?? 'solid');
     setBgColor(dashboard?.backgroundColor ?? null);
     setBgAssetId(dashboard?.backgroundAssetId ?? null);
@@ -94,6 +98,7 @@ export function DashboardDialog({
       data.backgroundColor = bgColor;
       data.backgroundAssetId = bgAssetId;
       data.backgroundDisplayMode = bgDisplayMode;
+      data.layoutMode = layoutMode;
     }
 
     onSubmit(data);
@@ -133,6 +138,26 @@ export function DashboardDialog({
               </SelectContent>
             </Select>
           </div>
+
+          {isEdit && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="dash-layout-mode">Layout</Label>
+              <Select value={layoutMode} onValueChange={(v) => setLayoutMode(v as DashboardLayoutMode)}>
+                <SelectTrigger id="dash-layout-mode" aria-describedby="dash-layout-mode-help">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="fit">Fit to screen</SelectItem>
+                  <SelectItem value="fixed">Fixed canvas (wall display)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p id="dash-layout-mode-help" className="text-xs text-muted-foreground">
+                {layoutMode === 'fit'
+                  ? 'Tiles shrink or rearrange so the dashboard fits any screen without sideways scrolling.'
+                  : 'Tiles stay 180 px squares exactly as arranged; smaller screens scroll sideways.'}
+              </p>
+            </div>
+          )}
 
           {isEdit && (
             <>

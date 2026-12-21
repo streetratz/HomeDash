@@ -56,8 +56,12 @@ export interface DashboardView {
   backgroundColor: string | null;
   backgroundUrl: string | null;
   backgroundDisplayMode: 'fill' | 'stretch' | null;
+  /** `fit` sizes the grid to the screen; `fixed` keeps 180 px cells (wall displays). */
+  layoutMode: DashboardLayoutMode;
   placeholders: PlaceholderView[];
 }
+
+export type DashboardLayoutMode = 'fit' | 'fixed';
 
 // ── Per-widget-type config interfaces (002-widget-management) ─────────────────
 

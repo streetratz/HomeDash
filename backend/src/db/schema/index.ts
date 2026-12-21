@@ -243,6 +243,10 @@ export const dashboards = sqliteTable(
       onDelete: 'set null',
     }),
     backgroundDisplayMode: text('background_display_mode', { enum: ['fill', 'stretch'] }),
+    /** `fit` sizes the grid to the screen; `fixed` keeps 180 px cells for wall displays. */
+    layoutMode: text('layout_mode', { enum: ['fit', 'fixed'] })
+      .notNull()
+      .default('fit'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },

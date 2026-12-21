@@ -27,9 +27,13 @@ describe('migration relationship integrity', () => {
       throw new Error('Could not find migration 0026_good_tomorrow_man');
     }
 
-    // Columns beyond the relationships are the ones later migrations (0036, 0037) read or write.
+    // Columns and tables beyond the relationships are the ones later migrations
+    // (0036, 0037, 0039) read or alter.
     raw.exec(`
       CREATE TABLE users (
+        id TEXT PRIMARY KEY NOT NULL
+      );
+      CREATE TABLE dashboards (
         id TEXT PRIMARY KEY NOT NULL
       );
       CREATE TABLE placeholder_widgets (

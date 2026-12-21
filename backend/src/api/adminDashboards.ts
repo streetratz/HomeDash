@@ -14,6 +14,7 @@ import {
   ApplicabilitySchema,
   BackgroundTypeSchema,
   BackgroundDisplayModeSchema,
+  DashboardLayoutModeSchema,
   HexColorSchema,
   ThemeColorSchema,
   OpacitySchema,
@@ -69,6 +70,7 @@ const UpdateDashboardSchema = z
     backgroundColor: HexColorSchema.nullable().optional(),
     backgroundAssetId: UuidSchema.nullable().optional(),
     backgroundDisplayMode: BackgroundDisplayModeSchema.nullable().optional(),
+    layoutMode: DashboardLayoutModeSchema.optional(),
   })
   .strict();
 

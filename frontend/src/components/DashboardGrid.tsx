@@ -6,10 +6,11 @@
  * FR-017: Solid-color or image background with fill/stretch modes.
  * FR-018/019: Edit mode with drag/drop/resize (admin only).
  * FR-019b: Touch drag handles via draggableHandle config.
+ * #56: `fit` dashboards size tiles to the available width (see lib/gridFit).
  */
 
-import { useMemo, useCallback, useState, useEffect, useRef } from 'react';
-import { Responsive } from 'react-grid-layout';
+import { useMemo, useCallback, useState, useEffect, useLayoutEffect, useRef } from 'react';
+import ReactGridLayout from 'react-grid-layout';
 import type { Layout } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
@@ -21,68 +22,22 @@ import { WidgetRenderer } from './WidgetRenderer.js';
 import { widgetRegistry } from './widgets/registry.js';
 import { Button } from './ui/button.js';
 import { resolveThemeColor } from '../lib/themeColor.js';
+import {
+  BREAKPOINT_ORDER,
+  GAP,
+  PHONE_MAX_WIDTH,
+  chooseGridFit,
+  resolveBreakpointLayout,
+  type GridBreakpoint,
+} from '../lib/gridFit.js';
+
+const MARGIN: [number, number] = [GAP, GAP];
 
 /** Look up per-widget-type min sizes from the registry. */
 function getWidgetMinSize(ph: PlaceholderView | PlaceholderDraft): { minW: number; minH: number } {
   const wType = 'widgets' in ph && (ph as PlaceholderView).widgets?.[0]?.type;
   const def = wType ? widgetRegistry.get(wType) : undefined;
   return { minW: def?.minW ?? 1, minH: def?.minH ?? 1 };
-}
-
-const BREAKPOINTS = { lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 };
-const COLS: Record<string, number> = { lg: 12, md: 8, sm: 4, xs: 2, xxs: 1 };
-const DESKTOP_CELL_SIZE = 180;
-const DESKTOP_GRID_WIDTH = 12 * DESKTOP_CELL_SIZE + 13 * 12; // 2316px
-const MARGIN: [number, number] = [12, 12];
-
-/**
- * Compute a fallback layout for a smaller breakpoint from the lg (canonical) layout.
- * Strategy: scale width proportionally, clamp to available columns, stack vertically.
- */
-function computeFallbackLayouts(lgLayout: Layout[], breakpoint: string): Layout[] {
-  const cols = COLS[breakpoint] ?? 1;
-  const lgCols = COLS['lg'] ?? 12;
-
-  // Sort by original position (top-to-bottom, left-to-right) for stable stacking
-  const sorted = [...lgLayout].sort((a, b) => a.y - b.y || a.x - b.x);
-
-  if (cols <= 2) {
-    // For xs/xxs: full-width stacked layout
-    let nextY = 0;
-    return sorted.map((item) => {
-      const result = { ...item, x: 0, y: nextY, w: cols, h: item.h };
-      nextY += item.h;
-      return result;
-    });
-  }
-
-  // For md/sm: scale width proportionally, reflow using simple packing
-  const scaledItems = sorted.map((item) => {
-    const scaledW = Math.max(2, Math.min(cols, Math.round((item.w / lgCols) * cols)));
-    return { ...item, w: scaledW };
-  });
-
-  // Simple top-down packing: place each item at first available y position
-  const colHeights = new Array(cols).fill(0);
-  return scaledItems.map((item) => {
-    const w = Math.min(item.w, cols);
-    // Find the lowest y where this item fits
-    let bestX = 0;
-    let bestY = Infinity;
-    for (let x = 0; x <= cols - w; x++) {
-      const maxH = Math.max(...(colHeights.slice(x, x + w) as number[]));
-      if (maxH < bestY) {
-        bestY = maxH;
-        bestX = x;
-      }
-    }
-    const placed = { ...item, x: bestX, y: bestY, w };
-    // Update column heights
-    for (let c = bestX; c < bestX + w; c++) {
-      colHeights[c] = bestY + placed.h;
-    }
-    return placed;
-  });
 }
 
 /** Edit-mode 1×1 grid overlay so users can see cell boundaries. */
@@ -171,71 +126,45 @@ export function DashboardGrid({
   );
 
   const layouts = useMemo(() => {
-    const buildBreakpoint = (bp: string): Layout[] => {
-      // Use persisted layouts if ALL placeholders have one for this breakpoint
-      const allHavePersisted = activePlaceholders.every(
-        (ph) => 'layouts' in ph && ph.layouts?.[bp],
-      );
-      if (allHavePersisted) {
-        return activePlaceholders.map((ph) => {
-          const bpLayout = ph.layouts![bp]!;
-          const { minW, minH } = getWidgetMinSize(ph);
-          return {
-            i: ph.stableKey,
-            x: bpLayout.x,
-            y: bpLayout.y,
-            w: bpLayout.w,
-            h: bpLayout.h,
-            minW,
-            minH,
-          };
-        });
-      }
-      // Otherwise compute fallback from lg
-      return computeFallbackLayouts(lgLayout, bp);
-    };
-
-    return {
-      lg: lgLayout,
-      md: buildBreakpoint('md'),
-      sm: buildBreakpoint('sm'),
-      xs: buildBreakpoint('xs'),
-      xxs: buildBreakpoint('xxs'),
-    };
+    const result = {} as Record<GridBreakpoint, Layout[]>;
+    for (const bp of BREAKPOINT_ORDER) {
+      const saved = activePlaceholders.map((ph) => {
+        const bpLayout = 'layouts' in ph ? ph.layouts?.[bp] : undefined;
+        return bpLayout ? { ...getWidgetMinSize(ph), i: ph.stableKey, ...bpLayout } : undefined;
+      });
+      result[bp] = resolveBreakpointLayout(lgLayout, saved, bp);
+    }
+    return result;
   }, [lgLayout, activePlaceholders]);
 
-  // Fixed cell size — 180×180px on desktop, never resizes
-  const gridContainerRef = useRef<HTMLDivElement>(null);
-  const rowHeight = DESKTOP_CELL_SIZE;
+  // Measure the space the grid can use (the outer wrapper never depends on the grid's width).
+  const outerRef = useRef<HTMLDivElement>(null);
+  const [availableWidth, setAvailableWidth] = useState(() => window.innerWidth);
+  useLayoutEffect(() => {
+    const el = outerRef.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.clientWidth > 0) setAvailableWidth(el.clientWidth);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
-  // Compute content width based on rightmost widget edge
-  const contentWidth = useMemo(() => {
-    const rightEdge = lgLayout.reduce((max, item) => Math.max(max, item.x + item.w), 0);
-    const cols = Math.max(rightEdge, 1);
-    // width = cols * cellSize + (cols + 1) * margin
-    return cols * DESKTOP_CELL_SIZE + (cols + 1) * MARGIN[0];
-  }, [lgLayout]);
+  const fit = useMemo(
+    () => chooseGridFit({ width: availableWidth, layouts, mode: dashboard.layoutMode, isEditing }),
+    [availableWidth, layouts, dashboard.layoutMode, isEditing],
+  );
+  const activeBreakpoint = fit.breakpoint;
 
-  // Track active breakpoint for compaction strategy
-  const [activeBreakpoint, setActiveBreakpoint] = useState('lg');
-  const handleBreakpointChange = useCallback((bp: string) => {
-    setActiveBreakpoint(bp);
-    onActiveBreakpointChange?.(bp);
-  }, [onActiveBreakpointChange]);
+  useEffect(() => {
+    onActiveBreakpointChange?.(activeBreakpoint);
+  }, [activeBreakpoint, onActiveBreakpointChange]);
 
   // Sync positions on drag/resize stop (not every tick)
-  const handleDragStop = useCallback(
-    (_layout: Layout[], _oldItem: Layout, newItem: Layout) => {
-      if (activeBreakpoint === 'lg') {
-        onPositionChange?.(newItem.i, newItem.x, newItem.y, newItem.w, newItem.h);
-      } else {
-        onBreakpointPositionChange?.(newItem.i, activeBreakpoint, newItem.x, newItem.y, newItem.w, newItem.h);
-      }
-    },
-    [onPositionChange, onBreakpointPositionChange, activeBreakpoint],
-  );
-
-  const handleResizeStop = useCallback(
+  const handleItemStop = useCallback(
     (_layout: Layout[], _oldItem: Layout, newItem: Layout) => {
       if (activeBreakpoint === 'lg') {
         onPositionChange?.(newItem.i, newItem.x, newItem.y, newItem.w, newItem.h);
@@ -264,9 +193,9 @@ export function DashboardGrid({
   }, [backgroundType, backgroundColor, backgroundUrl, backgroundDisplayMode]);
 
   // Mobile detection — use stacked layout without fixed heights
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= BREAKPOINTS.xs);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth <= PHONE_MAX_WIDTH);
   useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${BREAKPOINTS.xs}px)`);
+    const mq = window.matchMedia(`(max-width: ${PHONE_MAX_WIDTH}px)`);
     const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
@@ -295,26 +224,30 @@ export function DashboardGrid({
   }
 
   return (
-    <div className="w-full min-h-full overflow-x-auto" style={backgroundStyle}>
     <div
-      ref={gridContainerRef}
+      ref={outerRef}
+      className="w-full min-h-full overflow-x-auto"
+      style={backgroundStyle}
+      data-layout-mode={dashboard.layoutMode}
+      data-breakpoint={activeBreakpoint}
+    >
+    <div
       className={`relative min-h-full ${isEditing ? 'ring-2 ring-dashed ring-info/50' : ''}`}
-      style={{ width: `${contentWidth}px` }}
+      style={{ width: `${fit.width}px` }}
       data-testid="dashboard-grid"
     >
       {isEditing && (
         <GridOverlay
-          cols={COLS[activeBreakpoint] ?? 12}
-          rowHeight={rowHeight}
+          cols={fit.cols}
+          rowHeight={fit.cell}
           margin={MARGIN}
         />
       )}
-      <Responsive
-        width={DESKTOP_GRID_WIDTH}
-        layouts={layouts}
-        breakpoints={BREAKPOINTS}
-        cols={COLS}
-        rowHeight={rowHeight}
+      <ReactGridLayout
+        width={fit.width}
+        layout={layouts[activeBreakpoint]}
+        cols={fit.cols}
+        rowHeight={fit.cell}
         margin={MARGIN}
         isDraggable={isEditing}
         isResizable={isEditing}
@@ -323,9 +256,8 @@ export function DashboardGrid({
         useCSSTransforms
         draggableHandle=".drag-handle"
         draggableCancel=".no-drag"
-        onBreakpointChange={handleBreakpointChange}
-        onDragStop={isEditing ? handleDragStop : undefined}
-        onResizeStop={isEditing ? handleResizeStop : undefined}
+        onDragStop={isEditing ? handleItemStop : undefined}
+        onResizeStop={isEditing ? handleItemStop : undefined}
       >
         {isEditing && editLayout
           ? editLayout.map((ph) => (
@@ -342,7 +274,7 @@ export function DashboardGrid({
                 <PlaceholderWidget placeholder={ph} />
               </div>
             ))}
-      </Responsive>
+      </ReactGridLayout>
     </div>
     </div>
   );
