@@ -19,6 +19,7 @@
 
 import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { navItemStateClasses } from './navItemState.js';
 
 export interface SettingsSubNavItem {
   id: string;
@@ -41,11 +42,7 @@ interface SettingsSubNavProps {
 }
 
 const itemClasses = (isActive: boolean) =>
-  `flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-    isActive
-      ? 'bg-accent text-accent-foreground'
-      : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-  }`;
+  `flex items-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-sm transition-colors ${navItemStateClasses(isActive)}`;
 
 function GroupedList({
   groups,
@@ -61,7 +58,7 @@ function GroupedList({
       {groups.map((group, groupIndex) => (
         <div key={group.label ?? `group-${groupIndex}`} className="flex shrink-0 flex-col gap-0.5">
           {group.label && (
-            <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">
+            <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {group.label}
             </p>
           )}
@@ -111,7 +108,7 @@ export function SettingsSubNav({ groups, activeId, onSelect, ariaLabel }: Settin
             {activeGroupLabel && (
               <>
                 <span className="shrink-0 text-muted-foreground">{activeGroupLabel}</span>
-                <span aria-hidden="true" className="text-muted-foreground/50">
+                <span aria-hidden="true" className="text-muted-foreground">
                   ·
                 </span>
               </>

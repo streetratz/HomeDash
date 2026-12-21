@@ -1201,7 +1201,7 @@ function ScreensaverPanel() {
                   >
                     <Folder className="mr-1.5 h-3.5 w-3.5" />
                     {s.name}
-                    <span className="ml-1 text-xs text-muted-foreground">({s.imageCount})</span>
+                    <span className="ml-1 text-xs">({s.imageCount})</span>
                   </Button>
                 ))}
               </div>

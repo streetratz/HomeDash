@@ -154,7 +154,7 @@ export function BackupRestoreSection() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             Full Database Backup
-            <span className="rounded bg-yellow-500/20 px-1.5 py-0.5 text-[10px] font-medium text-yellow-700 dark:text-yellow-400">
+            <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[10px] font-medium text-warning-fg">
               Contains Sensitive Data
             </span>
           </CardTitle>
@@ -186,7 +186,7 @@ export function BackupRestoreSection() {
                 <p>3. Start the container:</p>
                 <pre className="rounded bg-muted p-2 text-[11px] overflow-x-auto">docker compose up -d</pre>
               </div>
-              <p className="mt-2 text-yellow-700 dark:text-yellow-400">
+              <p className="mt-2 text-warning-fg">
                 💡 Tip: Mount the backups directory as a separate volume for extra safety:
               </p>
               <pre className="rounded bg-muted p-2 text-[11px] overflow-x-auto">-v /host/path:/app/data/backups</pre>
@@ -228,10 +228,10 @@ export function BackupRestoreSection() {
 
               {/* Warnings */}
               {preview.warnings.length > 0 && (
-                <div className="rounded-md border border-yellow-500/30 bg-yellow-500/10 p-3 text-xs space-y-1">
-                  <p className="font-medium text-yellow-700 dark:text-yellow-400">⚠ Warnings</p>
+                <div className="rounded-md border border-warning/40 bg-warning/10 p-3 text-xs space-y-1">
+                  <p className="font-medium text-warning-fg">⚠ Warnings</p>
                   {preview.warnings.map((w, i) => (
-                    <p key={i} className="text-yellow-700 dark:text-yellow-300">• {w}</p>
+                    <p key={i} className="text-warning-fg">• {w}</p>
                   ))}
                 </div>
               )}

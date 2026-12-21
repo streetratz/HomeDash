@@ -177,7 +177,7 @@ function PiholePanel() {
 
         {!connections?.length && !showForm && (
           <div className="rounded-lg border border-dashed border-border p-6 text-center">
-            <Shield className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+            <Shield className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" aria-hidden="true" />
             <p className="text-sm text-muted-foreground">No Pi-hole connections configured.</p>
             <Button size="sm" variant="outline" className="mt-3" onClick={() => setShowForm('new')}>
               <Plus className="mr-1.5 h-3.5 w-3.5" />
@@ -250,9 +250,9 @@ function PiholeConnectionRow({
           {testMutation.isPending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : testStatus === 'success' ? (
-            <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-success-fg" />
           ) : testStatus === 'error' ? (
-            <XCircle className="h-3.5 w-3.5 text-red-500" />
+            <XCircle className="h-3.5 w-3.5 text-danger-fg" />
           ) : (
             <CheckCircle2 className="h-3.5 w-3.5" />
           )}
@@ -371,7 +371,7 @@ function SpotifyPanel() {
               </CardDescription>
             </div>
             {configured && !showForm && (
-              <span className="flex items-center gap-1.5 text-xs text-green-500">
+              <span className="flex items-center gap-1.5 text-xs text-success-fg">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Configured
               </span>
@@ -471,7 +471,7 @@ function SpotifyPanel() {
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
             ) : status?.connected ? (
-              <span className="flex items-center gap-1.5 text-xs text-green-500">
+              <span className="flex items-center gap-1.5 text-xs text-success-fg">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Connected
               </span>
@@ -511,7 +511,7 @@ function SpotifyPanel() {
               </p>
               <a
                 href="/api/spotify/login"
-                className="inline-flex items-center gap-1.5 rounded-md bg-green-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-green-500"
+                className="inline-flex items-center gap-1.5 rounded-md bg-success px-3 py-1.5 text-xs font-medium text-success-on transition-[filter] hover:brightness-90"
               >
                 <ExternalLink className="h-3 w-3" />
                 Connect Spotify
@@ -580,7 +580,7 @@ function SonosPanel() {
                         </p>
                       </div>
                     </div>
-                    <span className="h-2 w-2 rounded-full bg-green-500" />
+                    <span className="h-2 w-2 rounded-full bg-success-fg" />
                   </summary>
                   <div className="border-t border-border px-3 py-2 text-xs text-muted-foreground space-y-0.5">
                     {s.modelNumber && <p>Model: {s.modelNumber}</p>}
@@ -860,7 +860,7 @@ function DockerPanel() {
 
         {!connections?.length && !showForm && (
           <div className="rounded-lg border border-dashed border-border p-6 text-center">
-            <Container className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+            <Container className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" aria-hidden="true" />
             <p className="text-sm text-muted-foreground">No Docker connections configured.</p>
             <Button size="sm" variant="outline" className="mt-3" onClick={() => setShowForm('new')}>
               <Plus className="mr-1.5 h-3.5 w-3.5" />
@@ -933,9 +933,9 @@ function DockerConnectionRow({
           {testMutation.isPending ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : testStatus === 'success' ? (
-            <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-success-fg" />
           ) : testStatus === 'error' ? (
-            <XCircle className="h-3.5 w-3.5 text-red-500" />
+            <XCircle className="h-3.5 w-3.5 text-danger-fg" />
           ) : (
             <CheckCircle2 className="h-3.5 w-3.5" />
           )}
@@ -989,9 +989,9 @@ function DockerConnectionRow({
 function StatusDot({ status }: { status: 'idle' | 'testing' | 'success' | 'error' }) {
   const colors: Record<typeof status, string> = {
     idle: 'bg-muted-foreground/40',
-    testing: 'bg-yellow-400 animate-pulse',
-    success: 'bg-green-500',
-    error: 'bg-red-500',
+    testing: 'bg-warning-fg animate-pulse',
+    success: 'bg-success-fg',
+    error: 'bg-danger-fg',
   };
   return <span className={`inline-block h-2 w-2 rounded-full ${colors[status]}`} />;
 }
@@ -1207,7 +1207,7 @@ function PhotoSourcesPanel() {
 
           {(sources ?? []).length === 0 && (
             <div className="rounded-lg border border-dashed border-border p-6 text-center">
-              <ImageIcon className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+              <ImageIcon className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" aria-hidden="true" />
               <p className="text-sm text-muted-foreground">No photo sources configured.</p>
             </div>
           )}

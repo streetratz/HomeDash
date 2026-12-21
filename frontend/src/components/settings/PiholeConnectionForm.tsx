@@ -142,13 +142,13 @@ export function PiholeConnectionForm({ connection, onClose }: PiholeConnectionFo
         </Button>
 
         {testStatus === 'success' && (
-          <span className="flex items-center gap-1 text-xs text-green-500">
+          <span className="flex items-center gap-1 text-xs text-success-fg">
             <CheckCircle2 className="h-3.5 w-3.5" />
             {testMessage}
           </span>
         )}
         {testStatus === 'error' && (
-          <span className="flex items-center gap-1 text-xs text-red-500">
+          <span className="flex items-center gap-1 text-xs text-danger-fg">
             <XCircle className="h-3.5 w-3.5" />
             {testMessage}
           </span>

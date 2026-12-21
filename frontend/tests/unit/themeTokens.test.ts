@@ -31,22 +31,46 @@ function resolve(vars: Record<string, string>, name: string): string {
   return ref ? resolve(vars, ref[1]!) : value;
 }
 
-function luminance(vars: Record<string, string>, name: string): number {
+function rgb(vars: Record<string, string>, name: string): number[] {
   const match = /^([\d.]+)\s+([\d.]+)%\s+([\d.]+)%$/.exec(resolve(vars, name));
   if (!match) throw new Error(`--${name} is not an opaque HSL triplet`);
   const [h, s, l] = [Number(match[1]), Number(match[2]) / 100, Number(match[3]) / 100];
   const a = s * Math.min(l, 1 - l);
-  const channel = (n: number) => {
+  return [0, 8, 4].map((n) => {
     const k = (n + h / 30) % 12;
-    const c = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
+    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  });
+}
+
+function relativeLuminance(color: number[]): number {
+  const [r, g, b] = color.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+function luminance(vars: Record<string, string>, name: string): number {
+  return relativeLuminance(rgb(vars, name));
+}
+
+function ratio(x: number, y: number): number {
+  const [hi, lo] = [x, y].sort((p, q) => q - p);
+  return (hi! + 0.05) / (lo! + 0.05);
 }
 
 function contrast(vars: Record<string, string>, fg: string, bg: string): number {
-  const [hi, lo] = [luminance(vars, fg), luminance(vars, bg)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
+  return ratio(luminance(vars, fg), luminance(vars, bg));
+}
+
+/** `fg` on a surface tinted with `tint` at `alpha`, composited as the browser does. */
+function contrastOnTint(
+  vars: Record<string, string>,
+  fg: string,
+  tint: string,
+  surface: string,
+  alpha: number,
+): number {
+  const [t, base] = [rgb(vars, tint), rgb(vars, surface)];
+  const mixed = t.map((c, i) => c * alpha + base[i]! * (1 - alpha));
+  return ratio(luminance(vars, fg), relativeLuminance(mixed));
 }
 
 const surfaces = ['background', 'card', 'popover'];
@@ -88,6 +112,17 @@ describe.each(Object.entries(themes))('%s theme tokens', (_theme, vars) => {
       expect(contrast(vars, fg, bg)).toBeGreaterThanOrEqual(3);
     },
   );
+});
+
+describe.each(Object.entries(themes))('%s status text on its tinted panel', (_theme, vars) => {
+  // Settings notices and badges use `text-<status>-fg` on `bg-<status>/10..15`.
+  it.each(
+    ['success', 'warning', 'danger', 'info'].flatMap((status) =>
+      ['background', 'card'].map((surface) => [status, surface]),
+    ),
+  )('%s-fg on a 15%% tint over %s reaches 4.5:1', (status, surface) => {
+    expect(contrastOnTint(vars, `${status}-fg`, status, surface, 0.15)).toBeGreaterThanOrEqual(4.5);
+  });
 });
 
 it('raises surfaces by lightness in dark mode', () => {
