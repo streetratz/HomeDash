@@ -128,7 +128,7 @@ test.describe('Dashboard Import/Export E2E (T022)', () => {
         }>;
       };
 
-      expect(exported.version).toBe(2);
+      expect(exported.version).toBe(3);
       expect(exported.dashboard.name).toBe(dashName);
       expect(exported.dashboard.applicability).toBe('both');
       expect(exported.placeholders).toHaveLength(1);
