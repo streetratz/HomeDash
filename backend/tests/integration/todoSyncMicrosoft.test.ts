@@ -239,7 +239,7 @@ describe('Microsoft To Do Service', () => {
     globalThis.fetch = vi.fn().mockImplementation((url: string) => {
       callCount++;
       // The oauth-service refresh call
-      if (typeof url === 'string' && url.includes('login.microsoftonline.com')) {
+      if (typeof url === 'string' && new URL(url).hostname === 'login.microsoftonline.com') {
         return Promise.resolve(
           new Response(
             JSON.stringify({ access_token: 'new-token', expires_in: 3600 }),

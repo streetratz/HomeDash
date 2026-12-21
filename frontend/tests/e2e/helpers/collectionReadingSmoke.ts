@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { expectApiOk } from '../support/admin.js';
+import { collectionFixtureDates, showAnchorMonth } from './collections.js';
 export async function collectionReadingSmoke(page: Page, csrf: string) {
+  const dates = collectionFixtureDates();
   const headers = { 'x-csrf-token': csrf };
   const previous = (await (await page.request.get('/api/admin/calendar/collections')).json()) as {
     revision: number;
@@ -14,16 +16,16 @@ export async function collectionReadingSmoke(page: Page, csrf: string) {
     color: '#123456',
     icon: 'CalendarDays',
     enabled: true,
-    schedule: { mode: 'regular', weekdays: [3], intervalWeeks: 1, anchorDate: '2026-10-14' },
+    schedule: { mode: 'regular', weekdays: [3], intervalWeeks: 1, anchorDate: dates.anchor },
     exceptions: [],
   }));
   const draft = {
     expectedRevision: previous.revision,
     runtimeEpoch: previous.runtimeEpoch,
-    timezone: 'Australia/Sydney',
+    timezone: dates.timezone,
     providerLabel: 'Private synthetic label',
     streams,
-    range: { from: '2026-10-14', to: '2026-11-11' },
+    range: { from: dates.anchor, to: dates.rangeTo },
     confirmations: {
       timezoneConfirmed: true,
       deletedStreamIds: previous.streams.map((s) => s.id),
@@ -94,7 +96,8 @@ export async function collectionReadingSmoke(page: Page, csrf: string) {
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: 'Previous month' })).toBeFocused();
-    const date = dialog.locator('[data-date="2026-10-14"]');
+    await showAnchorMonth(dialog, dates);
+    const date = dialog.locator(`[data-date="${dates.anchor}"]`);
     await expect(date).toContainText('+30 more collections');
     await date.click();
     await expect(

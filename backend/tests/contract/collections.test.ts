@@ -187,12 +187,15 @@ describe('collection private HTTP contract', () => {
     }
   });
   it('maps scoped size and injected storage failure safely without partial save', async () => {
-    const tooLarge = await app.request
-      .put(root)
-      .set('Cookie', cookie)
-      .set(csrfHeader(csrf))
-      .send({ value: 'x'.repeat(2 * 1024 * 1024) });
-    expect(tooLarge.status).toBe(413);
+    // inject() avoids a socket race: over TCP the server may answer 413 and close
+    // before the 2 MiB upload finishes, surfacing EPIPE instead of the response (#76).
+    const tooLarge = await app.app.inject({
+      method: 'PUT',
+      url: root,
+      headers: { cookie, ...csrfHeader(csrf) },
+      payload: { value: 'x'.repeat(2 * 1024 * 1024) },
+    });
+    expect(tooLarge.statusCode).toBe(413);
     const before = getCollectionConfig();
     const input = draft();
     const preview = await app.request

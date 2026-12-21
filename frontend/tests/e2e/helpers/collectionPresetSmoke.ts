@@ -1,8 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { expectApiOk } from '../support/admin.js';
+import { collectionFixtureDates, showAnchorMonth } from './collections.js';
 
 export async function collectionPresetSmoke(page: Page, csrf: string, mobile: boolean) {
+  const dates = collectionFixtureDates();
   async function openManager() {
     await page.goto('/settings?tab=integrations');
     if (mobile) {
@@ -34,21 +36,21 @@ export async function collectionPresetSmoke(page: Page, csrf: string, mobile: bo
         color: '#EF4444',
         icon: 'Trash2',
         intervalWeeks: 1,
-        anchorDate: '2026-10-14',
+        anchorDate: dates.anchor,
       },
       {
         name: 'Recycling',
         color: '#EAB308',
         icon: 'Recycle',
         intervalWeeks: 2,
-        anchorDate: '2026-10-14',
+        anchorDate: dates.anchor,
       },
       {
         name: 'Garden',
         color: '#22C55E',
         icon: 'Leaf',
         intervalWeeks: 2,
-        anchorDate: '2026-10-21',
+        anchorDate: dates.anchorPlusWeek,
       },
     ].map((s) => ({
       id: crypto.randomUUID(),
@@ -67,10 +69,10 @@ export async function collectionPresetSmoke(page: Page, csrf: string, mobile: bo
     const draft = {
       expectedRevision: config.revision,
       runtimeEpoch: config.runtimeEpoch,
-      timezone: 'Australia/Sydney',
+      timezone: dates.timezone,
       providerLabel: null,
       streams,
-      range: { from: '2026-10-14', to: '2026-11-11' },
+      range: { from: dates.anchor, to: dates.rangeTo },
       confirmations: {
         timezoneConfirmed: true,
         deletedStreamIds: config.streams.map((s) => s.id),
@@ -96,14 +98,14 @@ export async function collectionPresetSmoke(page: Page, csrf: string, mobile: bo
   if (!config.configured) {
     await manager
       .getByRole('textbox', { name: 'Household timezone', exact: true })
-      .fill('Australia/Sydney');
+      .fill(dates.timezone);
     await manager.getByRole('checkbox', { name: /I confirm the household timezone/ }).check();
     await manager.getByRole('button', { name: 'Set up custom events' }).click();
     await manager.getByRole('button', { name: 'Add bin collection preset' }).click();
     await manager
       .getByRole('combobox', { name: 'Collection weekday', exact: true })
       .selectOption('3');
-    await manager.getByLabel('Normal Recycling collection date').fill('2026-10-14');
+    await manager.getByLabel('Normal Recycling collection date').fill(dates.anchor);
     await manager.getByRole('button', { name: 'Append bin preset' }).click();
     await manager.getByRole('button', { name: 'Preview dates' }).click();
     await expect(manager.getByText('General waste', { exact: true }).first()).toBeVisible();
@@ -161,8 +163,11 @@ export async function collectionPresetSmoke(page: Page, csrf: string, mobile: bo
     await page.getByRole('button', { name: 'Open month view' }).click();
     const dialog = page.getByRole('dialog', { name: 'Calendar month view' });
     await expect(dialog).toBeVisible();
+    await showAnchorMonth(dialog, dates);
     await dialog
-      .getByRole('button', { name: /2026-10-14: 0 provider events, 2 collection streams/ })
+      .getByRole('button', {
+        name: `${dates.anchor}: 0 provider events, 2 collection streams. Open complete day detail`,
+      })
       .click();
     await expect(
       dialog

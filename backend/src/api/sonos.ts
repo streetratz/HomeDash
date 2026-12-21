@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { requireAuth, requireAdmin } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import { Errors } from '../lib/errors.js';
+import { errorSummary } from '../lib/logger.js';
 import {
   getSonosClientCreds,
   buildSonosAuthUrl,
@@ -245,7 +246,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
       await exchangeSonosCode(query.code, userId);
       return reply.redirect('/settings?tab=integrations&provider=sonos');
     } catch (err) {
-      request.log.error({ err }, 'Sonos OAuth token exchange failed');
+      request.log.error(errorSummary(err), 'Sonos OAuth token exchange failed');
       return reply.redirect('/settings?tab=integrations&error=sonos_exchange_failed');
     }
   });

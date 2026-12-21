@@ -11,7 +11,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import '@fastify/cookie'; // ensure cookie type augmentation is applied
 import { SESSION_COOKIE_NAME, getSession, touchSession } from './sessionStore.js';
-import { getAppLogger } from '../lib/logger.js';
+import { errorSummary, getAppLogger } from '../lib/logger.js';
 
 // ─── Fastify type augmentation ────────────────────────────────────────────────
 
@@ -74,7 +74,7 @@ export function registerAuthMiddleware(app: FastifyInstance): void {
     } catch (e) {
       // Session lookup failure should not break unauthenticated requests
       getAppLogger().warn(
-        { component: 'auth', err: e instanceof Error ? e.message : String(e) },
+        { component: 'auth', ...errorSummary(e) },
         'Session lookup failed',
       );
     }

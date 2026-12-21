@@ -223,7 +223,7 @@ describe('OAuth service with mocked fetch', () => {
     globalThis.fetch = vi.fn().mockImplementation((url: string | URL) => {
       const urlStr = typeof url === 'string' ? url : url.toString();
 
-      if (urlStr.includes('login.microsoftonline.com')) {
+      if (new URL(urlStr).hostname === 'login.microsoftonline.com') {
         return new Response(
           JSON.stringify({
             access_token: 'mock-access-token',
@@ -234,7 +234,7 @@ describe('OAuth service with mocked fetch', () => {
         );
       }
 
-      if (urlStr.includes('graph.microsoft.com')) {
+      if (new URL(urlStr).hostname === 'graph.microsoft.com') {
         return new Response(
           JSON.stringify({
             id: 'ms-user-123',
@@ -317,7 +317,7 @@ describe('OAuth service with mocked fetch', () => {
     globalThis.fetch = vi.fn().mockImplementation((url: string | URL) => {
       const urlStr = typeof url === 'string' ? url : url.toString();
 
-      if (urlStr.includes('oauth2.googleapis.com')) {
+      if (new URL(urlStr).hostname === 'oauth2.googleapis.com') {
         return new Response(
           JSON.stringify({
             access_token: 'google-access-token',
