@@ -20,7 +20,7 @@ interface PhoneEditListProps {
   onDelete: (stableKey: string) => void;
 }
 
-function draftName(draft: PlaceholderDraft): string {
+export function draftName(draft: PlaceholderDraft): string {
   if (draft.title?.trim()) return draft.title.trim();
   const names = draft.widgets.map((w) => widgetRegistry.get(w.type)?.displayName ?? w.type);
   return names.length > 0 ? names.join(', ') : 'Empty container';

@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.3.21-blue)
+![Main Version](https://img.shields.io/badge/main-v3.3.22-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.3.0-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -97,7 +97,8 @@ Point to local directories containing images to power the Photo Frame widget wit
 
 - **Multiple dashboards** — create separate dashboards for different screens or purposes
 - **Device targeting** — assign dashboards to web-only, mobile-only, or both
-- **Grid layout** — drag-and-drop widget placement with resizable tiles
+- **Grid layout** — drag-and-drop widget placement with resizable tiles, or
+  each tile's **Move or resize** menu for keyboard and precise moves
 - **Backgrounds** — solid colors or uploaded images with fit/fill/cover display modes
 - **Export / Import** — share dashboard configurations as JSON files
 - **Duplicate** — clone an existing dashboard as a starting point

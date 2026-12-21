@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Move and resize tiles without dragging** (#61): in Edit Mode each tile
+  has a **Move or resize** button. Its menu moves the tile one cell at a time
+  and makes it wider, narrower, taller or shorter. Arrow keys move it and
+  Shift with the arrow keys resizes it. Every change is announced, and so is
+  the reason when a move isn't possible (the edge of the grid, the widget's
+  minimum size, or another tile in the way).
 - **Kiosk mode** (#10): open `/kiosk` on a wall-mounted touch display for a
   full-screen view of your web dashboard, scaled to fit with no scrolling,
   with large Sleep and Exit buttons. Displays sleep on a schedule set in the
