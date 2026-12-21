@@ -5,6 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { WeatherResponse } from '../state/dashboards.js';
 import { useAuthMe } from '../state/bootstrap.js';
+import { apiClient } from '../lib/apiClient.js';
 
 /** Where the coordinates come from; logged-out viewers can only read saved, public ones. */
 export type PublicDataScope = { kind: 'widget'; widgetId: string } | { kind: 'screensaver' };
@@ -39,9 +40,7 @@ export function useWeather(
       const url = authenticated
         ? `/api/weather?${params.toString()}`
         : `/api/public/weather/${publicScopePath(scope)}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`Weather request failed: ${res.status}`);
-      return (await res.json()) as WeatherResponse;
+      return apiClient.get<WeatherResponse>(url);
     },
     refetchInterval: pollIntervalMinutes * 60 * 1000,
     enabled: enabled && latitude != null && longitude != null && !auth.isLoading,

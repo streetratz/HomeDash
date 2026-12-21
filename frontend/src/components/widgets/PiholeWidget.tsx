@@ -37,6 +37,7 @@ import { cdnIconUrl } from '../IconPicker.js';
 import type { PiholeStats, PiholeSystemHealth } from '../../state/piholeHooks.js';
 import { useIsPublicView } from '../../state/publicView.js';
 import { usePublicWidgetSnapshot } from '../../state/publicWidgets.js';
+import { formatClock, formatUptime } from '../../lib/format.js';
 
 // ─── Config shape (from configJson) ─────────────────────────────────────────
 
@@ -83,27 +84,10 @@ const DISABLE_DURATIONS = [
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-function formatUptime(seconds: number): string {
-  const d = Math.floor(seconds / 86400);
-  const h = Math.floor((seconds % 86400) / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
-}
-
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return n.toLocaleString();
-}
-
-function formatTimer(seconds: number | null): string {
-  if (seconds === null || seconds <= 0) return '';
-  const total = Math.round(seconds);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
 function formatLoad(load: [number, number, number]): string {
@@ -153,8 +137,6 @@ function CompactStatRow({
     </div>
   );
 }
-
-// ─── Main widget ────────────────────────────────────────────────────────────
 
 // ─── Controls-only panel ────────────────────────────────────────────────────
 
@@ -213,7 +195,7 @@ function ControlsPanel({
 
       {/* Timer when disabled */}
       {!isBlocking && stats.timer != null && stats.timer > 0 && (
-        <span className="text-xs tabular-nums text-white/50">{formatTimer(stats.timer)}</span>
+        <span className="text-xs tabular-nums text-white/50">{formatClock(Math.round(stats.timer))}</span>
       )}
 
       {/* Duration picker */}

@@ -43,6 +43,7 @@ import { useSpotifyPlayer } from '../../hooks/useSpotifyPlayer.js';
 import { useWidgetVisibility } from '../../hooks/useWidgetVisibility.js';
 import { queryClient } from '../../state/queryClient.js';
 import { WidgetSkeleton } from './WidgetSkeleton.js';
+import { formatClockMs } from '../../lib/format.js';
 
 // ─── Config type ────────────────────────────────────────────────────────────
 
@@ -52,13 +53,6 @@ interface SpotifyConfig {
 }
 
 // ─── Sub-components ─────────────────────────────────────────────────────────
-
-function formatMs(ms: number): string {
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}
 
 function ProgressBar({
   progressMs,
@@ -74,14 +68,14 @@ function ProgressBar({
   const textColor = accentColor === 'orange' ? 'text-orange-400/60' : 'text-white/60';
   return (
     <div className={`flex items-center gap-2 text-[10px] ${textColor}`}>
-      <span className="w-8 text-right tabular-nums">{formatMs(progressMs)}</span>
+      <span className="w-8 text-right tabular-nums">{formatClockMs(progressMs)}</span>
       <div className="relative h-1 flex-1 rounded-full bg-white/20">
         <div
           className={`absolute left-0 top-0 h-full rounded-full ${barColor} transition-[width] duration-1000 ease-linear`}
           style={{ width: `${Math.min(pct, 100)}%` }}
         />
       </div>
-      <span className="w-8 tabular-nums">{formatMs(durationMs)}</span>
+      <span className="w-8 tabular-nums">{formatClockMs(durationMs)}</span>
     </div>
   );
 }
@@ -433,7 +427,7 @@ function SearchPanel({
                 </div>
               </div>
               <span className="text-[10px] text-white/40 tabular-nums shrink-0">
-                {formatMs(track.durationMs)}
+                {formatClockMs(track.durationMs)}
               </span>
             </button>
           ))}

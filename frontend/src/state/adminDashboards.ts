@@ -8,7 +8,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import { apiClient } from '../lib/apiClient.js';
+import { apiClient, saveBlob } from '../lib/apiClient.js';
 import { dashboardKeys } from './dashboards.js';
 import { bootstrapKeys } from './bootstrap.js';
 import { settingsKeys } from './settings.js';
@@ -125,19 +125,8 @@ export function useDashboardExport() {
   const exportDashboard = useCallback(async (dashboardId: string, dashboardName: string) => {
     setIsExporting(true);
     try {
-      const response = await fetch(`/api/admin/dashboards/${dashboardId}/export`, {
-        credentials: 'same-origin',
-      });
-      if (!response.ok) throw new Error('Export failed');
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${dashboardName.replace(/[^a-zA-Z0-9-_]/g, '_')}-export.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const blob = await apiClient.download(`/api/admin/dashboards/${dashboardId}/export`);
+      saveBlob(blob, `${dashboardName.replace(/[^a-zA-Z0-9-_]/g, '_')}-export.json`);
       toast.success('Dashboard exported');
     } catch (err) {
       toast.error(`Export failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
