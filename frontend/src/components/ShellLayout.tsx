@@ -22,6 +22,7 @@ import { APP_VERSION } from '../lib/buildInfo.js';
 import { Breadcrumbs } from './Breadcrumbs.js';
 import { useFontLoader } from '../hooks/useFontLoader.js';
 import './header-animations.css';
+import { ExternalLink } from './ui/external-link.js';
 
 const FONT_STACKS: Record<string, string> = {
   system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
@@ -386,9 +387,12 @@ export function ShellLayout({
           {repoUrl && (
             <>
               <span className="mx-2">·</span>
-              <a href={repoUrl} target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">
+              <ExternalLink
+                href={repoUrl}
+                className="inline-flex items-center gap-0.5 transition-colors hover:text-foreground"
+              >
                 Repository
-              </a>
+              </ExternalLink>
             </>
           )}
         </footer>

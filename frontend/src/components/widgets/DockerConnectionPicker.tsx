@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink, Link2, Loader2, Plus } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Link2, Loader2, Plus } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import { Label } from '../ui/label.js';
 import {
@@ -162,7 +162,7 @@ export function DockerConnectionPicker({
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add in Settings
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>
         </div>
       )}

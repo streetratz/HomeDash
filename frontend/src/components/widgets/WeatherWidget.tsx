@@ -6,7 +6,7 @@
 import type { WidgetDisplayProps } from './registry.js';
 import type { WeatherConfig } from '../../state/dashboards.js';
 import { useWeather } from '../../hooks/useWeather.js';
-import { Sun, Moon, Cloud, CloudRain, CloudSnow, CloudLightning, CloudDrizzle, CloudFog, MapPin } from 'lucide-react';
+import { Sun, Moon, Cloud, CloudRain, CloudSnow, CloudLightning, CloudDrizzle, CloudFog, MapPin, Droplets, Wind } from 'lucide-react';
 import { WidgetState } from './WidgetState.js';
 import './weather-animations.css';
 
@@ -257,15 +257,18 @@ export function WeatherWidget({ widget }: WidgetDisplayProps) {
           {/* Stats bar */}
           <div className="flex items-center gap-4 pt-2 border-t border-foreground/10">
             <span className="text-xs text-foreground flex items-center gap-1">
-              <span className="opacity-80">💧</span> {data.humidity}%
+              <Droplets className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+                <span className="sr-only">Humidity</span>{data.humidity}%
             </span>
             {data.precipitation != null && data.precipitation > 0 && (
               <span className="text-xs text-foreground flex items-center gap-1">
-                <span className="opacity-80">🌧</span> {data.precipitation}mm
+                <CloudRain className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+                <span className="sr-only">Precipitation</span>{data.precipitation}mm
               </span>
             )}
             <span className="text-xs text-foreground flex items-center gap-1">
-              <span className="opacity-80">💨</span> {data.windSpeed} km/h
+              <Wind className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
+                <span className="sr-only">Wind</span>{data.windSpeed} km/h
             </span>
           </div>
         </div>

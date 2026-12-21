@@ -7,7 +7,6 @@ import { useQuery } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
-  ExternalLink,
   GitCommitHorizontal,
   Calendar,
   Server,
@@ -24,6 +23,7 @@ import {
   RELEASES_URL,
 } from '../../lib/buildInfo.js';
 import { SettingsLoadingState } from './SettingsDataState.js';
+import { ExternalLink } from '../ui/external-link.js';
 
 /** Runtime fields are returned to admins only. */
 interface SystemInfo {
@@ -84,15 +84,12 @@ function BuildInfoSection() {
           {formattedDate}
         </InfoRow>
         <InfoRow icon={GitCommitHorizontal} label="Commit">
-          <a
+          <ExternalLink
             href={COMMIT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
             className="inline-flex items-center gap-1 font-mono text-primary hover:underline"
           >
             {GIT_COMMIT}
-            <ExternalLink className="h-3 w-3" />
-          </a>
+          </ExternalLink>
         </InfoRow>
       </div>
     </div>
@@ -173,16 +170,13 @@ function ChangelogSection() {
           </div>
         )}
         <div className="mt-4 border-t pt-3">
-          <a
+          <ExternalLink
             href={RELEASES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
           >
-            <FileText className="h-4 w-4" />
+            <FileText className="h-4 w-4" aria-hidden="true" />
             View full changelog on GitHub
-            <ExternalLink className="h-3 w-3" />
-          </a>
+          </ExternalLink>
         </div>
       </div>
     </div>

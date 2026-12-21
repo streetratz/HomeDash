@@ -7,6 +7,7 @@ import { FileText } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
 import { WidgetState } from './WidgetState.js';
 import type { MarkdownConfig } from '../../state/dashboards.js';
+import { ExternalLink } from '../ui/external-link.js';
 
 export function MarkdownWidget({ widget }: WidgetDisplayProps) {
   const config = (widget.config ?? {}) as Partial<MarkdownConfig>;
@@ -33,10 +34,10 @@ export function MarkdownWidget({ widget }: WidgetDisplayProps) {
         remarkPlugins={[remarkGfm]}
         components={{
           // RD-01: Links open in new tab
-          a: ({ children, ...props }) => (
-            <a {...props} target="_blank" rel="noopener noreferrer">
+          a: ({ node: _node, children, ...props }) => (
+            <ExternalLink {...props} showIcon={false}>
               {children}
-            </a>
+            </ExternalLink>
           ),
         }}
       >

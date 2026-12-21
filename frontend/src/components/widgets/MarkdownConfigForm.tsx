@@ -8,6 +8,7 @@ import { Textarea } from '../ui/textarea.js';
 import { Button } from '../ui/button.js';
 import type { WidgetConfigFormProps } from './registry.js';
 import type { MarkdownConfig } from '../../state/dashboards.js';
+import { ExternalLink } from '../ui/external-link.js';
 
 const MAX_LENGTH = 50_000;
 
@@ -50,10 +51,10 @@ export function MarkdownConfigForm({ config, onChange }: WidgetConfigFormProps) 
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               components={{
-                a: ({ children, ...props }) => (
-                  <a {...props} target="_blank" rel="noopener noreferrer">
+                a: ({ node: _node, children, ...props }) => (
+                  <ExternalLink {...props} showIcon={false}>
                     {children}
-                  </a>
+                  </ExternalLink>
                 ),
               }}
             >

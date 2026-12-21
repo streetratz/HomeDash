@@ -7,11 +7,12 @@ import type { WidgetDisplayProps } from './registry.js';
 import { WidgetState } from './WidgetState.js';
 import { useUnifiStats, useUnifiConfig } from '../../state/unifiHooks.js';
 import type { UnifiWan, UnifiGateway } from '../../state/unifiHooks.js';
-import { Wifi, Router, Globe, ArrowDown, ArrowUp, ExternalLink, Cable, Shield, Network } from 'lucide-react';
+import { Wifi, Router, Globe, ArrowDown, ArrowUp, Cable, Shield, Network } from 'lucide-react';
 import type { UnifiStats } from '../../state/unifiHooks.js';
 import { useIsPublicView } from '../../state/publicView.js';
 import { usePublicWidgetSnapshot } from '../../state/publicWidgets.js';
 import { formatBytes, formatRate, formatUptime } from '../../lib/format.js';
+import { ExternalLink } from '../ui/external-link.js';
 
 // ─── Display config interface ──────────────────────────────────────────────
 
@@ -39,14 +40,14 @@ function DeviceSection({ gateway, consoleUrl }: { gateway: UnifiGateway; console
         <Router className="h-4 w-4 text-muted-foreground" />
         <span className="font-semibold text-sm">{gateway.name}</span>
         {consoleUrl && (
-          <a
+          <ExternalLink
             href={consoleUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ExternalLink className="h-3 w-3" />
-          </a>
+            srHint={false}
+            aria-label={`Open ${gateway.name} console (opens in a new tab)`}
+            title="Open console"
+            className="-m-2 ml-auto inline-flex min-h-8 min-w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            iconClassName="h-3.5 w-3.5"
+          />
         )}
       </div>
 

@@ -102,4 +102,23 @@ describe('Links widget presets', () => {
     renderLinks({}, [ROUTER, PLEX]);
     expect(await screen.findByTestId('app-shortcuts-widget')).toBeTruthy();
   });
+
+  it('hero preset switches to dark text on a light background', async () => {
+    renderLinks({ preset: 'hero', background: '#ffffff' }, [PLEX]);
+    const hero = await screen.findByTestId('links-hero');
+    expect(screen.getByText('Plex').className).toContain('text-media ');
+    expect(hero.querySelector('[aria-hidden].bg-media-fg\\/20')).not.toBeNull();
+  });
+
+  it('every preset links to a new tab with a screen-reader cue', async () => {
+    renderLinks({ preset: 'list' }, [ROUTER]);
+    const link = await screen.findByRole('link', { name: /Router.*opens in a new tab/ });
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('grid keeps an accessible name when labels are hidden', async () => {
+    renderLinks({ preset: 'grid', showLabels: false }, [ROUTER]);
+    expect(await screen.findByRole('link', { name: /^Router/ })).toBeTruthy();
+  });
 });

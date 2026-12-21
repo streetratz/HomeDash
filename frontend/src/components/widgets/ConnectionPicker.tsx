@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react';
-import { Link2, Plus, ExternalLink, Loader2 } from 'lucide-react';
+import { ArrowRight, Link2, Plus, Loader2 } from 'lucide-react';
 import { Label } from '../ui/label.js';
 import { Button } from '../ui/button.js';
 import {
@@ -113,12 +113,12 @@ export function ConnectionPicker({ widgetInstanceId, connectionType, label, desc
             No {connectionType === 'pihole' ? 'Pi-hole' : 'Docker'} connections configured.
           </p>
           <a
-            href="/settings#integrations"
+            href="/settings?tab=integrations"
             className="mt-2 inline-flex items-center gap-1.5 text-xs text-info-fg hover:text-info-fg/80"
           >
-            <Plus className="h-3 w-3" />
+            <Plus className="h-3 w-3" aria-hidden="true" />
             Add in Settings
-            <ExternalLink className="h-3 w-3" />
+            <ArrowRight className="h-3 w-3" aria-hidden="true" />
           </a>
         </div>
       )}

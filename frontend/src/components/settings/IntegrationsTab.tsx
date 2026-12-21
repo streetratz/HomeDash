@@ -19,7 +19,7 @@ import {
   CheckCircle2,
   XCircle,
   Loader2,
-  ExternalLink,
+  ExternalLink as ExternalLinkIcon,
   Folder,
   RefreshCw,
   Speaker,
@@ -65,6 +65,7 @@ import { apiClient } from '../../lib/apiClient.js';
 import { queryClient } from '../../state/queryClient.js';
 import { SettingsSubNav } from './SettingsSubNav.js';
 import { SettingsErrorState, SettingsLoadingState } from './SettingsDataState.js';
+import { ExternalLink } from '../ui/external-link.js';
 
 // ─── Service nav items ──────────────────────────────────────────────────────
 
@@ -114,7 +115,7 @@ const serviceGroups: ServiceGroup[] = [
   },
   {
     label: 'Connections',
-    items: [{ id: 'accounts', label: 'Accounts', icon: <ExternalLink className="h-4 w-4" /> }],
+    items: [{ id: 'accounts', label: 'Accounts', icon: <ExternalLinkIcon className="h-4 w-4" /> }],
   },
 ];
 const serviceItems = serviceGroups.flatMap((group) => group.items);
@@ -359,14 +360,12 @@ function SpotifyPanel() {
               <CardTitle className="text-base">App Credentials</CardTitle>
               <CardDescription>
                 Create a Spotify app at{' '}
-                <a
+                <ExternalLink
                   href="https://developer.spotify.com/dashboard"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline hover:text-foreground"
+                  className="inline-flex items-center gap-0.5 underline hover:text-foreground"
                 >
                   developer.spotify.com/dashboard
-                </a>
+                </ExternalLink>
                 , set the redirect URI, then enter the credentials below.
               </CardDescription>
             </div>
@@ -513,7 +512,7 @@ function SpotifyPanel() {
                 href="/api/spotify/login"
                 className="inline-flex items-center gap-1.5 rounded-md bg-success px-3 py-1.5 text-xs font-medium text-success-on transition-[filter] hover:brightness-90"
               >
-                <ExternalLink className="h-3 w-3" />
+                <ExternalLinkIcon className="h-3 w-3" aria-hidden="true" />
                 Connect Spotify
               </a>
             </div>

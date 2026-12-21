@@ -1,10 +1,11 @@
 // #33: Embedding is blocked by the CSP (`frame-src 'none'`), so existing
 // Iframe tiles render as a link card that opens the page in a new tab.
 
-import { ExternalLink, Globe } from 'lucide-react';
+import { ExternalLink as ExternalLinkIcon, Globe } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
 import { WidgetState } from './WidgetState.js';
 import type { IframeConfig } from '../../state/dashboards.js';
+import { ExternalLink } from '../ui/external-link.js';
 
 function safeHttpUrl(raw: string): URL | null {
   try {
@@ -32,10 +33,10 @@ export function IframeWidget({ widget }: WidgetDisplayProps) {
   }
 
   return (
-    <a
+    <ExternalLink
       href={url.href}
-      target="_blank"
-      rel="noopener noreferrer"
+      showIcon={false}
+      srHint={false}
       data-testid="iframe-widget"
       className="group flex h-full w-full flex-col items-center justify-center gap-2 rounded-md p-3 text-center transition-colors duration-150 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
@@ -43,8 +44,8 @@ export function IframeWidget({ widget }: WidgetDisplayProps) {
       <span className="max-w-full truncate text-sm font-medium text-foreground">{url.hostname}</span>
       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
         Open in new tab
-        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+        <ExternalLinkIcon className="h-3 w-3" aria-hidden="true" />
       </span>
-    </a>
+    </ExternalLink>
   );
 }
