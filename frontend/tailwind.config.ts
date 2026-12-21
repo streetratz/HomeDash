@@ -104,6 +104,7 @@ const config: Config = {
           fg: 'hsl(var(--on-media))',
           'fg-muted': 'hsl(var(--on-media-muted))',
         },
+        scrim: 'hsl(0 0% 0% / var(--scrim-alpha))',
       },
       borderRadius: {
         lg: 'var(--radius)',

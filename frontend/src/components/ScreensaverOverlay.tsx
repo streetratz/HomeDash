@@ -129,7 +129,7 @@ export function ScreensaverOverlay({
   const [now, setNow] = useState(new Date());
 
 
-  const { currentUrl, nextUrl } = usePhotoRotation({
+  const { currentUrl, nextUrl, imageCount, goNext } = usePhotoRotation({
     sourceId: sourceId ?? undefined,
     scope: SCREENSAVER_SCOPE,
     intervalSeconds,
@@ -137,15 +137,32 @@ export function ScreensaverOverlay({
     paused: false,
   });
 
-  // Track previous URL for crossfade effect
-  const [prevUrl, setPrevUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (currentUrl && currentUrl !== prevUrl) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional: track prev value for crossfade
-      setPrevUrl(currentUrl);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUrl]);
+  // A photo is shown only once it has decoded; until then the last decoded
+  // photo (or the fallback gradient) stays visible. Failed photos are skipped.
+  const [decoded, setDecoded] = useState<{ latest: string | null; previous: string | null }>({
+    latest: null,
+    previous: null,
+  });
+  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(() => new Set());
+  const currentFailed = !!currentUrl && failedUrls.has(currentUrl);
+  const currentLoaded = !!currentUrl && decoded.latest === currentUrl;
+  // Underlay: the last decoded photo while the current one loads, or the
+  // photo being crossfaded out once it has.
+  const underlayUrl = currentLoaded
+    ? (transition === 'crossfade' ? decoded.previous : null)
+    : decoded.latest;
+
+  const handlePhotoLoad = useCallback((url: string) => {
+    setDecoded((prev) => (prev.latest === url ? prev : { latest: url, previous: prev.latest }));
+  }, []);
+
+  const handlePhotoError = useCallback((url: string) => {
+    if (failedUrls.has(url)) return;
+    const next = new Set(failedUrls);
+    next.add(url);
+    setFailedUrls(next);
+    if (next.size < imageCount) goNext();
+  }, [failedUrls, imageCount, goNext]);
 
   // Weather data (only if configured)
   const { data: weather } = useWeather(
@@ -262,26 +279,27 @@ export function ScreensaverOverlay({
 
   return (
     <div className="fixed inset-0 z-[100] bg-black cursor-pointer" role="button" tabIndex={0} onClick={handleDismiss}>
-      {/* Crossfade: show previous image underneath */}
-      {transition === 'crossfade' && prevUrl && prevUrl !== currentUrl && (
+      <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900" />
+
+      {underlayUrl && underlayUrl !== currentUrl && (
         <img
-          key={`prev-${prevUrl}`}
-          src={prevUrl}
+          key={`prev-${underlayUrl}`}
+          src={underlayUrl}
           alt=""
           className="absolute inset-0 h-full w-full object-cover"
         />
       )}
 
-      {/* Photo layer with configurable transition effect */}
-      {currentUrl ? (
+      {/* Photo layer: hidden until decoded so a broken-image glyph never shows */}
+      {currentUrl && !currentFailed && (
         <img
           key={currentUrl}
           src={currentUrl}
           alt=""
-          className={`absolute inset-0 h-full w-full object-cover ${transitionClass}`}
+          onLoad={() => handlePhotoLoad(currentUrl)}
+          onError={() => handlePhotoError(currentUrl)}
+          className={`absolute inset-0 h-full w-full object-cover ${currentLoaded ? transitionClass : 'invisible'}`}
         />
-      ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900" />
       )}
 
       {/* Preload next */}

@@ -15,6 +15,7 @@ import { toCalendarDateKey } from '../../lib/calendarDates.js';
 import { useCollectionDisplay } from '../../state/collectionHooks.js';
 import { CollectionGroup } from './CollectionGroup.js';
 import { addCollectionDays } from '../../lib/collectionDates.js';
+import { useIsTopScrim } from '../../lib/scrimStack.js';
 
 export interface FullScreenCalendarProps {
   /** Calendar widget whose saved sources supply the events. */
@@ -78,6 +79,7 @@ export function FullScreenCalendar({
   const todayKey = toDateKey(new Date());
   const { hour12 } = useClockFormat();
 
+  const isTopScrim = useIsTopScrim();
   const [currentMonth, setCurrentMonth] = useState(() => {
     const now = householdToday ? new Date(`${householdToday}T12:00:00`) : new Date();
     return { year: now.getFullYear(), month: now.getMonth() };
@@ -234,9 +236,9 @@ export function FullScreenCalendar({
       role="dialog"
       aria-modal="true"
       aria-label="Calendar month view"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+      className={`fixed inset-0 z-50 flex items-center justify-center transition-colors duration-200 ${isTopScrim ? 'bg-scrim' : 'bg-transparent'}`}
     >
-      <div className="flex h-full w-full sm:h-[85vh] sm:w-[85vw] max-w-[1400px] flex-col overflow-hidden rounded-none sm:rounded-xl border border-border bg-background/90 shadow-2xl backdrop-blur">
+      <div className="flex h-full w-full sm:h-[85vh] sm:w-[85vw] max-w-[1400px] flex-col overflow-hidden rounded-none sm:rounded-xl border border-border bg-background shadow-2xl">
         {/* Top bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
