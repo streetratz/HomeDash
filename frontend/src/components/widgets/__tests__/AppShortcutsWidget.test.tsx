@@ -35,7 +35,6 @@ function renderLinks(config: Partial<AppShortcutsConfig>, shortcuts: ShortcutVie
     type: 'app_shortcuts',
     orderIndex: 0,
     config,
-    links: [],
   };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(

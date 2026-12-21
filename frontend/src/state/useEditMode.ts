@@ -32,8 +32,6 @@ export interface WidgetDraft {
   orderIndex: number;
   configJson: string;
   publicVisibility: PublicVisibility;
-  /** Carried forward for display */
-  links: WidgetView['links'];
 }
 
 export interface PlaceholderDraft {
@@ -97,7 +95,6 @@ function toWidgetDrafts(widgets: WidgetView[]): WidgetDraft[] {
     orderIndex: w.orderIndex,
     configJson: typeof w.config === 'string' ? w.config : JSON.stringify(w.config ?? {}),
     publicVisibility: w.publicVisibility ?? 'hidden',
-    links: w.links,
   }));
 }
 
@@ -338,7 +335,6 @@ export function useEditMode(
             orderIndex: widgets.length,
             configJson: JSON.stringify(initialConfig),
             publicVisibility: 'hidden',
-            links: [],
           },
         ]),
       );

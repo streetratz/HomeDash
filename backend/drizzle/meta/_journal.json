@@ -267,6 +267,13 @@
       "when": 1797827432926,
       "tag": "0037_sonos_local_only",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1797829834241,
+      "tag": "0038_drop_links_list_items",
+      "breakpoints": true
     }
   ]
 }

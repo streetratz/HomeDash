@@ -924,7 +924,6 @@ describe.each([...widgetRegistry.values()].map((def) => [def.type, def] as const
         type,
         orderIndex: 0,
         config: { ...def.defaultConfig, ...testCase.config },
-        links: [],
       };
       const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false, retryDelay: 0 }, mutations: { retry: false } },

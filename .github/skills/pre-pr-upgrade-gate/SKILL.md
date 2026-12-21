@@ -71,6 +71,12 @@ may update them during startup.
 - Never bypass a failure by deleting the affected table from the comparison.
 - Intentional data transformations require a feature-specific migration assertion and
   an update to this gate; document the expected before/after values.
+- Intentionally dropped tables go in the `retired` map in `run.sh`, with the migration
+  that drops them. A retired table may be missing after the upgrade only if it was
+  empty in the baseline; otherwise the gate fails. Current entries:
+  - `links_list_items` — dropped by 0038 (#104). Migration 0036 already moved every
+    Links List row into `app_shortcuts`. Any rows left belong to other widget types and
+    were never displayed; a non-empty baseline still fails the gate for manual review.
 - If `--backup` fails on the baseline image, the backup/restore compatibility problem
   must be fixed or explicitly validated with a feature-specific upgrade test before the
   PR can proceed.

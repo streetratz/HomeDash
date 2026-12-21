@@ -20,6 +20,7 @@ import { AppError, ErrorCode, Errors } from '../lib/errors.js';
 import { invalidateCollectionEpoch, validateCollectionBackup } from './collectionService.js';
 import { getAppLogger } from '../lib/logger.js';
 import { getAppVersion } from '../lib/appVersion.js';
+import { upgradeLegacyBackupLinks } from './legacyLinkImport.js';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { eq } from 'drizzle-orm';
 import crypto from 'node:crypto';
@@ -81,7 +82,6 @@ const TABLE_MAP: Record<keyof BackupData, SQLiteTable> = {
   placeholderWidgets: schema.placeholderWidgets,
   placeholderBreakpointLayouts: schema.placeholderBreakpointLayouts,
   appWidgetInstances: schema.appWidgetInstances,
-  linksListItems: schema.linksListItems,
   calendarSources: schema.calendarSources,
   calendarBirthdays: schema.calendarBirthdays,
   todoLists: schema.todoLists,
@@ -123,7 +123,6 @@ const INSERT_ORDER: (keyof BackupData)[] = [
   'placeholderWidgets',
   'placeholderBreakpointLayouts',
   'appWidgetInstances',
-  'linksListItems',
   'shortcutGroups',
   'appShortcuts',
   'piholeInstances',
@@ -246,8 +245,12 @@ function prepareRestoreData(
   const keepExistingAsset = (value: unknown): string | null =>
     typeof value === 'string' && existingAssetIds.has(value) ? value : null;
 
+  const { linksListItems: legacyLinkRows = [], ...currentData } = backup.data;
+  const legacyLinks = upgradeLegacyBackupLinks(backup.data.appWidgetInstances, legacyLinkRows);
+
   return {
-    ...backup.data,
+    ...currentData,
+    appWidgetInstances: legacyLinks.widgets,
     users,
     userGroupMemberships,
     oauthAccounts: backup.data.oauthAccounts
@@ -287,7 +290,7 @@ function prepareRestoreData(
       ...row,
       backgroundAssetId: keepExistingAsset(row['backgroundAssetId']),
     })),
-    appShortcuts: backup.data.appShortcuts.map((row) => ({
+    appShortcuts: [...backup.data.appShortcuts, ...legacyLinks.shortcuts].map((row) => ({
       ...row,
       iconAssetId: keepExistingAsset(row['iconAssetId']),
       iconOverrideAssetId: keepExistingAsset(row['iconOverrideAssetId']),

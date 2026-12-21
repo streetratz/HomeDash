@@ -131,10 +131,7 @@ export function PlaceholderConfigDialog({
     sessionWasDirtyRef.current = dashboardDirty;
     sessionSnapshotRef.current = {
       ...placeholder,
-      widgets: placeholder.widgets.map((widget) => ({
-        ...widget,
-        links: [...widget.links],
-      })),
+      widgets: placeholder.widgets.map((widget) => ({ ...widget })),
       ...(placeholder.layouts
         ? {
             layouts: Object.fromEntries(

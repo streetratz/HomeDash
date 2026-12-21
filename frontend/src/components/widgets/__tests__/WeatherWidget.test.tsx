@@ -12,7 +12,7 @@ vi.mock('../../../hooks/useWeather.js', () => ({
 
 afterEach(cleanup);
 
-const tile = (config: Record<string, unknown>) => ({ id: 'w', type: 'weather', orderIndex: 0, config, links: [] });
+const tile = (config: Record<string, unknown>) => ({ id: 'w', type: 'weather', orderIndex: 0, config });
 
 describe('WeatherWidget coordinates (#45)', () => {
   it('accepts 0° latitude/longitude as a configured location', () => {

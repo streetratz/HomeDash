@@ -22,7 +22,6 @@ function widget(
     orderIndex: 0,
     configJson: '{}',
     publicVisibility,
-    links: [],
   };
 }
 

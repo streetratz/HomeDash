@@ -36,7 +36,7 @@ describe('SystemStatusWidget', () => {
     vi.spyOn(apiClientModule.apiClient, 'post').mockRejectedValue(new Error('400'));
     render(
       <SystemStatusWidget
-        widget={{ id: 'w', type: 'system-status', orderIndex: 0, config: { services }, links: [] }}
+        widget={{ id: 'w', type: 'system-status', orderIndex: 0, config: { services } }}
       />,
       { wrapper },
     );

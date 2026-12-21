@@ -13,7 +13,6 @@ import {
   placeholderWidgets,
   placeholderBreakpointLayouts,
   appWidgetInstances,
-  linksListItems,
   uploadedAssets,
   appShellSettings,
   shortcutGroups,
@@ -193,20 +192,11 @@ export interface WidgetView {
   orderIndex: number;
   config: unknown;
   publicVisibility: PublicVisibility;
-  links: LinkView[];
-}
-
-export interface LinkView {
-  id: string;
-  orderIndex: number;
-  title: string;
-  url: string;
-  iconKey: string | null;
-  iconOverrideKey: string | null;
 }
 
 // ── Export types ──────────────────────────────────────────────────────────────
 
+/** Legacy link from exports made before the Links widget; accepted on import only. */
 export interface DashboardExportLink {
   title: string;
   url: string;
@@ -243,6 +233,7 @@ export interface DashboardExportWidget {
   type: string;
   orderIndex: number;
   configJson: string;
+  /** Legacy (pre-#70) exports only; converted on import. */
   links?: DashboardExportLink[];
   /** Set only by legacy link conversion on import; exports never include it. */
   publicVisibility?: PublicVisibility;
@@ -270,6 +261,7 @@ export interface DashboardExportPlaceholder {
   backgroundStyle: string;
   backgroundColor: string | null;
   widgets: DashboardExportWidget[];
+  /** Legacy v1 exports only; converted on import. */
   links?: DashboardExportLink[];
   layouts?: Partial<Record<DashboardExportBreakpoint, BreakpointLayout>>;
 }
@@ -434,32 +426,6 @@ export function getDashboardWithChildren(id: string): DashboardView {
           .all()
       : [];
 
-  const widgetIds = widgetRows.map((w) => w.id);
-  const linkRows =
-    widgetIds.length > 0
-      ? db
-          .select()
-          .from(linksListItems)
-          .where(inArray(linksListItems.widgetInstanceId, widgetIds))
-          .orderBy(asc(linksListItems.orderIndex))
-          .all()
-      : [];
-
-  // Group links by widgetInstanceId
-  const linksByWidget = new Map<string, LinkView[]>();
-  for (const l of linkRows) {
-    const arr = linksByWidget.get(l.widgetInstanceId) ?? [];
-    arr.push({
-      id: l.id,
-      orderIndex: l.orderIndex,
-      title: l.title,
-      url: l.url,
-      iconKey: l.iconKey ?? null,
-      iconOverrideKey: l.iconOverrideKey ?? null,
-    });
-    linksByWidget.set(l.widgetInstanceId, arr);
-  }
-
   // Group widgets by placeholderId
   const widgetsByPh = new Map<string, WidgetView[]>();
   for (const w of widgetRows) {
@@ -476,7 +442,6 @@ export function getDashboardWithChildren(id: string): DashboardView {
       orderIndex: w.orderIndex,
       config,
       publicVisibility: w.publicVisibility,
-      links: linksByWidget.get(w.id) ?? [],
     });
     widgetsByPh.set(w.placeholderId, arr);
   }
@@ -539,29 +504,6 @@ export function exportDashboard(id: string): DashboardExport {
       : [];
 
   const widgetIds = widgetRows.map((w) => w.id);
-  const linkRows =
-    widgetIds.length > 0
-      ? db
-          .select()
-          .from(linksListItems)
-          .where(inArray(linksListItems.widgetInstanceId, widgetIds))
-          .orderBy(asc(linksListItems.orderIndex))
-          .all()
-      : [];
-
-  // Group links by widgetInstanceId
-  const linksByWidget = new Map<string, DashboardExportLink[]>();
-  for (const l of linkRows) {
-    const arr = linksByWidget.get(l.widgetInstanceId) ?? [];
-    arr.push({
-      title: l.title,
-      url: l.url,
-      iconKey: l.iconKey ?? null,
-      iconOverrideKey: l.iconOverrideKey ?? null,
-      orderIndex: l.orderIndex,
-    });
-    linksByWidget.set(l.widgetInstanceId, arr);
-  }
 
   const groupRows =
     widgetIds.length > 0
@@ -607,7 +549,6 @@ export function exportDashboard(id: string): DashboardExport {
   const widgetsByPh = new Map<string, DashboardExportWidget[]>();
   for (const w of widgetRows) {
     const wArr = widgetsByPh.get(w.placeholderId) ?? [];
-    const wLinks = linksByWidget.get(w.id);
     const groups = groupsByWidget.get(w.id) ?? [];
     const groupIndex = new Map(groups.map((g, i) => [g.id, i]));
     const shortcuts = shortcutsByWidget.get(w.id) ?? [];
@@ -616,7 +557,6 @@ export function exportDashboard(id: string): DashboardExport {
       type: w.type,
       orderIndex: w.orderIndex,
       configJson: w.configJson,
-      ...(wLinks && wLinks.length > 0 ? { links: wLinks } : {}),
       ...(groups.length > 0
         ? { shortcutGroups: groups.map((g) => ({ name: g.name, orderIndex: g.orderIndex })) }
         : {}),
@@ -965,10 +905,6 @@ export function duplicateDashboard(sourceId: string): DashboardRow {
           .all()
       : [];
   const widgetIds = widgetRows.map((w) => w.id);
-  const linkRows =
-    widgetIds.length > 0
-      ? db.select().from(linksListItems).where(inArray(linksListItems.widgetInstanceId, widgetIds)).all()
-      : [];
   const groupRows =
     widgetIds.length > 0
       ? db.select().from(shortcutGroups).where(inArray(shortcutGroups.widgetInstanceId, widgetIds)).all()
@@ -1042,12 +978,6 @@ export function duplicateDashboard(sourceId: string): DashboardRow {
           createdAt: now,
           updatedAt: now,
         })
-        .run();
-    }
-
-    for (const link of linkRows) {
-      db.insert(linksListItems)
-        .values({ ...link, id: crypto.randomUUID(), widgetInstanceId: widgetIdMap.get(link.widgetInstanceId)! })
         .run();
     }
 

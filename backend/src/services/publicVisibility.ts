@@ -256,7 +256,6 @@ function projectPublicWidget(widget: WidgetView): Omit<WidgetView, 'publicVisibi
     type: widget.type,
     orderIndex: widget.orderIndex,
     config,
-    links: widget.links,
   };
 }
 
