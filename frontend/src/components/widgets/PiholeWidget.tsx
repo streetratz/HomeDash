@@ -26,6 +26,8 @@ import {
 } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetErrorState } from './WidgetErrorState.js';
+import { ApiRequestError } from '../../lib/apiClient.js';
 import {
   usePiholeConfig,
   usePiholeStats,
@@ -240,13 +242,15 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
     return () => observer.disconnect();
   }, []);
 
-  const { data: piConfig } = usePiholeConfig(isPublicView ? '' : widgetId);
+  const configQuery = usePiholeConfig(isPublicView ? '' : widgetId);
+  const piConfig = configQuery.data;
   const pollInterval = piConfig?.pollIntervalSec ?? 30;
-  const privateStats = usePiholeStats(isPublicView ? '' : widgetId, pollInterval);
-  const privateHealth = usePiholeSystemHealth(
-    isPublicView ? '' : widgetId,
-    hasSystem ? pollInterval : 0,
-  );
+  // Stats and system data are requested only once the instance is configured.
+  const statsWidgetId = !isPublicView && piConfig ? widgetId : '';
+  const privateStats = usePiholeStats(statsWidgetId, pollInterval);
+  const privateHealth = usePiholeSystemHealth(statsWidgetId, hasSystem ? pollInterval : 0);
+  const configMissing =
+    configQuery.error instanceof ApiRequestError && configQuery.error.status === 404;
   const publicQuery = usePublicWidgetSnapshot<{
     stats: PiholeStats;
     system: PiholeSystemHealth;
@@ -271,6 +275,26 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
     setShowDurations(false);
   };
 
+  if (!isPublicView && configQuery.isLoading) {
+    return (
+      <div ref={containerRef} className="flex items-center justify-center py-8">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!isPublicView && configQuery.isError && !configMissing) {
+    return (
+      <div ref={containerRef} className="h-full">
+        <WidgetErrorState
+          message="Couldn’t load Pi-hole settings"
+          onRetry={() => void configQuery.refetch()}
+          retrying={configQuery.isFetching}
+        />
+      </div>
+    );
+  }
+
   // Not configured
   if (!isPublicView && !piConfig) {
     return (
@@ -293,9 +317,12 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
   // Error
   if (isError && !stats) {
     return (
-      <div ref={containerRef} className="flex flex-col items-center justify-center gap-2 py-6 text-muted-foreground">
-        <AlertTriangle className="h-6 w-6 text-yellow-500" />
-        <span className="text-xs">Failed to reach Pi-hole</span>
+      <div ref={containerRef} className="h-full">
+        <WidgetErrorState
+          message="Failed to reach Pi-hole"
+          onRetry={() => void (isPublicView ? publicQuery.refetch() : privateStats.refetch())}
+          retrying={isPublicView ? publicQuery.isFetching : privateStats.isFetching}
+        />
       </div>
     );
   }

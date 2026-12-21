@@ -132,6 +132,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Widgets show when they can't load** (#100): Photo Frame, Sonos, Pi-hole
+  and Stocks now show an error with a Retry button instead of an endless
+  spinner or a misleading message. Pi-hole waits for its settings before
+  requesting stats, and Stocks no longer requests quotes when no tickers are
+  set.
 - **Dashboard export and import keep everything** (#94): exports now use
   format version 3 and include App Shortcuts and their groups, tablet and phone
   layouts, and widget connections. Import also keeps placeholder border size,

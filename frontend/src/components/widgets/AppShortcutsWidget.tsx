@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ExternalLink, Link as LinkIcon } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetErrorState } from './WidgetErrorState.js';
 import type { AppShortcutsConfig, ShortcutView } from '../../state/dashboards.js';
 import { useShortcuts } from '../../state/appShortcutHooks.js';
 import { useIsPublicView } from '../../state/publicView.js';
@@ -124,17 +125,12 @@ export function AppShortcutsWidget({ widget }: WidgetDisplayProps) {
 
   if (query.isError && !shortcuts) {
     return (
-      <div role="alert" className="flex h-full flex-col items-center justify-center gap-2 text-sm" data-testid="links-error">
-        <p className="text-muted-foreground">Couldn&apos;t load links</p>
-        <button
-          type="button"
-          onClick={() => void query.refetch()}
-          disabled={query.isFetching}
-          className="rounded-md border border-border px-3 py-1 text-xs font-medium text-foreground transition-transform duration-150 ease-out hover:bg-muted active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {query.isFetching ? 'Retrying…' : 'Retry'}
-        </button>
-      </div>
+      <WidgetErrorState
+        message="Couldn’t load links"
+        onRetry={() => void query.refetch()}
+        retrying={query.isFetching}
+        testId="links-error"
+      />
     );
   }
 

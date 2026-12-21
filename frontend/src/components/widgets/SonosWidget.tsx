@@ -27,6 +27,7 @@ import {
 import { Button } from '../ui/button.js';
 import { Slider } from '../ui/slider.js';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetErrorState } from './WidgetErrorState.js';
 import {
   useSonosStatus,
   useSonosHouseholds,
@@ -170,7 +171,8 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
   );
 
   // ── Connection + discovery ────────────────────────────────────────────────
-  const { data: status, isLoading: statusLoading } = useSonosStatus(!isPublicView);
+  const statusQuery = useSonosStatus(!isPublicView);
+  const { data: status, isLoading: statusLoading } = statusQuery;
   const connected = status?.connected ?? false;
   const { data: householdsData } = useSonosHouseholds(connected);
   const householdId = config.householdId ?? householdsData?.households?.[0]?.id;
@@ -292,6 +294,17 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
         <SonosArtworkFrame state="loading" className="h-20 w-20" />
         <span className="text-xs text-white/40">Loading Sonos</span>
       </div>
+    );
+  }
+
+  if (statusQuery.isError && !status) {
+    return (
+      <WidgetErrorState
+        message="Sonos is unavailable"
+        onRetry={() => void statusQuery.refetch()}
+        retrying={statusQuery.isFetching}
+        testId="sonos-error"
+      />
     );
   }
 

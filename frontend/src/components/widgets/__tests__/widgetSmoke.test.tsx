@@ -537,14 +537,13 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
       routes: { '/api/photos/manifest': PENDING },
       assert: () => text('Loading photos…'),
     },
-    // Finding (#75): the widget has no error UI. A failed manifest fetch leaves
-    // `isLoading: !manifest` true, so the tile keeps showing the loading state.
     error: {
       config: { sourceId: 'photos-1', shuffle: false },
       routes: { '/api/photos/manifest': UPSTREAM_DOWN },
       assert: () => {
-        expect(screen.queryByRole('img')).toBeNull();
-        absent('No images found in source');
+        text('Couldn’t load photos');
+        screen.getByRole('button', { name: 'Retry' });
+        absent('Loading photos…');
       },
     },
     empty: {
@@ -667,12 +666,9 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
   },
 
   pihole: {
+    // Config still loading: spinner, not the setup prompt, and no stats requests yet.
     loading: {
-      routes: {
-        [pihole('config')]: ok(piholeConfig),
-        [pihole('stats')]: PENDING,
-        [pihole('system')]: PENDING,
-      },
+      routes: { [pihole('config')]: PENDING },
       assert: () => {
         spinner();
         absent('Configure Pi-hole in widget settings');
@@ -685,14 +681,14 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
         [pihole('stats')]: UPSTREAM_DOWN,
         [pihole('system')]: UPSTREAM_DOWN,
       },
-      assert: () => text('Failed to reach Pi-hole'),
-    },
-    empty: {
-      routes: {
-        [pihole('config')]: fail(404, 'NOT_FOUND', 'Pi-hole not configured'),
-        [pihole('stats')]: fail(404, 'NOT_FOUND', 'Pi-hole not configured'),
-        [pihole('system')]: fail(404, 'NOT_FOUND', 'Pi-hole not configured'),
+      assert: () => {
+        text('Failed to reach Pi-hole');
+        screen.getByRole('button', { name: 'Retry' });
       },
+    },
+    // Unconfigured: stats/system are never requested (an unhandled route would fail).
+    empty: {
+      routes: { [pihole('config')]: fail(404, 'NOT_FOUND', 'Pi-hole not configured') },
       assert: () => text('Configure Pi-hole in widget settings'),
     },
     data: {
@@ -729,10 +725,13 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
       routes: { '/api/sonos/status': PENDING },
       assert: () => expect(screen.getAllByText('Loading Sonos').length).toBeGreaterThan(0),
     },
-    // No distinct error UI: a failed status check is treated as "not connected".
     error: {
       routes: { '/api/sonos/status': UPSTREAM_DOWN },
-      assert: () => text(/No Sonos speakers found/),
+      assert: () => {
+        text('Sonos is unavailable');
+        screen.getByRole('button', { name: 'Retry' });
+        absent(/No Sonos speakers found/);
+      },
     },
     empty: {
       routes: {
@@ -779,18 +778,14 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
     error: {
       config: { groups: stocksGroups, displayCurrency: 'USD' },
       routes: { [stocksPath]: UPSTREAM_DOWN },
-      assert: () => text('Failed to load stock data'),
-    },
-    empty: {
-      config: { groups: [] },
-      routes: {
-        [stocksPath]: ok({
-          quotes: [],
-          fxRates: {},
-          displayCurrency: 'USD',
-          timestamp: NOW.getTime(),
-        }),
+      assert: () => {
+        text('Failed to load stock data');
+        screen.getByRole('button', { name: 'Retry' });
       },
+    },
+    // No tickers: quotes are never requested (an unhandled route would fail).
+    empty: {
+      config: { groups: [{ name: 'Watchlist', tickers: [] }] },
       assert: () => text('Add stock tickers in widget settings to get started.'),
     },
     data: {
