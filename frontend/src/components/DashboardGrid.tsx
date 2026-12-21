@@ -18,7 +18,8 @@ import { Eye, GripVertical, Settings, Trash2 } from 'lucide-react';
 import type { DashboardView, PlaceholderView } from '../state/dashboards.js';
 import type { PlaceholderDraft } from '../state/useEditMode.js';
 import { PlaceholderWidget } from './PlaceholderWidget.js';
-import { PhoneEditList } from './PhoneEditList.js';
+import { PhoneEditList, draftName } from './PhoneEditList.js';
+import { ArrangeMenu } from './ArrangeMenu.js';
 import { WidgetRenderer } from './WidgetRenderer.js';
 import { widgetRegistry } from './widgets/registry.js';
 import { Button } from './ui/button.js';
@@ -32,6 +33,7 @@ import {
   resolveBreakpointLayout,
   type GridBreakpoint,
 } from '../lib/gridFit.js';
+import { applyLayoutCommand, describeRect, type LayoutCommand, type LayoutCommandResult } from '../lib/layoutCommands.js';
 
 const MARGIN: [number, number] = [GAP, GAP];
 
@@ -198,6 +200,16 @@ export function DashboardGrid({
     [onPositionChange, onBreakpointPositionChange, activeBreakpoint],
   );
 
+  // #61: keyboard and button moves follow the same rules as dragging on lg.
+  const handleLayoutCommand = useCallback(
+    (key: string, command: LayoutCommand): LayoutCommandResult => {
+      const result = applyLayoutCommand(layouts.lg, key, command, fit.cols);
+      if (result.ok) onPositionChange?.(key, result.rect.x, result.rect.y, result.rect.w, result.rect.h);
+      return result;
+    },
+    [layouts, fit.cols, onPositionChange],
+  );
+
   // Background styles
   const backgroundStyle = useMemo(() => {
     if (backgroundType === 'image' && backgroundUrl) {
@@ -303,6 +315,8 @@ export function DashboardGrid({
               <div key={ph.stableKey} data-testid={`placeholder-${ph.stableKey}`}>
                 <EditablePlaceholder
                   draft={ph}
+                  position={describeGridItem(layouts.lg, ph.stableKey)}
+                  onCommand={(command) => handleLayoutCommand(ph.stableKey, command)}
                   onEdit={() => onPlaceholderEdit?.(ph.stableKey)}
                   onDelete={() => onPlaceholderDelete?.(ph.stableKey)}
                 />
@@ -321,13 +335,20 @@ export function DashboardGrid({
 
 // ── Editable placeholder wrapper ──────────────────────────────────────────────
 
+function describeGridItem(layout: readonly Layout[], key: string): string {
+  const item = layout.find((entry) => entry.i === key);
+  return item ? describeRect(item) : '';
+}
+
 interface EditablePlaceholderProps {
   draft: PlaceholderDraft;
+  position: string;
+  onCommand: (command: LayoutCommand) => LayoutCommandResult;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-function EditablePlaceholder({ draft, onEdit, onDelete }: EditablePlaceholderProps) {
+function EditablePlaceholder({ draft, position, onCommand, onEdit, onDelete }: EditablePlaceholderProps) {
   const { borderColor, borderSize, showBorder, title, opacity, widgets } = draft;
   const bgOpacity = Math.max(0, Math.min(1, opacity));
   const exposedCount = widgets.filter((widget) => widget.publicVisibility !== 'hidden').length;
@@ -366,6 +387,7 @@ function EditablePlaceholder({ draft, onEdit, onDelete }: EditablePlaceholderPro
                 {exposedCount}
               </span>
             )}
+            <ArrangeMenu name={draftName(draft)} position={position} onCommand={onCommand} />
             <Button
               variant="ghost"
               size="icon"
