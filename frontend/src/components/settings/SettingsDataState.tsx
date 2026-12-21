@@ -16,9 +16,11 @@ export function SettingsLoadingState({ label = 'Loading settings…' }: { label?
 export function SettingsErrorState({
   message = 'Settings could not be loaded.',
   onRetry,
+  retryLabel = 'Retry',
 }: {
   message?: string;
   onRetry: () => void;
+  retryLabel?: string;
 }) {
   return (
     <div
@@ -29,7 +31,7 @@ export function SettingsErrorState({
       <p className="text-sm text-muted-foreground">{message}</p>
       <Button type="button" variant="outline" className="min-h-11" onClick={onRetry}>
         <RotateCw className="mr-2 h-4 w-4" aria-hidden="true" />
-        Retry
+        {retryLabel}
       </Button>
     </div>
   );

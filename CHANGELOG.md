@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   existing pause for hidden tabs. A tile you come back to refreshes straight
   away if its data is out of date. System Status checks are shared for
   15 seconds, so several open dashboards probe each service once.
+- **Faster Settings and dashboard loading** (#53): each settings section loads
+  the first time you open it, and the changelog loads only when you open
+  About. The Settings page code drops from 208 KB to 13 KB, and the code
+  shared by every page drops from 157 KB to 117 KB (53 KB to 37 KB gzip). If
+  HomeDash is updated while Settings is open, a section that can't load asks
+  you to reload, including in Firefox.
 
 ## [3.3.0] - 2026-12-21
 

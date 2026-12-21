@@ -40,4 +40,24 @@ test.describe('Settings navigation', () => {
     await page.reload();
     await expect(page).toHaveURL(/\/settings\?tab=integrations&panel=sonos$/);
   });
+
+  test('changelog is fetched only when About is opened', async ({ page }) => {
+    const changelogRequests: string[] = [];
+    page.on('request', (request) => {
+      if (/changelog/i.test(request.url())) changelogRequests.push(request.url());
+    });
+
+    await page.goto('/settings?tab=branding');
+    const rail = page.getByRole('navigation', { name: 'Settings sections' });
+    await expect(rail.getByRole('button', { name: 'Branding' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(changelogRequests).toHaveLength(0);
+
+    await rail.getByRole('button', { name: 'About' }).click();
+    await expect(page).toHaveURL(/\/settings\?tab=about$/);
+    await expect(page.getByText('All notable changes to HomeDash')).toBeVisible();
+    expect(changelogRequests.length).toBeGreaterThan(0);
+  });
 });
