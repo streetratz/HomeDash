@@ -5,7 +5,6 @@ import {
   getGroupVolume,
   getPlaybackMetadata,
   getPlaybackState,
-  getSonosMode,
 } from './sonos-adapter.js';
 import { getFxRate, getMarketStatus, getQuotes } from './stock-service.js';
 import { listShortcuts } from './appShortcutService.js';
@@ -49,14 +48,7 @@ function stringValue(value: unknown): string | null {
 }
 
 async function loadSonos(widget: ResolvedPublicWidget): Promise<unknown> {
-  const mode = getSonosMode();
-  const userId = widget.publicSourceUserId ?? '';
-  if (mode === 'cloud' && !userId) throw new Error('Sonos source principal unavailable');
-
-  const householdId = stringValue(widget.config['householdId']) ?? (mode === 'local' ? 'local' : null);
-  if (!householdId) throw new Error('Sonos household unavailable');
-
-  const groupsData = await getGroups(userId, householdId);
+  const groupsData = await getGroups();
   const configuredGroupId = stringValue(widget.config['defaultGroupId']);
   const activeGroup =
     groupsData.groups.find((group) => group.id === configuredGroupId) ??
@@ -66,9 +58,9 @@ async function loadSonos(widget: ResolvedPublicWidget): Promise<unknown> {
 
   const [playback, metadata, volume] = activeGroup
     ? await Promise.all([
-        getPlaybackState(userId, activeGroup.id),
-        getPlaybackMetadata(userId, activeGroup.id),
-        getGroupVolume(userId, activeGroup.id),
+        getPlaybackState(activeGroup.id),
+        getPlaybackMetadata(activeGroup.id),
+        getGroupVolume(activeGroup.id),
       ])
     : [null, null, null];
 

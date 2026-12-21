@@ -100,6 +100,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- **Sonos cloud mode** (#71): Sonos now always uses local control on your LAN,
+  which was already the default. It needs no Sonos account or developer app,
+  and supports more than cloud mode did (queue, library, radio and grouping).
+  - **Upgrade note:** installs that were switched to cloud mode move to local
+    mode automatically. The upgrade deletes the Sonos mode setting, the Sonos
+    OAuth client ID and secret, and stored Sonos account tokens. Custom Sonos
+    service labels are kept. HomeDash must be able to reach your speakers on
+    the LAN.
+  - The Sonos OAuth and mode endpoints are removed:
+    `GET` / `PUT /api/sonos/config`, `GET /api/sonos/login`,
+    `GET /api/sonos/callback`, `POST /api/sonos/disconnect`, and
+    `GET` / `PUT /api/sonos/mode`.
+    `GET /api/sonos/status` no longer returns a `mode` field.
+
 - **Links List and Single Link widget types** (#70): replaced by the Links
   widget (see Changed). The API no longer accepts `links_list` or `single_link`
   when creating widgets or saving layouts, and the links endpoints are removed:

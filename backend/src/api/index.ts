@@ -96,7 +96,7 @@ export function registerAllRoutes(app: FastifyInstance): void {
   // Integrations Hub: connection CRUD API
   registerConnectionRoutes(app);
 
-  // Sonos Cloud Control API — OAuth + playback + volume + groups
+  // Sonos local (UPnP) control — discovery + playback + volume + groups
   registerSonosRoutes(app);
 
   // Stocks widget — market data proxy

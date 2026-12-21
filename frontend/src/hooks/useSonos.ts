@@ -1,5 +1,5 @@
 /**
- * useSonos — TanStack Query hooks for Sonos Cloud Control API.
+ * useSonos — TanStack Query hooks for local (LAN) Sonos control.
  * Handles households, groups, players, playback, and volume.
  */
 
@@ -11,12 +11,9 @@ import { apiClient, ApiRequestError } from '../lib/apiClient.js';
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 export interface SonosStatus {
-  mode: 'cloud' | 'local';
   connected: boolean;
   displayName?: string;
-  email?: string;
   householdId?: string;
-  householdCount?: number;
   speakerCount?: number;
 }
 
@@ -104,15 +101,13 @@ export interface SonosVolumeState {
 
 export const sonosKeys = {
   status: ['sonos-status'] as const,
-  config: ['sonos-config'] as const,
-  mode: ['sonos-mode'] as const,
   households: ['sonos-households'] as const,
   groups: (householdId: string) => ['sonos-groups', householdId] as const,
   playbackState: (groupId: string) => ['sonos-playback', groupId] as const,
   metadata: (groupId: string) => ['sonos-metadata', groupId] as const,
   groupVolume: (groupId: string) => ['sonos-group-volume', groupId] as const,
   playerVolume: (playerId: string) => ['sonos-player-volume', playerId] as const,
-  services: (householdId: string) => ['sonos-services', householdId] as const,
+  services: ['sonos-services'] as const,
   discover: ['sonos-discover'] as const,
 };
 
@@ -125,18 +120,6 @@ export function useSonosStatus(enabled = true) {
     enabled,
     staleTime: 30_000,
     retry: 1,
-  });
-}
-
-// ─── Config (admin credentials) ─────────────────────────────────────────────
-
-export function useSonosConfig() {
-  return useQuery<{ configured: boolean; clientId: string | null; redirectUri: string | null }>({
-    queryKey: sonosKeys.config,
-    queryFn: () =>
-      apiClient.get<{ configured: boolean; clientId: string | null; redirectUri: string | null }>(
-        '/api/sonos/config',
-      ),
   });
 }
 
@@ -395,20 +378,6 @@ export function useResetSonosGroup() {
   });
 }
 
-// ─── Disconnect ─────────────────────────────────────────────────────────────
-
-export function useSonosDisconnect() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => apiClient.post('/api/sonos/disconnect'),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: sonosKeys.status });
-      void qc.invalidateQueries({ queryKey: sonosKeys.households });
-      void qc.invalidateQueries({ queryKey: ['sonos-services'] });
-    },
-  });
-}
-
 // ─── Favorites ──────────────────────────────────────────────────────────────
 
 export interface SonosFavorite {
@@ -419,7 +388,7 @@ export interface SonosFavorite {
   service?: { name: string; id: string; sn?: number };
 }
 
-export type SonosServiceDiscoverySource = 'firmware' | 'favorite' | 'playback' | 'cloud-favorite';
+export type SonosServiceDiscoverySource = 'firmware' | 'favorite' | 'playback';
 
 export interface SonosServiceAccount {
   serialNumber: number;
@@ -454,11 +423,10 @@ export function useSonosFavorites(householdId: string | undefined) {
   });
 }
 
-export function useSonosServices(householdId: string | undefined, enabled = true) {
-  const query = householdId ? `?householdId=${encodeURIComponent(householdId)}` : '';
+export function useSonosServices(enabled = true) {
   return useQuery<SonosMusicServicesResult>({
-    queryKey: sonosKeys.services(householdId ?? ''),
-    queryFn: () => apiClient.get<SonosMusicServicesResult>(`/api/sonos/services${query}`),
+    queryKey: sonosKeys.services,
+    queryFn: () => apiClient.get<SonosMusicServicesResult>('/api/sonos/services'),
     enabled,
     staleTime: 60_000,
     retry: 1,
@@ -480,29 +448,6 @@ export function useLoadFavorite() {
       const message = err instanceof ApiRequestError ? err.body.message : 'Failed to load favorite';
       toast.error(typeof message === 'string' ? message : 'Failed to load favorite');
     },
-  });
-}
-
-// ─── Mode management ────────────────────────────────────────────────────────
-
-export function useSonosMode() {
-  return useQuery<{ mode: 'cloud' | 'local' }>({
-    queryKey: sonosKeys.mode,
-    queryFn: () => apiClient.get<{ mode: 'cloud' | 'local' }>('/api/sonos/mode'),
-  });
-}
-
-export function useSetSonosMode() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (mode: 'cloud' | 'local') => apiClient.put('/api/sonos/mode', { mode }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: sonosKeys.mode });
-      void qc.invalidateQueries({ queryKey: sonosKeys.status });
-      void qc.invalidateQueries({ queryKey: ['sonos-services'] });
-      toast.success('Sonos mode updated');
-    },
-    onError: (err: Error) => toast.error(err.message),
   });
 }
 
@@ -544,7 +489,6 @@ export interface QueueItem {
 export interface QueueResponse {
   items: QueueItem[];
   currentTrack: number;
-  localOnly?: boolean;
 }
 
 export function useSonosQueue(groupId: string | undefined, enabled = true) {
@@ -707,7 +651,6 @@ export interface LibraryBrowseResponse {
   items: LibraryItem[];
   total: number;
   returned: number;
-  localOnly?: boolean;
 }
 
 export function useMusicLibrary(
@@ -828,12 +771,10 @@ export interface RadioStation {
 }
 
 export function useRadioStations(enabled = true) {
-  return useQuery<{ items: RadioStation[]; total: number; localOnly?: boolean }>({
+  return useQuery<{ items: RadioStation[]; total: number }>({
     queryKey: ['sonos-radio-stations'],
     queryFn: () =>
-      apiClient.get<{ items: RadioStation[]; total: number; localOnly?: boolean }>(
-        '/api/sonos/radio/stations',
-      ),
+      apiClient.get<{ items: RadioStation[]; total: number }>('/api/sonos/radio/stations'),
     enabled,
     staleTime: 60_000,
     retry: 1,

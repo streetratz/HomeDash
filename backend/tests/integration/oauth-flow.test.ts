@@ -144,7 +144,7 @@ describe('GET /api/user/oauth/providers', () => {
       .set('Cookie', sessionCookie);
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ microsoft: false, google: false, spotify: false, sonos: false });
+    expect(res.body).toEqual({ microsoft: false, google: false, spotify: false });
   });
 });
 

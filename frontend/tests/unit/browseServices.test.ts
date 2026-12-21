@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBrowseServices, getDefaultService } from '../../src/components/sonos/BrowsePanel.js';
+import { buildBrowseServices, getDefaultService } from '../../src/components/sonos/browseServices.js';
 import type { SonosMusicService } from '../../src/hooks/useSonos.js';
 
 const discoveredServices: SonosMusicService[] = [
@@ -83,16 +83,6 @@ describe('buildBrowseServices()', () => {
       { id: 'library', label: 'Library', browsable: true, kind: 'library' },
       { id: 'radio', label: 'Saved Stations', browsable: true, kind: 'radio' },
     ]);
-  });
-
-  it('omits local-only Radio and Library surfaces in cloud mode', () => {
-    const result = buildBrowseServices({
-      spotifyConnected: false,
-      discoveredServices,
-      localMode: false,
-    });
-
-    expect(result.every((service) => service.kind === 'favorites')).toBe(true);
   });
 });
 

@@ -46,7 +46,7 @@ export interface CalendarEvent {
 
 export interface OAuthAccount {
   id: string;
-  provider: 'microsoft' | 'google' | 'spotify' | 'sonos';
+  provider: 'microsoft' | 'google' | 'spotify';
   email: string | null;
   displayName: string | null;
   status: 'active' | 'error';
@@ -58,7 +58,6 @@ export interface OAuthProviders {
   microsoft: boolean;
   google: boolean;
   spotify: boolean;
-  sonos: boolean;
 }
 
 export interface BirthdayRecord {

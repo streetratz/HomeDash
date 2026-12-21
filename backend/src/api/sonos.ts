@@ -1,27 +1,14 @@
 /**
- * 017: Sonos API routes — OAuth flow, household/group discovery, playback & volume control.
- *
- * Mirrors the spotify.ts route pattern: config CRUD, OAuth, control endpoints.
+ * 017: Sonos API routes — local speaker discovery, household/group listing,
+ * playback, volume, queue, and library control over the LAN (UPnP).
  */
 
 import type { FastifyInstance } from 'fastify';
-import crypto from 'node:crypto';
 import { z } from 'zod';
 import { requireAdmin, requireAuthHook } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
 import { Errors } from '../lib/errors.js';
-import { errorSummary } from '../lib/logger.js';
-import {
-  getSonosClientCreds,
-  buildSonosAuthUrl,
-  exchangeSonosCode,
-  deleteSonosAccount,
-} from '../services/sonos-service.js';
-import {
-  getIntegrationConfig,
-  setIntegrationConfig,
-  setIntegrationConfigs,
-} from '../services/integrationConfigService.js';
+import { getIntegrationConfig, setIntegrationConfig } from '../services/integrationConfigService.js';
 import {
   getHouseholds,
   getGroups,
@@ -43,8 +30,6 @@ import {
   getMusicServices,
   loadFavorite,
   getAdapterStatus,
-  getSonosMode,
-  setSonosMode,
   getDiscoveredSpeakers,
   getQueue,
   clearQueue,
@@ -63,7 +48,7 @@ import {
   playUri,
   runDiagnostics,
 } from '../services/sonos-adapter.js';
-import type { SonosMode, PlayModeState } from '../services/sonos-adapter.js';
+import type { PlayModeState } from '../services/sonos-adapter.js';
 import { isValidLibraryType } from '../services/sonos-local-service.js';
 import { ArtFetchError, artHash, getArt } from '../services/artCacheService.js';
 import { isAllowedArtUrl, validateArtRequest } from '../lib/url-validator.js';
@@ -94,40 +79,6 @@ const containerQueueBodySchema = z
   })
   .strict();
 
-// ─── In-memory OAuth state storage (expires after 10 minutes) ───────────────
-
-interface OAuthState {
-  userId: string;
-  createdAt: number;
-}
-
-const STATE_TTL_MS = 10 * 60 * 1000;
-const pendingStates = new Map<string, OAuthState>();
-
-function cleanExpiredStates(): void {
-  const now = Date.now();
-  for (const [key, state] of pendingStates) {
-    if (now - state.createdAt > STATE_TTL_MS) {
-      pendingStates.delete(key);
-    }
-  }
-}
-
-function createState(userId: string): string {
-  cleanExpiredStates();
-  const state = crypto.randomBytes(32).toString('hex');
-  pendingStates.set(state, { userId, createdAt: Date.now() });
-  return state;
-}
-
-function consumeState(state: string): string | null {
-  const entry = pendingStates.get(state);
-  if (!entry) return null;
-  pendingStates.delete(state);
-  if (Date.now() - entry.createdAt > STATE_TTL_MS) return null;
-  return entry.userId;
-}
-
 function getSourceHost(sourceUrl: string): string | undefined {
   try {
     return new URL(sourceUrl).hostname;
@@ -139,37 +90,6 @@ function getSourceHost(sourceUrl: string): string | undefined {
 // ─── Route registration ─────────────────────────────────────────────────────
 
 export function registerSonosRoutes(app: FastifyInstance): void {
-  // ── Config: Get Sonos setup status (admin only) ──────────────────────────
-  app.get('/api/sonos/config', { preHandler: [requireAdmin] }, async (request, reply) => {
-    const creds = getSonosClientCreds();
-    return reply.status(200).send({
-      configured: creds !== null,
-      clientId: creds?.clientId ? `${creds.clientId.slice(0, 8)}…` : null,
-      redirectUri: creds?.redirectUri ?? null,
-    });
-  });
-
-  // ── Config: Save Sonos credentials (admin only) ────────────────────────
-  app.put('/api/sonos/config', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
-    const body = request.body as {
-      clientId?: string;
-      clientSecret?: string;
-      redirectUri?: string;
-    };
-
-    if (!body.clientId?.trim() || !body.clientSecret?.trim()) {
-      throw Errors.badRequest('Client ID and Client Secret are required');
-    }
-
-    setIntegrationConfigs('sonos', {
-      clientId: body.clientId.trim(),
-      clientSecret: body.clientSecret.trim(),
-      redirectUri: body.redirectUri?.trim() ?? '',
-    });
-
-    return reply.status(200).send({ ok: true });
-  });
-
   // ── Service Labels: Read account labels (any authed user) ──────────────
   app.get('/api/sonos/service-labels', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const raw = getIntegrationConfig('sonos', 'account_labels');
@@ -195,77 +115,13 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     return reply.status(200).send({ labels: result.data });
   });
 
-  // ── OAuth: Login redirect ─────────────────────────────────────────────
-  app.get('/api/sonos/login', { preHandler: [requireAuthHook] }, async (request, reply) => {
-    const creds = getSonosClientCreds();
-    if (!creds) {
-      throw Errors.badRequest(
-        'Sonos OAuth is not configured. Set credentials in Settings → Integrations.',
-      );
-    }
-
-    const state = createState(request.user!.id);
-    const authUrl = buildSonosAuthUrl(state);
-    return reply.redirect(authUrl);
-  });
-
-  // ── OAuth: Callback ───────────────────────────────────────────────────
-  app.get('/api/sonos/callback', async (request, reply) => {
-    const query = request.query as {
-      code?: string;
-      state?: string;
-      error?: string;
-    };
-
-    if (query.error) {
-      return reply.redirect('/settings?tab=integrations&error=sonos_denied');
-    }
-
-    if (!query.code || !query.state) {
-      return reply.redirect('/settings?tab=integrations&error=sonos_invalid');
-    }
-
-    const userId = consumeState(query.state);
-    if (!userId) {
-      return reply.redirect('/settings?tab=integrations&error=sonos_state_invalid');
-    }
-
-    try {
-      await exchangeSonosCode(query.code, userId);
-      return reply.redirect('/settings?tab=integrations&provider=sonos');
-    } catch (err) {
-      request.log.error(errorSummary(err), 'Sonos OAuth token exchange failed');
-      return reply.redirect('/settings?tab=integrations&error=sonos_exchange_failed');
-    }
-  });
-
-  // ── OAuth: Disconnect ─────────────────────────────────────────────────
-  app.post('/api/sonos/disconnect', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
-    deleteSonosAccount(request.user!.id);
-    return reply.status(204).send();
-  });
-
-  // ── Connection status (mode-aware) ─────────────────────────────────────
+  // ── Connection status (local discovery) ───────────────────────────────
   app.get('/api/sonos/status', { preHandler: [requireAuthHook] }, async (request, reply) => {
-    const status = await getAdapterStatus(request.user!.id);
+    const status = await getAdapterStatus();
     return reply.status(200).send(status);
   });
 
-  // ── Mode: Get/Set local vs cloud ──────────────────────────────────────
-  app.get('/api/sonos/mode', { preHandler: [requireAuthHook] }, async (request, reply) => {
-    return reply.status(200).send({ mode: getSonosMode() });
-  });
-
-  app.put('/api/sonos/mode', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
-    const body = request.body as { mode: SonosMode };
-    if (body.mode !== 'cloud' && body.mode !== 'local') {
-      throw Errors.badRequest('mode must be "cloud" or "local"');
-    }
-    setSonosMode(body.mode);
-    return reply.status(200).send({ mode: body.mode });
-  });
-
-  // ── Local-only: Discover speakers ─────────────────────────────────────
+  // ── Discover speakers ───────────────────────────────────────────────
   app.get('/api/sonos/discover', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const speakers = await getDiscoveredSpeakers();
     return reply.status(200).send({ speakers });
@@ -273,14 +129,13 @@ export function registerSonosRoutes(app: FastifyInstance): void {
 
   // ── Households: List ──────────────────────────────────────────────────
   app.get('/api/sonos/households', { preHandler: [requireAuthHook] }, async (request, reply) => {
-    const households = await getHouseholds(request.user!.id);
+    const households = await getHouseholds();
     return reply.status(200).send({ households });
   });
 
   // ── Groups: List groups + players for a household ─────────────────────
   app.get('/api/sonos/households/:householdId/groups', { preHandler: [requireAuthHook] }, async (request, reply) => {
-    const { householdId } = request.params as { householdId: string };
-    const data = await getGroups(request.user!.id, householdId);
+    const data = await getGroups();
 
     return reply.status(200).send({
       groups: data.groups.map((g) => ({
@@ -301,49 +156,49 @@ export function registerSonosRoutes(app: FastifyInstance): void {
   // ── Playback: Get state for a group ───────────────────────────────────
   app.get('/api/sonos/groups/:groupId/playback', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    const state = await getPlaybackState(request.user!.id, groupId);
+    const state = await getPlaybackState(groupId);
     return reply.status(200).send(state);
   });
 
   // ── Playback: Get metadata for a group ────────────────────────────────
   app.get('/api/sonos/groups/:groupId/metadata', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    const metadata = await getPlaybackMetadata(request.user!.id, groupId);
+    const metadata = await getPlaybackMetadata(groupId);
     return reply.status(200).send(metadata);
   });
 
   // ── Playback: Play ────────────────────────────────────────────────────
   app.post('/api/sonos/groups/:groupId/play', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    await play(request.user!.id, groupId);
+    await play(groupId);
     return reply.status(204).send();
   });
 
   // ── Playback: Pause ───────────────────────────────────────────────────
   app.post('/api/sonos/groups/:groupId/pause', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    await pause(request.user!.id, groupId);
+    await pause(groupId);
     return reply.status(204).send();
   });
 
   // ── Playback: Skip to next ────────────────────────────────────────────
   app.post('/api/sonos/groups/:groupId/next', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    await next(request.user!.id, groupId);
+    await next(groupId);
     return reply.status(204).send();
   });
 
   // ── Playback: Skip to previous ────────────────────────────────────────
   app.post('/api/sonos/groups/:groupId/previous', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    await previous(request.user!.id, groupId);
+    await previous(groupId);
     return reply.status(204).send();
   });
 
   // ── Volume: Get group volume ──────────────────────────────────────────
   app.get('/api/sonos/groups/:groupId/volume', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    const volume = await getGroupVolume(request.user!.id, groupId);
+    const volume = await getGroupVolume(groupId);
     return reply.status(200).send(volume);
   });
 
@@ -352,7 +207,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     const { groupId } = request.params as { groupId: string };
     const body = request.body as { volume: number };
     const volume = Math.max(0, Math.min(100, Math.round(body.volume)));
-    await setGroupVolume(request.user!.id, groupId, volume);
+    await setGroupVolume(groupId, volume);
     return reply.status(204).send();
   });
 
@@ -360,14 +215,14 @@ export function registerSonosRoutes(app: FastifyInstance): void {
   app.post('/api/sonos/groups/:groupId/mute', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
     const body = request.body as { muted: boolean };
-    await setGroupMute(request.user!.id, groupId, body.muted);
+    await setGroupMute(groupId, body.muted);
     return reply.status(204).send();
   });
 
   // ── Volume: Get player volume ─────────────────────────────────────────
   app.get('/api/sonos/players/:playerId/volume', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const { playerId } = request.params as { playerId: string };
-    const volume = await getPlayerVolume(request.user!.id, playerId);
+    const volume = await getPlayerVolume(playerId);
     return reply.status(200).send(volume);
   });
 
@@ -376,7 +231,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     const { playerId } = request.params as { playerId: string };
     const body = request.body as { volume: number };
     const volume = Math.max(0, Math.min(100, Math.round(body.volume)));
-    await setPlayerVolume(request.user!.id, playerId, volume);
+    await setPlayerVolume(playerId, volume);
     return reply.status(204).send();
   });
 
@@ -384,7 +239,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
   app.post('/api/sonos/players/:playerId/mute', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const { playerId } = request.params as { playerId: string };
     const body = request.body as { muted: boolean };
-    await setPlayerMute(request.user!.id, playerId, body.muted);
+    await setPlayerMute(playerId, body.muted);
     return reply.status(204).send();
   });
 
@@ -396,12 +251,11 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     }
 
     const result = await modifyGroup(
-      request.user!.id,
       parsed.data.groupId,
       parsed.data.playerIdsToAdd ?? [],
       parsed.data.playerIdsToRemove ?? [],
     );
-    return reply.status(200).send(result ?? { succeededPlayerIds: [], failures: [] });
+    return reply.status(200).send(result);
   });
 
   app.post('/api/sonos/groups/:groupId/reset', { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
@@ -409,15 +263,14 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     if (!groupId || groupId.length > 200) {
       throw Errors.badRequest('groupId is required');
     }
-    const result = await resetGroup(request.user!.id, groupId);
+    const result = await resetGroup(groupId);
     return reply.status(200).send(result);
   });
 
   // ─── Favorites ──────────────────────────────────────────────────────────────
 
   app.get('/api/sonos/households/:householdId/favorites', { preHandler: [requireAuthHook] }, async (request, reply) => {
-    const { householdId } = request.params as { householdId: string };
-    const favorites = await getFavorites(request.user!.id, householdId);
+    const favorites = await getFavorites();
     return reply.send(favorites);
   });
 
@@ -431,7 +284,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     }
 
     try {
-      return reply.send(await getMusicServices(request.user!.id, parsed.data.householdId));
+      return reply.send(await getMusicServices());
     } catch (err) {
       app.log.error({ err }, 'Failed to discover Sonos music services');
       return reply.status(502).send({ error: 'Failed to discover Sonos music services' });
@@ -440,23 +293,23 @@ export function registerSonosRoutes(app: FastifyInstance): void {
 
   app.post('/api/sonos/groups/:groupId/favorites', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    const body = request.body as { favoriteId: string; playOnCompletion?: boolean };
+    const body = request.body as { favoriteId: string };
     if (!body.favoriteId) throw Errors.badRequest('favoriteId is required');
-    await loadFavorite(request.user!.id, groupId, body.favoriteId, body.playOnCompletion ?? true);
+    await loadFavorite(groupId, body.favoriteId);
     return reply.status(204).send();
   });
 
-  // ─── Queue (local-only) ──────────────────────────────────────────────────
+  // ─── Queue ──────────────────────────────────────────────────────────────
 
   app.get('/api/sonos/groups/:groupId/queue', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    const data = await getQueue(request.user!.id, groupId);
+    const data = await getQueue(groupId);
     return reply.send(data);
   });
 
   app.delete('/api/sonos/groups/:groupId/queue', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    await clearQueue(request.user!.id, groupId);
+    await clearQueue(groupId);
     return reply.status(204).send();
   });
 
@@ -466,7 +319,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     if (!body.trackNumber || body.trackNumber < 1) {
       throw Errors.badRequest('trackNumber (1-based) is required');
     }
-    await playFromQueue(request.user!.id, groupId, body.trackNumber);
+    await playFromQueue(groupId, body.trackNumber);
     return reply.status(204).send();
   });
 
@@ -474,7 +327,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     const { groupId } = request.params as { groupId: string };
     const body = request.body as { uri: string; metadata?: string };
     if (!body.uri) throw Errors.badRequest('uri is required');
-    await addToQueue(request.user!.id, groupId, body.uri, body.metadata);
+    await addToQueue(groupId, body.uri, body.metadata);
     return reply.status(204).send();
   });
 
@@ -482,7 +335,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     const { groupId } = request.params as { groupId: string };
     const body = request.body as { uri: string; metadata?: string };
     if (!body.uri) throw Errors.badRequest('uri is required');
-    await playNext(request.user!.id, groupId, body.uri, body.metadata);
+    await playNext(groupId, body.uri, body.metadata);
     return reply.status(204).send();
   });
 
@@ -492,7 +345,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     if (!parsed.success) {
       throw Errors.badRequest('A valid objectId is required');
     }
-    const result = await addContainerToQueue(request.user!.id, groupId, parsed.data.objectId);
+    const result = await addContainerToQueue(groupId, parsed.data.objectId);
     return reply.send(result);
   });
 
@@ -502,11 +355,11 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     if (!parsed.success) {
       throw Errors.badRequest('A valid objectId is required');
     }
-    const result = await replaceQueueAndPlay(request.user!.id, groupId, parsed.data.objectId);
+    const result = await replaceQueueAndPlay(groupId, parsed.data.objectId);
     return reply.send(result);
   });
 
-  // ─── Music Library (local-only) ──────────────────────────────────────────
+  // ─── Music Library ──────────────────────────────────────────────────────
 
   app.get('/api/sonos/library/:type', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const { type } = request.params as { type: string };
@@ -518,7 +371,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     const query = request.query as { start?: string; total?: string };
     const start = query.start ? parseInt(query.start, 10) : 0;
     const total = query.total ? parseInt(query.total, 10) : 100;
-    const data = await browseLibrary(request.user!.id, type, { start, total });
+    const data = await browseLibrary(type, { start, total });
     return reply.send(data);
   });
 
@@ -527,7 +380,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     if (!query.objectId) throw Errors.badRequest('objectId is required');
     const start = query.start ? parseInt(query.start, 10) : 0;
     const total = query.total ? parseInt(query.total, 10) : 100;
-    const data = await browseContainer(request.user!.id, query.objectId, { start, total });
+    const data = await browseContainer(query.objectId, { start, total });
     return reply.send(data);
   });
 
@@ -540,27 +393,27 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     if (!query.q) throw Errors.badRequest('q is required');
     const start = query.start ? parseInt(query.start, 10) : 0;
     const total = query.total ? parseInt(query.total, 10) : 100;
-    const data = await searchLibrary(request.user!.id, type, query.q, { start, total });
+    const data = await searchLibrary(type, query.q, { start, total });
     return reply.send(data);
   });
 
   app.get('/api/sonos/playlists', { preHandler: [requireAuthHook] }, async (request, reply) => {
-    const data = await getSonosPlaylists(request.user!.id);
+    const data = await getSonosPlaylists();
     return reply.send(data);
   });
 
-  // ─── Play Mode (local-only) ──────────────────────────────────────────────
+  // ─── Play Mode ──────────────────────────────────────────────────────────
 
   app.get('/api/sonos/groups/:groupId/playmode', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
-    const mode = await getPlayMode(request.user!.id, groupId);
-    return reply.send(mode ?? { shuffle: false, repeat: false, repeatOne: false });
+    const mode = await getPlayMode(groupId);
+    return reply.send(mode);
   });
 
   app.put('/api/sonos/groups/:groupId/playmode', { preHandler: [requireAuthHook, assertCsrf] }, async (request, reply) => {
     const { groupId } = request.params as { groupId: string };
     const body = request.body as PlayModeState;
-    await setPlayMode(request.user!.id, groupId, {
+    await setPlayMode(groupId, {
       shuffle: !!body.shuffle,
       repeat: !!body.repeat,
       repeatOne: !!body.repeatOne,
@@ -568,10 +421,10 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     return reply.status(204).send();
   });
 
-  // ─── Radio Stations (local-only) ────────────────────────────────────────
+  // ─── Radio Stations ────────────────────────────────────────────────────
 
   app.get('/api/sonos/radio/stations', { preHandler: [requireAuthHook] }, async (request, reply) => {
-    const data = await getRadioStations(request.user!.id);
+    const data = await getRadioStations();
     return reply.send(data);
   });
 
@@ -581,7 +434,7 @@ export function registerSonosRoutes(app: FastifyInstance): void {
     const { groupId } = request.params as { groupId: string };
     const body = request.body as { uri: string; title?: string };
     if (!body.uri) throw Errors.badRequest('uri is required');
-    await playUri(request.user!.id, groupId, body.uri, body.title);
+    await playUri(groupId, body.uri, body.title);
     return reply.status(204).send();
   });
 

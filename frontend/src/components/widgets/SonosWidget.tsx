@@ -1,7 +1,7 @@
 /**
  * SonosWidget — Standalone Sonos music controller.
  *
- * Uses the Sonos Cloud Control API as the sole control surface.
+ * Controls Sonos speakers over the local network (UPnP) via the HomeDash API.
  * Styled to match SpotifyWidget: ambient album-art background, compact/expanded modes.
  * Service-aware accent colours via shared sonos-theme.
  */
@@ -300,7 +300,7 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
       <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
         <Speaker className={`h-8 w-8 ${DEFAULT_ACCENT.dim}`} />
         <p className="text-xs text-white/60 text-center">
-          Connect your Sonos account in Settings → Integrations
+          No Sonos speakers found on your local network
         </p>
         <a
           href="/settings?tab=integrations"

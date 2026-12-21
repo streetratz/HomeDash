@@ -315,6 +315,60 @@ describe('POST /api/admin/backup/restore', () => {
     expect(restoredUserLogin.status).toBe(401);
   });
 
+  it('drops removed Sonos cloud settings and accounts from older backups', async () => {
+    const loginRes = await testApp.request
+      .post('/api/auth/login')
+      .send({ username: 'admin', password: 'supersecurepass1' })
+      .set('Content-Type', 'application/json');
+    const freshCookie = extractCookies(loginRes.headers);
+    const freshCsrf = extractCsrfToken(loginRes.body as Record<string, unknown>);
+
+    const backupRes = await testApp.request.get('/api/admin/backup').set('Cookie', freshCookie);
+    expect(backupRes.status).toBe(200);
+    const backup = backupRes.body as Record<string, unknown>;
+    const data = backup['data'] as Record<string, Record<string, unknown>[]>;
+    const adminId = data['users']!.find((row) => row['username'] === 'admin')!['id'];
+    const now = new Date().toISOString();
+    data['oauthAccounts']!.push({
+      id: crypto.randomUUID(),
+      userId: adminId,
+      provider: 'sonos',
+      providerAccountId: 'legacy-sonos-account',
+      tokenExpiresAt: null,
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    });
+    data['integrationConfigs']!.push(
+      { provider: 'sonos_mode', key: 'mode', value: 'cloud', updatedAt: now },
+      { provider: 'sonos', key: 'clientId', value: 'legacy-client', updatedAt: now },
+      { provider: 'sonos', key: 'redirectUri', value: 'http://x/cb', updatedAt: now },
+      { provider: 'sonos', key: 'account_labels', value: '{}', updatedAt: now },
+    );
+
+    const restoreRes = await testApp.request
+      .post('/api/admin/backup/restore')
+      .set('Cookie', freshCookie)
+      .set('Content-Type', 'application/json')
+      .set(csrfHeader(freshCsrf))
+      .send({ backup, confirmationWord: 'RESTORE' });
+    expect(restoreRes.status).toBe(200);
+
+    const db = getDb();
+    const sonosAccounts = db
+      .select({ provider: oauthAccounts.provider })
+      .from(oauthAccounts)
+      .all()
+      .filter((row) => (row.provider as string) === 'sonos');
+    expect(sonosAccounts).toEqual([]);
+    const sonosConfigs = db
+      .select({ provider: integrationConfigs.provider, key: integrationConfigs.key })
+      .from(integrationConfigs)
+      .all()
+      .filter((row) => row.provider === 'sonos' || row.provider === 'sonos_mode');
+    expect(sonosConfigs).toEqual([{ provider: 'sonos', key: 'account_labels' }]);
+  });
+
   it('returns 400 for wrong confirmation word', async () => {
     // Fresh login since prior restore invalidated sessions
     const loginRes = await testApp.request

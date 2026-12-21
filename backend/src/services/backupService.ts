@@ -26,6 +26,18 @@ import crypto from 'node:crypto';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+const REMOVED_SONOS_CLOUD_KEYS = new Set(['clientId', 'clientSecret', 'redirectUri']);
+
+/** Sonos cloud-mode settings removed by migration 0037; dropped when restoring older backups. */
+function isRemovedSonosCloudConfig(row: Record<string, unknown>): boolean {
+  if (row['provider'] === 'sonos_mode') return true;
+  return (
+    row['provider'] === 'sonos' &&
+    typeof row['key'] === 'string' &&
+    REMOVED_SONOS_CLOUD_KEYS.has(row['key'])
+  );
+}
+
 /** Strip sensitive fields from rows. */
 function stripSensitive(
   tableName: string,
@@ -238,14 +250,16 @@ function prepareRestoreData(
     ...backup.data,
     users,
     userGroupMemberships,
-    oauthAccounts: backup.data.oauthAccounts.map((row) => ({
-      ...row,
-      accessTokenEnc: '',
-      refreshTokenEnc: '',
-      tokenExpiresAt: null,
-      status: 'error',
-      lastError: REAUTH_REQUIRED_MESSAGE,
-    })),
+    oauthAccounts: backup.data.oauthAccounts
+      .filter((row) => row['provider'] !== 'sonos')
+      .map((row) => ({
+        ...row,
+        accessTokenEnc: '',
+        refreshTokenEnc: '',
+        tokenExpiresAt: null,
+        status: 'error',
+        lastError: REAUTH_REQUIRED_MESSAGE,
+      })),
     caldavAccounts: backup.data.caldavAccounts.map((row) => ({
       ...row,
       encryptedPassword: '',
@@ -261,8 +275,9 @@ function prepareRestoreData(
     })),
     integrationConfigs: backup.data.integrationConfigs.filter(
       (row) =>
-        typeof row['key'] !== 'string' ||
-        !SENSITIVE_INTEGRATION_CONFIG_KEYS.has(row['key']),
+        !isRemovedSonosCloudConfig(row) &&
+        (typeof row['key'] !== 'string' ||
+          !SENSITIVE_INTEGRATION_CONFIG_KEYS.has(row['key'])),
     ),
     appShellSettings: backup.data.appShellSettings.map((row) => ({
       ...row,
@@ -359,7 +374,7 @@ export function previewRestore(raw: unknown): RestorePreview {
     )
   ) {
     warnings.push(
-      'Integration credentials are excluded — Pi-hole, UniFi, Spotify, and Sonos may require reconfiguration.',
+      'Integration credentials are excluded — Pi-hole, UniFi, and Spotify may require reconfiguration.',
     );
   }
   if (

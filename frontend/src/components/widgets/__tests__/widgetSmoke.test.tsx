@@ -253,7 +253,7 @@ const statusServices = [
 const weatherLocation = { latitude: -33.87, longitude: 151.21 };
 
 const sonosConnected: Routes = {
-  '/api/sonos/status': ok({ mode: 'cloud', connected: true }),
+  '/api/sonos/status': ok({ connected: true }),
   '/api/sonos/households': ok({ households: [{ id: 'hh-1' }] }),
   '/api/sonos/households/hh-1/groups': ok({
     householdId: 'hh-1',
@@ -732,7 +732,7 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
     // No distinct error UI: a failed status check is treated as "not connected".
     error: {
       routes: { '/api/sonos/status': UPSTREAM_DOWN },
-      assert: () => text(/Connect your Sonos account/),
+      assert: () => text(/No Sonos speakers found/),
     },
     empty: {
       routes: {
