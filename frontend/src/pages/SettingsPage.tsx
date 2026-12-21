@@ -15,9 +15,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBootstrap } from '../state/bootstrap.js';
 import {
   useUserPreferences,
-  applyTheme,
-  storeTheme,
-  type ThemeMode,
+  useInitTheme,
 } from '../state/settings.js';
 import { apiClient, setCsrfToken } from '../lib/apiClient.js';
 import { queryClient } from '../state/queryClient.js';
@@ -142,20 +140,7 @@ export function SettingsPage() {
   }, [isReady, isAuthLoading, isAuthenticated, isFirstRun, navigate]);
 
   const prefsQuery = useUserPreferences({ enabled: isAuthenticated });
-  const serverThemeMode = prefsQuery.data?.themeMode ?? null;
-  const [currentTheme, setCurrentTheme] = useState<ThemeMode>('dark');
-
-  if (serverThemeMode && currentTheme !== serverThemeMode) {
-    setCurrentTheme(serverThemeMode);
-    applyTheme(serverThemeMode);
-    storeTheme(serverThemeMode);
-  }
-
-  function handleThemeToggle(newMode: ThemeMode) {
-    setCurrentTheme(newMode);
-    applyTheme(newMode);
-    storeTheme(newMode);
-  }
+  useInitTheme(prefsQuery.data?.themeMode);
 
   async function handleLogout() {
     try {
@@ -181,7 +166,7 @@ export function SettingsPage() {
     switch (leafId) {
       case 'general':
         return (
-          <GeneralTab user={user} currentTheme={currentTheme} onThemeToggle={handleThemeToggle} />
+          <GeneralTab user={user} />
         );
       case 'branding':
         return <AppearancePanelContent panelId="branding" />;
@@ -218,8 +203,6 @@ export function SettingsPage() {
     <ShellLayout
       shell={bootstrap?.shell ?? null}
       user={user}
-      themeMode={currentTheme}
-      onThemeToggle={handleThemeToggle}
       onLogout={() => void handleLogout()}
     >
       <div className="mx-auto max-w-7xl space-y-6">

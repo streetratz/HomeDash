@@ -215,17 +215,36 @@ describe('PUT /api/user/preferences', () => {
     expect(res.status).toBe(422);
   });
 
-  it('rejects invalid themeMode values', async () => {
+  it('accepts and persists the system theme mode', async () => {
     const { sessionCookie, csrfToken } = await loginAdmin(testApp);
 
     const res = await testApp.request
       .put('/api/user/preferences')
-      .send({ themeMode: 'purple' })
+      .send({ themeMode: 'system' })
       .set('Content-Type', 'application/json')
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken));
+    expect(res.status).toBe(200);
 
-    expect(res.status).toBe(422);
+    const getRes = await testApp.request
+      .get('/api/user/preferences')
+      .set('Cookie', sessionCookie);
+    expect(getRes.body.themeMode).toBe('system');
+  });
+
+  it('rejects invalid themeMode values', async () => {
+    const { sessionCookie, csrfToken } = await loginAdmin(testApp);
+
+    for (const themeMode of ['purple', 'auto', 'System', '']) {
+      const res = await testApp.request
+        .put('/api/user/preferences')
+        .send({ themeMode })
+        .set('Content-Type', 'application/json')
+        .set('Cookie', sessionCookie)
+        .set(csrfHeader(csrfToken));
+
+      expect(res.status, themeMode).toBe(422);
+    }
   });
 
   it('accepts partial update (only themeMode)', async () => {

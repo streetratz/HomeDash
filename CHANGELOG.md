@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   focus shows a 2 px blue outline everywhere. Sliders on normal cards use
   the accent colour, and new status colour tokens (success, warning,
   danger, info) are checked for contrast in both themes.
+- **System theme** (#80): choose Light, Dark or System under Settings →
+  General. System follows your device's light/dark setting and updates live
+  when it changes. The sign-in page now has a theme toggle too. The header
+  toggle still switches between light and dark. No database migration is
+  needed: the API now also accepts `system` for `themeMode`.
 
 ## [3.3.0] - 2026-12-21
 

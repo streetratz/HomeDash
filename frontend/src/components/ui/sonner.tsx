@@ -1,13 +1,10 @@
 import { Toaster as Sonner } from 'sonner';
+import { useTheme } from '../../state/settings.js';
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  // Determine theme from the document's class list (our app uses class-based dark mode)
-  const theme =
-    typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
-      ? 'dark'
-      : 'light';
+  const theme = useTheme().resolved;
 
   return (
     <Sonner

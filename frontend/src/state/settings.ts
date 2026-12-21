@@ -8,7 +8,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { apiClient } from '../lib/apiClient.js';
 import type { ClockDisplayConfig } from './bootstrap.js';
 
@@ -69,7 +69,7 @@ export interface ShellSettingsUpdateInput {
 
 export interface UserPreferences {
   userId: string;
-  themeMode: 'light' | 'dark';
+  themeMode: ThemeMode;
   webDashboardId: string | null;
   mobileDashboardId: string | null;
   /** Dashboard to show when no preference is set for this device (#46). */
@@ -77,7 +77,7 @@ export interface UserPreferences {
 }
 
 export interface UserPreferencesUpdateInput {
-  themeMode?: 'light' | 'dark';
+  themeMode?: ThemeMode;
   webDashboardId?: string | null;
   mobileDashboardId?: string | null;
 }
@@ -93,28 +93,29 @@ export const settingsKeys = {
   userPrefs: ['user-preferences'] as const,
 };
 
-// ── Theme helpers ─────────────────────────────────────────────────────────────
+// ── Theme store ───────────────────────────────────────────────────────────────
 
-export type ThemeMode = 'light' | 'dark';
+/** The saved preference. `system` follows the OS colour scheme live. */
+export type ThemeMode = 'light' | 'dark' | 'system';
+/** The theme actually painted. */
+export type ResolvedTheme = 'light' | 'dark';
+
+const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'system'];
 
 /**
- * Read the current theme from localStorage (used for unauthenticated visitors).
- * Defaults to 'dark' if not set.
+ * Read the cached preference (used before the server preference loads and for
+ * unauthenticated visitors). Defaults to 'dark', matching public/theme-init.js.
  */
 export function getStoredTheme(): ThemeMode {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark') return stored;
-    return 'dark';
+    return THEME_MODES.includes(stored as ThemeMode) ? (stored as ThemeMode) : 'dark';
   } catch {
     return 'dark';
   }
 }
 
-/**
- * Persist the theme preference to localStorage.
- */
-export function storeTheme(mode: ThemeMode): void {
+function storeTheme(mode: ThemeMode): void {
   try {
     localStorage.setItem(THEME_STORAGE_KEY, mode);
   } catch {
@@ -122,18 +123,50 @@ export function storeTheme(mode: ThemeMode): void {
   }
 }
 
-/**
- * Apply a theme mode to the document root element.
- * - 'light': no classes
- * - 'dark': adds .dark
- */
-export function applyTheme(mode: ThemeMode): void {
-  const html = document.documentElement;
-  html.classList.remove('dark');
+const systemDark =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
 
-  if (mode === 'dark') {
-    html.classList.add('dark');
-  }
+// Latest local change and how many saves are still in flight, so a late
+// server echo or a stale failure cannot overwrite a newer choice.
+let themeChangeSeq = 0;
+let pendingThemeSaves = 0;
+
+let currentMode: ThemeMode = typeof window !== 'undefined' ? getStoredTheme() : 'dark';
+const themeListeners = new Set<() => void>();
+
+function resolveTheme(mode: ThemeMode): ResolvedTheme {
+  if (mode === 'system') return systemDark?.matches ? 'dark' : 'light';
+  return mode;
+}
+
+function paintTheme(): void {
+  document.documentElement.classList.toggle('dark', resolveTheme(currentMode) === 'dark');
+  themeListeners.forEach((listener) => listener());
+}
+
+systemDark?.addEventListener('change', () => {
+  if (currentMode === 'system') paintTheme();
+});
+
+/** Apply, cache and broadcast a theme preference. Does not call the server. */
+export function setThemeMode(mode: ThemeMode): void {
+  currentMode = mode;
+  storeTheme(mode);
+  paintTheme();
+}
+
+function subscribeTheme(listener: () => void) {
+  themeListeners.add(listener);
+  return () => themeListeners.delete(listener);
+}
+
+/** The saved preference and the theme currently painted. */
+export function useTheme(): { mode: ThemeMode; resolved: ResolvedTheme } {
+  const mode = useSyncExternalStore(subscribeTheme, () => currentMode);
+  const resolved = useSyncExternalStore(subscribeTheme, () => resolveTheme(currentMode));
+  return { mode, resolved };
 }
 
 // ── Hooks ─────────────────────────────────────────────────────────────────────
@@ -181,42 +214,56 @@ export function useUserPreferences(options?: { enabled?: boolean }) {
 }
 
 /**
- * Mutation to update user preferences.
- * Automatically applies the new theme mode to the document on success.
+ * Mutation to update user preferences. Theme changes go through
+ * useChangeTheme, which applies them optimistically.
  */
 export function useUpdateUserPreferences() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (updates: UserPreferencesUpdateInput) =>
       apiClient.put<UserPreferences>('/api/user/preferences', updates),
-    onSuccess: (data) => {
+    onSuccess: () => {
       void qc.invalidateQueries({ queryKey: settingsKeys.userPrefs });
-      if (data.themeMode) {
-        applyTheme(data.themeMode);
-        storeTheme(data.themeMode);
-      }
     },
   });
 }
 
 /**
- * Hook that initialises the document theme on mount.
- *
- * For authenticated users: applies the server-persisted theme mode and caches
- * it in localStorage.
- * For unauthenticated users: applies the localStorage theme.
- *
- * Should be called once near the root of the app.
- *
- * @param themeMode  Theme from user preferences (if authenticated), or null.
+ * Sync the theme store with the server preference once it loads, writing it
+ * through to the cache so public/theme-init.js paints it first next time (#78).
+ * With no server preference the cached theme is applied.
  */
 export function useInitTheme(themeMode: ThemeMode | null | undefined) {
   useEffect(() => {
-    // Write the server preference through so theme-init.js paints the right
-    // theme on the next load of this browser (#78).
-    if (themeMode) storeTheme(themeMode);
-    applyTheme(themeMode ?? getStoredTheme());
+    if (pendingThemeSaves > 0) return;
+    setThemeMode(themeMode ?? getStoredTheme());
   }, [themeMode]);
+}
+
+/**
+ * Change the theme now and, for a signed-in user, save it to the server.
+ * Reverts if the save fails.
+ */
+export function useChangeTheme(signedIn: boolean) {
+  const updatePrefs = useUpdateUserPreferences();
+  const { mutateAsync } = updatePrefs;
+  return useCallback(
+    async (next: ThemeMode) => {
+      const previous = currentMode;
+      const seq = ++themeChangeSeq;
+      setThemeMode(next);
+      if (!signedIn) return;
+      pendingThemeSaves++;
+      try {
+        await mutateAsync({ themeMode: next });
+      } catch {
+        if (seq === themeChangeSeq) setThemeMode(previous);
+      } finally {
+        pendingThemeSaves--;
+      }
+    },
+    [signedIn, mutateAsync],
+  );
 }
 
 // ── Profile & Password hooks ─────────────────────────────────────────────────

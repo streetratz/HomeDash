@@ -68,3 +68,56 @@ test.describe('Theme toggle — authenticated admin', () => {
     await toggle.click();
   });
 });
+
+test.describe('Theme — login page', () => {
+  test('signed-out visitors can toggle the theme on the login page', async ({ browser }) => {
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    await page.goto('/login');
+
+    const initiallyDark = await isDarkMode(page);
+    await page.getByTestId('theme-toggle').click();
+    await expect.poll(() => isDarkMode(page)).toBe(!initiallyDark);
+
+    await page.reload();
+    await expect.poll(() => isDarkMode(page)).toBe(!initiallyDark);
+    await context.close();
+  });
+});
+
+test.describe('Theme — system mode', () => {
+  const isPrefs = (method: string) => (res: { url(): string; request(): { method(): string } }) =>
+    res.url().endsWith('/api/user/preferences') && res.request().method() === method;
+  const labels = { light: 'Light', dark: 'Dark', system: 'System' } as const;
+
+  test('follows the OS scheme live and persists the choice server-side', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    const prefsLoaded = page.waitForResponse(isPrefs('GET'));
+    await page.goto('/settings?tab=general');
+    const previous = ((await (await prefsLoaded).json()) as { themeMode: keyof typeof labels }).themeMode;
+
+    const control = page.getByTestId('theme-mode-control');
+    const savedSystem = page.waitForResponse(isPrefs('PUT'));
+    await control.getByText('System').click();
+    expect((await savedSystem).ok()).toBe(true);
+    await expect.poll(() => isDarkMode(page)).toBe(false);
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => isDarkMode(page)).toBe(true);
+
+    // Without the local cache, only the server preference can restore System:
+    // pre-paint falls back to dark, then the server's System resolves to light.
+    await page.evaluate(() => localStorage.removeItem('homedash_theme'));
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.reload();
+    await expect(control.getByRole('radio', { name: 'System' })).toBeChecked();
+    await expect.poll(() => isDarkMode(page)).toBe(false);
+
+    // Restore the previous preference so other tests are unaffected.
+    if (previous !== 'system') {
+      const restored = page.waitForResponse(isPrefs('PUT'));
+      await control.getByText(labels[previous]).click();
+      expect((await restored).ok()).toBe(true);
+    }
+  });
+});

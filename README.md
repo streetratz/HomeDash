@@ -1,7 +1,7 @@
 # HomeDash
 
 <!-- VERSION-BADGES-START -->
-![Main Version](https://img.shields.io/badge/main-v3.3.5-blue)
+![Main Version](https://img.shields.io/badge/main-v3.3.6-blue)
 ![Release Version](https://img.shields.io/badge/release-v3.3.0-green)
 <!-- VERSION-BADGES-END -->
 ![GHCR Image](https://img.shields.io/badge/ghcr.io-streetratz%2Fhomedash-purple)
@@ -112,7 +112,7 @@ Customize from **Settings → Appearance** (admin only):
 - **Header & Footer** — title text, header height, footer message
 - **Clock Strip** — display up to 6 timezone clocks in the header (1 home + 5 additional)
 - **Screensaver** — idle detection with configurable timeout and transition effects (fade, blur, slide)
-- **Themes** — light or dark mode; applies system-wide with no flash on load
+- **Themes** — light, dark or follow the system setting; applies everywhere with no flash on load
 
 ---
 

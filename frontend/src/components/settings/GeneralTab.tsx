@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.js';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.js';
-import { ThemeToggle } from '../ThemeToggle.js';
+import { ThemeModeControl } from './ThemeModeControl.js';
 import { Label } from '../ui/label.js';
 import { Input } from '../ui/input.js';
 import { Button } from '../ui/button.js';
@@ -18,7 +18,6 @@ import {
   useUpdateProfile,
   useChangePassword,
 } from '../../state/settings.js';
-import type { ThemeMode } from '../../state/settings.js';
 import { useAdminDashboards } from '../../state/adminDashboards.js';
 import type { AuthUser } from '../../state/bootstrap.js';
 import { FieldRow } from './FieldRow.js';
@@ -28,15 +27,13 @@ import { SettingsErrorState, SettingsLoadingState } from './SettingsDataState.js
 
 interface GeneralTabProps {
   user: AuthUser | null;
-  currentTheme: ThemeMode;
-  onThemeToggle: (mode: ThemeMode) => void;
 }
 
-export function GeneralTab({ user, currentTheme, onThemeToggle }: GeneralTabProps) {
+export function GeneralTab({ user }: GeneralTabProps) {
   return (
     <div className="space-y-6">
       {/* Account — profile, theme, password */}
-      <AccountSection user={user} currentTheme={currentTheme} onThemeToggle={onThemeToggle} />
+      <AccountSection user={user} />
 
       {/* Dashboard Preferences */}
       <UserDashboardPrefsSection />
@@ -46,7 +43,7 @@ export function GeneralTab({ user, currentTheme, onThemeToggle }: GeneralTabProp
 
 // ── Account Section ───────────────────────────────────────────────────────────
 
-function AccountSection({ user, currentTheme, onThemeToggle }: GeneralTabProps) {
+function AccountSection({ user }: GeneralTabProps) {
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const updateProfile = useUpdateProfile();
   const [showPassword, setShowPassword] = useState(false);
@@ -102,15 +99,8 @@ function AccountSection({ user, currentTheme, onThemeToggle }: GeneralTabProps) 
 
         {/* Theme */}
         <div className="flex items-center justify-between">
-          <Label>Theme</Label>
-          <div className="flex items-center gap-2">
-            <span className="text-sm capitalize text-muted-foreground">{currentTheme}</span>
-            <ThemeToggle
-              mode={currentTheme}
-              user={user}
-              onToggle={onThemeToggle}
-            />
-          </div>
+          <Label id="theme-mode-label">Theme</Label>
+          <ThemeModeControl user={user} labelledBy="theme-mode-label" />
         </div>
 
         {/* Password — collapsible */}

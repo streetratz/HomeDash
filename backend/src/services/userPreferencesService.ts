@@ -15,13 +15,13 @@ import { Errors } from '../lib/errors.js';
 
 export interface UserPreferencesData {
   userId: string;
-  themeMode: 'light' | 'dark';
+  themeMode: 'light' | 'dark' | 'system';
   webDashboardId: string | null;
   mobileDashboardId: string | null;
 }
 
 export interface UpdateUserPreferencesInput {
-  themeMode?: 'light' | 'dark';
+  themeMode?: 'light' | 'dark' | 'system';
   webDashboardId?: string | null;
   mobileDashboardId?: string | null;
 }
