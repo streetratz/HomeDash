@@ -153,7 +153,7 @@ type WidgetCase = Record<StateName, StateCase | NotApplicable>;
 const text = (matcher: string | RegExp) => expect(screen.getByText(matcher)).toBeTruthy();
 const absent = (matcher: string | RegExp) => expect(screen.queryByText(matcher)).toBeNull();
 const spinner = () =>
-  expect(document.querySelector('.animate-spin, .animate-pulse')).not.toBeNull();
+  expect(document.querySelector('[data-widget-state="loading"], .animate-spin, .animate-pulse')).not.toBeNull();
 
 const STATELESS = 'Stateless: renders synchronously from config, no fetch';
 
@@ -311,7 +311,7 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
   markdown: {
     loading: na(STATELESS),
     error: na(STATELESS),
-    empty: { config: { content: '   ' }, assert: () => text('No content configured') },
+    empty: { config: { content: '   ' }, assert: () => text('No content yet') },
     data: {
       config: { content: '# Chores\n\n- **Bins** out on Monday' },
       assert: () => {
@@ -326,11 +326,11 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
     error: {
       config: { url: 'javascript:alert(1)' },
       assert: () => {
-        text('Configure a URL to open');
+        text('No link set up');
         expect(screen.queryByRole('link')).toBeNull();
       },
     },
-    empty: { config: { url: '' }, assert: () => text('Configure a URL to open') },
+    empty: { config: { url: '' }, assert: () => text('No link set up') },
     data: {
       config: { url: 'https://grafana.example.com/d/home' },
       assert: () => {
@@ -346,7 +346,7 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
     loading: {
       config: { services: statusServices },
       routes: { '/api/admin/status-check': PENDING },
-      assert: () => text('Checking…'),
+      assert: () => text('Checking services…'),
     },
     error: {
       config: { services: statusServices },
@@ -356,7 +356,7 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
         expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
       },
     },
-    empty: { config: { services: [] }, assert: () => text('No services configured') },
+    empty: { config: { services: [] }, assert: () => text('No services set up') },
     data: {
       config: { services: statusServices },
       routes: {
@@ -381,9 +381,9 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
     error: {
       config: weatherLocation,
       routes: { '/api/weather': UPSTREAM_DOWN },
-      assert: () => text('Weather unavailable'),
+      assert: () => text('Couldn’t load the weather'),
     },
-    empty: { assert: () => text('No location configured') },
+    empty: { assert: () => text('No location set up') },
     data: {
       config: { ...weatherLocation, locationName: 'Sydney' },
       routes: {
@@ -423,7 +423,7 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
         [calendarEventsPath]: UPSTREAM_DOWN,
       },
       assert: () => {
-        text('Calendar unavailable');
+        text('Couldn’t load the calendar');
         expect(screen.getByRole('button', { name: /Retry/ })).toBeTruthy();
       },
     },
@@ -454,13 +454,19 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
       },
       assert: () => text('Loading tasks…'),
     },
+    // A failed list wins over one still loading, so the error is never masked.
     error: {
-      config: { selectedListIds: ['list-1'] },
+      config: { selectedListIds: ['list-1', 'list-2'] },
       routes: {
-        '/api/admin/todo/lists': ok([todoList]),
+        '/api/admin/todo/lists': ok([todoList, { ...todoList, id: 'list-2', name: 'Chores' }]),
         '/api/admin/todo/lists/list-1/items': UPSTREAM_DOWN,
+        '/api/admin/todo/lists/list-2/items': PENDING,
       },
-      assert: () => text('Failed to load tasks'),
+      assert: () => {
+        text('Couldn’t load tasks');
+        absent('Loading tasks…');
+        expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+      },
     },
     empty: {
       config: { selectedListIds: ['list-1'] },
@@ -557,7 +563,7 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
           scannedAt: ISO_NOW,
         }),
       },
-      assert: () => text('No images found in source'),
+      assert: () => text('No photos in this source'),
     },
     data: {
       config: { sourceId: 'photos-1', shuffle: false, showCaption: true },
@@ -584,15 +590,15 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
       routes: { '/api/spotify/status': PENDING },
       assert: () => {
         spinner();
-        absent(/Connect your Spotify account/);
+        absent(/Spotify isn’t connected/);
       },
     },
     error: {
       routes: { '/api/spotify/status': UPSTREAM_DOWN },
       assert: () => {
-        text(/Couldn't check your Spotify connection/);
+        text(/Couldn’t check your Spotify connection/);
         screen.getByRole('button', { name: /Retry/ });
-        absent(/Connect your Spotify account/);
+        absent(/Spotify isn’t connected/);
       },
     },
     empty: {
@@ -622,7 +628,7 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
   app_shortcuts: {
     loading: {
       routes: { [shortcutsPath]: PENDING },
-      assert: () => text('Loading…'),
+      assert: () => text('Loading links…'),
     },
     error: {
       routes: { [shortcutsPath]: UPSTREAM_DOWN },
@@ -635,7 +641,7 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
       routes: { [shortcutsPath]: ok({ groups: [], shortcuts: [] }) },
       assert: () => {
         text('No links yet');
-        text('Open widget settings to add links');
+        text('Open widget settings to add links.');
       },
     },
     data: {
@@ -672,7 +678,7 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
       routes: { [pihole('config')]: PENDING },
       assert: () => {
         spinner();
-        absent('Configure Pi-hole in widget settings');
+        absent('No Pi-hole set up');
       },
     },
     error: {
@@ -683,14 +689,14 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
         [pihole('system')]: UPSTREAM_DOWN,
       },
       assert: () => {
-        text('Failed to reach Pi-hole');
+        text('Couldn’t reach Pi-hole');
         screen.getByRole('button', { name: 'Retry' });
       },
     },
     // Unconfigured: stats/system are never requested (an unhandled route would fail).
     empty: {
       routes: { [pihole('config')]: fail(404, 'NOT_FOUND', 'Pi-hole not configured') },
-      assert: () => text('Configure Pi-hole in widget settings'),
+      assert: () => text('No Pi-hole set up'),
     },
     data: {
       routes: {
@@ -780,14 +786,14 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
       config: { groups: stocksGroups, displayCurrency: 'USD' },
       routes: { [stocksPath]: UPSTREAM_DOWN },
       assert: () => {
-        text('Failed to load stock data');
+        text('Couldn’t load stock quotes');
         screen.getByRole('button', { name: 'Retry' });
       },
     },
     // No tickers: quotes are never requested (an unhandled route would fail).
     empty: {
       config: { groups: [{ name: 'Watchlist', tickers: [] }] },
-      assert: () => text('Add stock tickers in widget settings to get started.'),
+      assert: () => text('No tickers set up'),
     },
     data: {
       config: { groups: stocksGroups, displayCurrency: 'USD', displayMode: 'expanded' },
@@ -822,15 +828,15 @@ const WIDGET_CASES: Record<string, WidgetCase> = {
   unifi: {
     loading: {
       routes: { [unifi('config')]: ok(unifiConfig), [unifi('stats')]: PENDING },
-      assert: () => text('Loading network data...'),
+      assert: () => text('Loading network data…'),
     },
     error: {
       routes: { [unifi('config')]: ok(unifiConfig), [unifi('stats')]: UPSTREAM_DOWN },
-      assert: () => text('Failed to connect to UniFi controller'),
+      assert: () => text('Couldn’t reach the UniFi controller'),
     },
     empty: {
       routes: { [unifi('config')]: ok({ configured: false }) },
-      assert: () => text('UniFi not configured'),
+      assert: () => text('No UniFi controller set up'),
     },
     data: {
       routes: {

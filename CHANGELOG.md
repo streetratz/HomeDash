@@ -79,6 +79,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   and hex colour classes outside the immersive Sonos and screensaver
   surfaces, and an end-to-end test checks text contrast on the dashboard,
   Settings and login pages in both themes.
+- **Consistent widget states** (#66): every widget now shows loading, error,
+  not-set-up and empty states the same way, with one icon size, wording
+  style and button. Every error offers Retry, including Weather, To-do,
+  UniFi, Docker and public Sonos, which had none. Errors are no longer hidden
+  behind a loading message, and Pi-hole and UniFi no longer show a blank tile
+  when they return no data. Spotify, Sonos and Docker link straight to
+  Settings → Integrations when they are not connected.
 
 ## [3.3.0] - 2026-12-21
 

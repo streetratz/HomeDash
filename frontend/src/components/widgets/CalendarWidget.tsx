@@ -7,10 +7,11 @@
 
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Expand, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Expand, CalendarDays, RefreshCw } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import { Skeleton } from '../ui/skeleton.js';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetState } from './WidgetState.js';
 import {
   useCalendarSources,
   useSyncCalendarSource,
@@ -123,7 +124,29 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
 
   const eventsQuery = useWidgetCalendarEvents(widget.id, from, to, config.sourceIds.length > 0);
 
-  // Loading (initial load only — don't show skeleton on refetch/sync)
+  if (config.sourceIds.length === 0 && !collectionEnabled) {
+    return (
+      <WidgetState
+        kind="unconfigured"
+        icon={CalendarDays}
+        message="No calendars set up"
+        detail="Open widget settings to choose calendar sources."
+      />
+    );
+  }
+
+  if (eventsQuery.isError && !eventsQuery.data && !collectionEnabled) {
+    return (
+      <WidgetState
+        kind="error"
+        message="Couldn’t load the calendar"
+        onRetry={() => void eventsQuery.refetch()}
+        retrying={eventsQuery.isFetching}
+      />
+    );
+  }
+
+  // Skeleton on first load only; refetches and syncs keep the agenda on screen.
   if (
     !collectionEnabled &&
     ((!sourcesQuery.data && sourcesQuery.isLoading) || (!eventsQuery.data && eventsQuery.isLoading))
@@ -134,29 +157,6 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-12 w-full" />
-      </div>
-    );
-  }
-
-  // No sources configured
-  if (config.sourceIds.length === 0 && !collectionEnabled) {
-    return (
-      <div className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
-        Configure calendar sources in Settings
-      </div>
-    );
-  }
-
-  // Error
-  if (eventsQuery.isError && !collectionEnabled) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-2 p-4 text-center">
-        <AlertTriangle className="h-6 w-6 text-warning-fg" />
-        <p className="text-sm text-muted-foreground">Calendar unavailable</p>
-        <Button variant="outline" size="sm" onClick={() => void eventsQuery.refetch()}>
-          <RefreshCw className="mr-1 h-3.5 w-3.5" />
-          Retry
-        </Button>
       </div>
     );
   }

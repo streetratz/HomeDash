@@ -27,7 +27,7 @@ import {
 import { Button } from '../ui/button.js';
 import { Slider } from '../ui/slider.js';
 import type { WidgetDisplayProps } from './registry.js';
-import { WidgetErrorState } from './WidgetErrorState.js';
+import { WidgetState } from './WidgetState.js';
 import {
   useSonosStatus,
   useSonosHouseholds,
@@ -47,7 +47,7 @@ import { useDocumentVisibility } from '../../hooks/useDocumentVisibility.js';
 import { useAdaptivePoll } from '../../hooks/useAdaptivePoll.js';
 import type { SonosViewMode } from '../../hooks/useAdaptivePoll.js';
 import { usePositionTimer } from '../../hooks/usePositionTimer.js';
-import { getServiceAccent, DEFAULT_ACCENT, type ServiceAccent } from '../sonos/sonos-theme.js';
+import { getServiceAccent, type ServiceAccent } from '../sonos/sonos-theme.js';
 import { useWidgetActive } from '../../hooks/usePolledQuery.js';
 import { MarqueeText } from '../sonos/MarqueeText.js';
 import { SonosArtworkFrame } from '../sonos/SonosArtworkFrame.js';
@@ -90,10 +90,14 @@ function PublicSonosView({
   data,
   isLoading,
   isError,
+  onRetry,
+  retrying,
 }: {
   data: PublicSonosSnapshot | undefined;
   isLoading: boolean;
   isError: boolean;
+  onRetry: () => void;
+  retrying: boolean;
 }) {
   if (isLoading && !data) {
     return (
@@ -106,10 +110,13 @@ function PublicSonosView({
 
   if (isError || !data) {
     return (
-      <div className="dark flex h-full flex-col items-center justify-center gap-3 bg-gradient-to-b from-media/80 to-media/95 p-4 text-muted-foreground">
-        <SonosArtworkFrame state="unavailable" className="h-20 w-20" />
-        <span className="text-xs">Sonos is unavailable</span>
-      </div>
+      <WidgetState
+        kind="error"
+        message="Sonos is unavailable"
+        onRetry={onRetry}
+        retrying={retrying}
+        testId="sonos-error"
+      />
     );
   }
 
@@ -284,6 +291,8 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
         data={publicQuery.data?.data}
         isLoading={publicQuery.isLoading}
         isError={publicQuery.isError}
+        onRetry={() => void publicQuery.refetch()}
+        retrying={publicQuery.isFetching}
       />
     );
   }
@@ -300,7 +309,8 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
 
   if (statusQuery.isError && !status) {
     return (
-      <WidgetErrorState
+      <WidgetState
+        kind="error"
         message="Sonos is unavailable"
         onRetry={() => void statusQuery.refetch()}
         retrying={statusQuery.isFetching}
@@ -311,18 +321,13 @@ export function SonosWidget({ widget }: WidgetDisplayProps) {
 
   if (!connected) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
-        <Speaker className={`h-8 w-8 ${DEFAULT_ACCENT.dim}`} aria-hidden="true" />
-        <p className="text-xs text-muted-foreground text-center">
-          No Sonos speakers found on your local network
-        </p>
-        <a
-          href="/settings?tab=integrations"
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full ${DEFAULT_ACCENT.btnBg} ${DEFAULT_ACCENT.btnHover} ${DEFAULT_ACCENT.btnText} text-xs font-medium transition-colors`}
-        >
-          Open Settings
-        </a>
-      </div>
+      <WidgetState
+        kind="unconfigured"
+        icon={Speaker}
+        message="No Sonos speakers found"
+        detail="HomeDash looks for speakers on your local network."
+        action={{ label: 'Open Settings', href: '/settings?tab=integrations' }}
+      />
     );
   }
 

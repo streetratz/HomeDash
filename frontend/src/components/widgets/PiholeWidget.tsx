@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import type { WidgetDisplayProps } from './registry.js';
-import { WidgetErrorState } from './WidgetErrorState.js';
+import { WidgetState } from './WidgetState.js';
 import { ApiRequestError } from '../../lib/apiClient.js';
 import {
   usePiholeConfig,
@@ -277,8 +277,8 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
 
   if (!isPublicView && configQuery.isLoading) {
     return (
-      <div ref={containerRef} className="flex items-center justify-center py-8">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      <div ref={containerRef} className="h-full">
+        <WidgetState kind="loading" message="Loading Pi-hole…" />
       </div>
     );
   }
@@ -286,7 +286,8 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
   if (!isPublicView && configQuery.isError && !configMissing) {
     return (
       <div ref={containerRef} className="h-full">
-        <WidgetErrorState
+        <WidgetState
+          kind="error"
           message="Couldn’t load Pi-hole settings"
           onRetry={() => void configQuery.refetch()}
           retrying={configQuery.isFetching}
@@ -298,18 +299,13 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
   // Not configured
   if (!isPublicView && !piConfig) {
     return (
-      <div ref={containerRef} className="flex flex-col items-center justify-center gap-2 py-8 text-muted-foreground">
-        <Shield className="h-8 w-8 opacity-40" />
-        <span className="text-sm">Configure Pi-hole in widget settings</span>
-      </div>
-    );
-  }
-
-  // Loading
-  if (isLoading && !stats) {
-    return (
-      <div ref={containerRef} className="flex items-center justify-center py-8">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      <div ref={containerRef} className="h-full">
+        <WidgetState
+          kind="unconfigured"
+          icon={Shield}
+          message="No Pi-hole set up"
+          detail="Open widget settings to connect one."
+        />
       </div>
     );
   }
@@ -318,8 +314,9 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
   if (isError && !stats) {
     return (
       <div ref={containerRef} className="h-full">
-        <WidgetErrorState
-          message="Failed to reach Pi-hole"
+        <WidgetState
+          kind="error"
+          message="Couldn’t reach Pi-hole"
           onRetry={() => void (isPublicView ? publicQuery.refetch() : privateStats.refetch())}
           retrying={isPublicView ? publicQuery.isFetching : privateStats.isFetching}
         />
@@ -327,7 +324,21 @@ export function PiholeWidget({ widget }: WidgetDisplayProps) {
     );
   }
 
-  if (!stats) return <div ref={containerRef} />;
+  if (isLoading && !stats) {
+    return (
+      <div ref={containerRef} className="h-full">
+        <WidgetState kind="loading" message="Loading Pi-hole stats…" />
+      </div>
+    );
+  }
+
+  if (!stats) {
+    return (
+      <div ref={containerRef} className="h-full">
+        <WidgetState kind="empty" icon={Shield} message="No Pi-hole stats yet" />
+      </div>
+    );
+  }
 
   const layoutClass =
     statsLayout === 'stacked' ? 'flex-col' :

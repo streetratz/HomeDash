@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ExternalLink, Link as LinkIcon } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
-import { WidgetErrorState } from './WidgetErrorState.js';
+import { WidgetState } from './WidgetState.js';
 import type { AppShortcutsConfig, ShortcutView } from '../../state/dashboards.js';
 import { useShortcuts } from '../../state/appShortcutHooks.js';
 import { useIsPublicView } from '../../state/publicView.js';
@@ -117,15 +117,14 @@ export function AppShortcutsWidget({ widget }: WidgetDisplayProps) {
 
   if (query.isLoading) {
     return (
-      <div className="flex h-full items-center justify-center text-muted-foreground text-sm animate-pulse">
-        Loading…
-      </div>
+      <WidgetState kind="loading" message="Loading links…" />
     );
   }
 
   if (query.isError && !shortcuts) {
     return (
-      <WidgetErrorState
+      <WidgetState
+        kind="error"
         message="Couldn’t load links"
         onRetry={() => void query.refetch()}
         retrying={query.isFetching}
@@ -136,11 +135,13 @@ export function AppShortcutsWidget({ widget }: WidgetDisplayProps) {
 
   if (!shortcuts || shortcuts.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground text-sm" data-testid="app-shortcuts-empty">
-        <LinkIcon className="h-8 w-8 opacity-40" aria-hidden />
-        <span>No links yet</span>
-        {!isPublicView && <span className="text-xs">Open widget settings to add links</span>}
-      </div>
+      <WidgetState
+        kind="empty"
+        icon={LinkIcon}
+        message="No links yet"
+        detail={isPublicView ? undefined : 'Open widget settings to add links.'}
+        testId="app-shortcuts-empty"
+      />
     );
   }
 

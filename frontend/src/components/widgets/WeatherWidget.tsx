@@ -6,7 +6,8 @@
 import type { WidgetDisplayProps } from './registry.js';
 import type { WeatherConfig } from '../../state/dashboards.js';
 import { useWeather } from '../../hooks/useWeather.js';
-import { Sun, Moon, Cloud, CloudRain, CloudSnow, CloudLightning, CloudDrizzle, CloudFog } from 'lucide-react';
+import { Sun, Moon, Cloud, CloudRain, CloudSnow, CloudLightning, CloudDrizzle, CloudFog, MapPin } from 'lucide-react';
+import { WidgetState } from './WidgetState.js';
 import './weather-animations.css';
 
 /** Cloud SVG path used for floating cloud animations */
@@ -164,7 +165,7 @@ function WeatherIcon({ theme }: { theme: string }) {
 
 export function WeatherWidget({ widget }: WidgetDisplayProps) {
   const config = (widget.config ?? {}) as Partial<WeatherConfig>;
-  const { data, isLoading, error } = useWeather(
+  const { data, isLoading, isError, isFetching, refetch } = useWeather(
     config.latitude,
     config.longitude,
     config.temperatureUnit ?? 'C',
@@ -173,26 +174,30 @@ export function WeatherWidget({ widget }: WidgetDisplayProps) {
 
   if (config.latitude == null || config.longitude == null) {
     return (
-      <div className="flex h-full items-center justify-center text-muted-foreground text-sm" data-testid="weather-widget-empty">
-        No location configured
-      </div>
+      <WidgetState
+        kind="unconfigured"
+        icon={MapPin}
+        message="No location set up"
+        detail="Open widget settings to choose a location."
+        testId="weather-widget-empty"
+      />
     );
   }
 
-  if (isLoading) {
+  if (isError && !data) {
     return (
-      <div className="flex h-full items-center justify-center text-muted-foreground text-sm animate-pulse" data-testid="weather-widget-loading">
-        Loading weather…
-      </div>
+      <WidgetState
+        kind="error"
+        message="Couldn’t load the weather"
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+        testId="weather-widget-error"
+      />
     );
   }
 
-  if (error || !data) {
-    return (
-      <div className="flex h-full items-center justify-center text-danger-fg text-sm" data-testid="weather-widget-error">
-        Weather unavailable
-      </div>
-    );
+  if (isLoading || !data) {
+    return <WidgetState kind="loading" message="Loading weather…" testId="weather-widget-loading" />;
   }
 
   const isNight = data.isDay === false;

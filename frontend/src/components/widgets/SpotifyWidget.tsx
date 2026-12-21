@@ -17,16 +17,15 @@ import {
   Music,
   Search,
   Loader2,
-  ExternalLink,
   ListMusic,
   RefreshCw,
   Lock,
   ChevronDown,
-  AlertTriangle,
 } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import { Slider } from '../ui/slider.js';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetState } from './WidgetState.js';
 import {
   useSpotifyStatus,
   useNowPlaying,
@@ -576,34 +575,25 @@ export function SpotifyWidget({ widget }: WidgetDisplayProps) {
   // refetch keeps a working player on screen.
   if (statusError && !status) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-3 px-4" role="alert">
-        <AlertTriangle className="h-8 w-8 text-warning-fg" aria-hidden="true" />
-        <p className="text-xs text-muted-foreground text-center">
-          Couldn&apos;t check your Spotify connection. Make sure HomeDash is running, then try again.
-        </p>
-        <Button size="sm" variant="outline" onClick={() => void retryStatus()} disabled={statusRetrying}>
-          <RefreshCw className={`h-3 w-3 ${statusRetrying ? 'animate-spin' : ''}`} aria-hidden="true" />
-          Retry
-        </Button>
-      </div>
+      <WidgetState
+        kind="error"
+        message="Couldn’t check your Spotify connection"
+        detail="Make sure HomeDash is running, then try again."
+        onRetry={() => void retryStatus()}
+        retrying={statusRetrying}
+      />
     );
   }
 
   if (!connected) {
     return (
-      <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
-        <Music className="h-8 w-8 text-success-fg" aria-hidden="true" />
-        <p className="text-xs text-muted-foreground text-center">
-          Connect your Spotify account in Settings → Integrations
-        </p>
-        <a
-          href="/settings?tab=integrations"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success hover:bg-success/90 text-success-on text-xs font-medium transition-colors"
-        >
-          <ExternalLink className="h-3 w-3" />
-          Open Settings
-        </a>
-      </div>
+      <WidgetState
+        kind="unconfigured"
+        icon={Music}
+        message="Spotify isn’t connected"
+        detail="Connect your account in Settings → Integrations."
+        action={{ label: 'Open Settings', href: '/settings?tab=integrations' }}
+      />
     );
   }
 

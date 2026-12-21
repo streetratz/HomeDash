@@ -10,9 +10,9 @@
  */
 
 import { useState } from 'react';
-import { ImageOff, Loader2 } from 'lucide-react';
+import { Image as ImageIcon, ImageOff } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
-import { WidgetErrorState } from './WidgetErrorState.js';
+import { WidgetState } from './WidgetState.js';
 import type { PhotoFrameConfig } from '../../state/dashboards.js';
 import { usePhotoRotation } from '../../hooks/usePhotoFrame.js';
 
@@ -49,24 +49,25 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
 
   if (!config.sourceId) {
     return (
-      <div className="flex h-full items-center justify-center p-4 text-sm text-muted-foreground">
-        Configure a photo source in widget settings
-      </div>
+      <WidgetState
+        kind="unconfigured"
+        icon={ImageIcon}
+        message="No photo source set up"
+        detail="Open widget settings to choose one."
+      />
     );
   }
 
   if (isLoading) {
     return (
-      <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Loading photos…
-      </div>
+      <WidgetState kind="loading" message="Loading photos…" />
     );
   }
 
   if (isError) {
     return (
-      <WidgetErrorState
+      <WidgetState
+        kind="error"
         message="Couldn’t load photos"
         onRetry={() => void retry()}
         retrying={isRetrying}
@@ -77,10 +78,7 @@ export function PhotoFrameWidget({ widget }: WidgetDisplayProps) {
 
   if (imageCount === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-sm text-muted-foreground">
-        <ImageOff className="h-8 w-8 opacity-50" />
-        No images found in source
-      </div>
+      <WidgetState kind="empty" icon={ImageOff} message="No photos in this source" />
     );
   }
 

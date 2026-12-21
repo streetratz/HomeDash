@@ -1,0 +1,94 @@
+
+ RUN  v1.6.1 <repo>/frontend
+
+ ✓ tests/unit/useVisibility.test.ts  (5 tests) 9ms
+ ✓ src/hooks/__tests__/useDocker.test.ts  (17 tests) 89ms
+ ✓ src/components/sonos/__tests__/BrowsePanel.test.tsx  (12 tests) 318ms
+ ✓ tests/unit/collectionCalendar.test.tsx  (7 tests) 371ms
+ ✓ tests/unit/CollectionManager.test.tsx  (5 tests) 400ms
+ ✓ src/components/sonos/__tests__/FullScreenSonos.test.tsx  (2 tests) 230ms
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ tests/unit/CollectionStreamEditor.test.tsx  (7 tests) 475ms
+ ✓ src/components/settings/__tests__/CalendarSourceEditing.test.tsx  (3 tests) 200ms
+ ✓ src/components/widgets/__tests__/publicWidgetMode.test.tsx  (2 tests) 59ms
+ ✓ src/hooks/__tests__/useIdleDetection.test.ts  (8 tests) 15ms
+ ✓ tests/unit/agendaView.test.tsx  (3 tests) 149ms
+ ✓ src/state/__tests__/themeInit.test.tsx  (10 tests) 15ms
+ ✓ src/components/widgets/__tests__/DockerWidget.test.tsx  (3 tests) 41ms
+ ✓ src/state/__tests__/themeChange.test.tsx  (3 tests) 23ms
+ ✓ src/components/widgets/__tests__/SpotifyWidget.test.tsx  (4 tests) 84ms
+ ✓ src/components/__tests__/ScreensaverOverlay.test.tsx  (5 tests) 32ms
+ ✓ src/components/widgets/__tests__/SonosWidget.test.tsx  (2 tests) 98ms
+ ✓ src/components/widgets/__tests__/widgetSmoke.test.tsx  (56 tests) 1445ms
+ ✓ src/hooks/__tests__/useTextOverflow.test.ts  (7 tests) 14ms
+ ✓ src/components/widgets/__tests__/AppShortcutsWidget.test.tsx  (4 tests) 164ms
+ ✓ src/components/__tests__/PlaceholderConfigDialog.test.tsx  (3 tests) 305ms
+ ✓ src/components/settings/__tests__/SettingsSubNav.test.tsx  (3 tests) 152ms
+ ✓ src/hooks/__tests__/usePolledQuery.test.tsx  (4 tests) 46ms
+ ✓ src/components/widgets/__tests__/StocksConfigForm.ui.test.tsx  (1 test) 192ms
+ ✓ src/components/widgets/__tests__/WidgetState.test.tsx  (4 tests) 127ms
+ ✓ src/components/settings/__tests__/SettingsNav.test.tsx  (5 tests) 238ms
+ ✓ src/components/__tests__/WidgetErrorBoundary.test.tsx  (3 tests) 128ms
+ ✓ src/components/widgets/__tests__/DockerConnectionPicker.test.tsx  (2 tests) 118ms
+ ✓ src/components/widgets/__tests__/WidgetListEditor.test.tsx  (2 tests) 242ms
+ ✓ src/components/settings/__tests__/ManagementActionAccessibility.test.tsx  (2 tests) 219ms
+ ✓ src/components/__tests__/widgetVisibility.test.tsx  (3 tests) 70ms
+ ✓ src/hooks/__tests__/useLocalDay.test.ts  (7 tests) 8ms
+ ✓ src/pages/LoginPage.test.tsx  (12 tests) 126ms
+stderr | src/pages/LoginPage.test.tsx > LoginPage password visibility > reveals and re-masks the password without changing its value
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/state/__tests__/appShortcutHooks.test.ts  (1 test) 13ms
+ ✓ src/components/__tests__/WidgetRenderer.test.tsx  (2 tests) 135ms
+ ✓ src/components/__tests__/ChunkErrorBoundary.test.tsx  (4 tests) 28ms
+ ✓ src/hooks/__tests__/useStatusCheck.test.tsx  (2 tests) 89ms
+ ✓ src/components/ui/__tests__/scrimStack.test.tsx  (1 test) 152ms
+ ✓ tests/unit/collectionHooks.test.tsx  (7 tests) 3365ms
+ ✓ tests/unit/colorPickerTokens.test.tsx  (3 tests) 228ms
+ ✓ src/components/widgets/__tests__/ClockWidget.test.tsx  (2 tests) 17ms
+ ✓ src/components/sonos/__tests__/QueuePanel.test.tsx  (1 test) 175ms
+ ✓ tests/unit/CollectionExceptionEditor.test.tsx  (1 test) 157ms
+ ✓ src/components/widgets/__tests__/ShortcutIcon.test.tsx  (2 tests) 39ms
+ ✓ src/components/widgets/__tests__/WidgetPicker.ui.test.tsx  (1 test) 202ms
+stderr | src/components/__tests__/EmptyDashboard.test.tsx > EmptyDashboard > gives administrators a direct path to dashboard settings
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/components/__tests__/EmptyDashboard.test.tsx  (2 tests) 132ms
+ ✓ src/components/widgets/__tests__/IframeWidget.test.tsx  (2 tests) 43ms
+ ✓ src/lib/lucideIcons.test.ts  (1 test) 124ms
+ ✓ tests/unit/CollectionExplicitDatesEditor.test.tsx  (1 test) 107ms
+ ✓ tests/unit/themeTokens.test.ts  (103 tests) 12ms
+ ✓ tests/unit/browseServices.test.ts  (9 tests) 4ms
+ ✓ src/components/widgets/__tests__/WeatherWidget.test.tsx  (2 tests) 62ms
+ ✓ src/hooks/__tests__/useAdaptivePoll.test.ts  (9 tests) 4ms
+ ✓ tests/unit/polling.test.ts  (12 tests) 3ms
+ ✓ tests/unit/themeColor.test.ts  (7 tests) 2ms
+ ✓ tests/unit/collectionRestoreWarning.test.tsx  (1 test) 42ms
+ ✓ tests/unit/widgetContrast.test.ts  (75 tests) 7ms
+ ✓ src/components/settings/__tests__/settingsNavConfig.test.ts  (9 tests) 5ms
+ ✓ src/lib/format.test.ts  (30 tests) 2ms
+ ✓ src/components/sonos/__tests__/selectPreferredSonosGroup.test.ts  (5 tests) 2ms
+ ✓ tests/unit/collectionDates.test.ts  (5 tests) 2ms
+ ✓ src/components/settings/__tests__/WidgetsTab.test.tsx  (1 test) 136ms
+ ✓ tests/unit/collectionVisibility.test.tsx  (1 test) 1ms
+ ✓ src/components/widgets/__tests__/WidgetConfigControls.test.tsx  (1 test) 380ms
+ ✓ src/components/widgets/__tests__/registry.contract.test.ts  (18 tests) 5ms
+ ✓ tests/unit/collectionRefresh.test.tsx  (1 test) 2ms
+ ✓ src/lib/parse-yahoo-csv.test.ts  (4 tests) 3ms
+ ✓ tests/unit/settingsContrast.test.ts  (64 tests) 9ms
+ ✓ src/components/widgets/__tests__/WidgetPicker.test.ts  (4 tests) 5ms
+ ✓ src/components/settings/__tests__/SettingsDataState.test.tsx  (2 tests) 70ms
+ ✓ src/hooks/__tests__/usePhotoFrame.test.ts  (3 tests) 2ms
+ ✓ src/lib/calendarDates.test.ts  (1 test) 1ms
+ ✓ src/components/settings/__tests__/GroupsTab.test.ts  (1 test) 1ms
+ ✓ src/components/widgets/__tests__/StocksConfigForm.test.ts  (6 tests) 1ms
+ ✓ tests/unit/themeColourLint.test.ts  (10 tests) 271ms
+
+ Test Files  75 passed (75)
+      Tests  633 passed (633)
+   Start at  01:11:50
+   Duration  6.19s (transform 2.08s, setup 4ms, collect 13.16s, tests 12.24s, environment 24.38s, prepare 3.40s)

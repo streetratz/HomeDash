@@ -3,7 +3,9 @@
 
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { FileText } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetState } from './WidgetState.js';
 import type { MarkdownConfig } from '../../state/dashboards.js';
 
 export function MarkdownWidget({ widget }: WidgetDisplayProps) {
@@ -12,9 +14,13 @@ export function MarkdownWidget({ widget }: WidgetDisplayProps) {
 
   if (!content.trim()) {
     return (
-      <div className="flex h-full items-center justify-center text-muted-foreground text-sm" data-testid="markdown-widget-empty">
-        No content configured
-      </div>
+      <WidgetState
+        kind="unconfigured"
+        icon={FileText}
+        message="No content yet"
+        detail="Open widget settings to write some Markdown."
+        testId="markdown-widget-empty"
+      />
     );
   }
 

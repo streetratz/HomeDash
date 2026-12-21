@@ -4,6 +4,7 @@
  */
 
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetState } from './WidgetState.js';
 import { useUnifiStats, useUnifiConfig } from '../../state/unifiHooks.js';
 import type { UnifiWan, UnifiGateway } from '../../state/unifiHooks.js';
 import { Wifi, Router, Globe, ArrowDown, ArrowUp, ExternalLink, Cable, Shield, Network } from 'lucide-react';
@@ -227,7 +228,8 @@ export function UnifiWidget({ widget }: WidgetDisplayProps) {
   );
   const stats = isPublicView ? publicQuery.data?.data : privateQuery.data;
   const isLoading = isPublicView ? publicQuery.isLoading : privateQuery.isLoading;
-  const error = isPublicView ? publicQuery.error : privateQuery.error;
+  const isError = isPublicView ? publicQuery.isError : privateQuery.isError;
+  const activeQuery = isPublicView ? publicQuery : privateQuery;
 
   const displayConfig = (widget.config ?? {}) as UnifiDisplayConfig;
   const showDevice = displayConfig.showDevice !== false;
@@ -238,33 +240,33 @@ export function UnifiWidget({ widget }: WidgetDisplayProps) {
 
   if (!isPublicView && !config?.configured) {
     return (
-      <div className="flex h-full items-center justify-center p-4 text-sm text-muted-foreground">
-        <div className="text-center">
-          <Router className="mx-auto mb-2 h-8 w-8 opacity-40" />
-          <p>UniFi not configured</p>
-          <p className="text-xs mt-1">Open widget settings to connect</p>
-        </div>
-      </div>
+      <WidgetState
+        kind="unconfigured"
+        icon={Router}
+        message="No UniFi controller set up"
+        detail="Open widget settings to connect one."
+      />
+    );
+  }
+
+  if (isError && !stats) {
+    return (
+      <WidgetState
+        kind="error"
+        message="Couldn’t reach the UniFi controller"
+        onRetry={() => void activeQuery.refetch()}
+        retrying={activeQuery.isFetching}
+      />
     );
   }
 
   if (isLoading && !stats) {
-    return (
-      <div className="flex h-full items-center justify-center p-4">
-        <div className="animate-pulse text-sm text-muted-foreground">Loading network data...</div>
-      </div>
-    );
+    return <WidgetState kind="loading" message="Loading network data…" />;
   }
 
-  if (error && !stats) {
-    return (
-      <div className="flex h-full items-center justify-center p-4 text-sm text-danger-fg">
-        <p>Failed to connect to UniFi controller</p>
-      </div>
-    );
+  if (!stats) {
+    return <WidgetState kind="empty" icon={Router} message="No network data yet" />;
   }
-
-  if (!stats) return null;
 
   const consoleUrl = isPublicView ? undefined : config?.baseUrl;
   const isGrid = layout === 'grid';

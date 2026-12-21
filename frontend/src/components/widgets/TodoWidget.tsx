@@ -17,6 +17,8 @@ import {
 } from '../../state/todoHooks.js';
 import { TodoTaskItem } from '../TodoTaskItem.js';
 import { TodoAddInput } from '../TodoAddInput.js';
+import { ListTodo } from 'lucide-react';
+import { WidgetState } from './WidgetState.js';
 
 const DEFAULT_CONFIG: TodoWidgetConfig = {
   selectedListIds: [],
@@ -50,7 +52,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
   const cfg: TodoWidgetConfig = { ...DEFAULT_CONFIG, ...(widget.config as Partial<TodoWidgetConfig>) };
 
   const { data: lists } = useTodoLists();
-  const { items: allItems, isLoading, error } = useAllTodoItems(cfg.selectedListIds, cfg.showCompleted);
+  const { items: allItems, isLoading, isError, isRetrying, retry } = useAllTodoItems(cfg.selectedListIds, cfg.showCompleted);
   const createItem = useCreateItem();
   const updateItem = useUpdateItem();
   const deleteItem = useDeleteItem();
@@ -92,31 +94,31 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
     createItem.mutate({ listId, title });
   }
 
-  // ── Empty state ─────────────────────────────────────────────────────────
   if (cfg.selectedListIds.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        Configure widget to select lists
-      </div>
+      <WidgetState
+        kind="unconfigured"
+        icon={ListTodo}
+        message="No lists selected"
+        detail="Open widget settings to choose lists."
+      />
     );
   }
 
-  // ── Loading ─────────────────────────────────────────────────────────────
+  // Error before loading: a failed list must not hide behind one still loading.
+  if (isError) {
+    return (
+      <WidgetState
+        kind="error"
+        message="Couldn’t load tasks"
+        onRetry={() => void retry()}
+        retrying={isRetrying}
+      />
+    );
+  }
+
   if (isLoading) {
-    return (
-      <div className="flex h-full items-center justify-center text-sm text-muted-foreground animate-pulse">
-        Loading tasks…
-      </div>
-    );
-  }
-
-  // ── Error ───────────────────────────────────────────────────────────────
-  if (error) {
-    return (
-      <div className="flex h-full items-center justify-center text-sm text-danger-fg">
-        Failed to load tasks
-      </div>
-    );
+    return <WidgetState kind="loading" message="Loading tasks…" />;
   }
 
   // ── Grouped view ────────────────────────────────────────────────────────
@@ -168,9 +170,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
   return (
     <div className="flex h-full flex-col overflow-y-auto p-1">
       {visibleItems.length === 0 && (
-        <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-          No tasks yet
-        </div>
+        <WidgetState kind="empty" icon={ListTodo} message="No tasks yet" className="flex-1" />
       )}
       {visibleItems.map((item) => (
         <TodoTaskItem

@@ -3,7 +3,9 @@
  * with colored status indicators and response times.
  */
 
+import { Activity } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetState } from './WidgetState.js';
 import type { SystemStatusConfig, StatusCheckResult } from '../../state/dashboards.js';
 import { useStatusCheck } from '../../hooks/useStatusCheck.js';
 import { formatRelativeTime } from '../../lib/format.js';
@@ -32,38 +34,30 @@ export function SystemStatusWidget({ widget }: WidgetDisplayProps) {
 
   if (services.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center text-muted-foreground text-sm" data-testid="status-widget-empty">
-        No services configured
-      </div>
+      <WidgetState
+        kind="unconfigured"
+        icon={Activity}
+        message="No services set up"
+        detail="Open widget settings to add services to check."
+        testId="status-widget-empty"
+      />
     );
   }
 
   if (isError && !data) {
     return (
-      <div
-        role="alert"
-        className="flex h-full flex-col items-center justify-center gap-2 text-sm"
-        data-testid="status-widget-error"
-      >
-        <p className="text-muted-foreground">Couldn&apos;t check services</p>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-          className="rounded-md border border-border px-3 py-1 text-xs font-medium text-foreground transition-transform duration-150 ease-out hover:bg-muted active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {isFetching ? 'Retrying…' : 'Retry'}
-        </button>
-      </div>
+      <WidgetState
+        kind="error"
+        message="Couldn’t check services"
+        onRetry={() => void refetch()}
+        retrying={isFetching}
+        testId="status-widget-error"
+      />
     );
   }
 
   if (isLoading || !data) {
-    return (
-      <div className="flex h-full items-center justify-center text-muted-foreground text-sm animate-pulse" data-testid="status-widget-loading">
-        Checking…
-      </div>
-    );
+    return <WidgetState kind="loading" message="Checking services…" testId="status-widget-loading" />;
   }
 
   const results: StatusCheckResult[] = data.results;
