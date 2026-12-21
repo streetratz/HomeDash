@@ -1,20 +1,31 @@
 /**
- * 013-app-shortcuts / 030-shortcuts-single-link (US1):
- * App Shortcuts display widget with flexbox wrapping.
- * Icons maintain fixed size and reflow into rows.
- * Overflow adapts to container height: S=1-row scroll, M=2-row scroll, L=all visible.
+ * 078-links-widget (#70): the Links widget (`app_shortcuts`).
+ *
+ * Presets:
+ * - grid: icons reflow into rows; overflow adapts to container height
+ *   (S = 1-row scroll, M = 2-row scroll, L = all visible).
+ * - list: compact rows with icon and name.
+ * - hero: the first link as one large tile with optional subtitle and background.
  */
 
-import { createElement, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ExternalLink, Link as LinkIcon } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
 import type { AppShortcutsConfig, ShortcutView } from '../../state/dashboards.js';
 import { useShortcuts } from '../../state/appShortcutHooks.js';
-import { LayoutGrid, icons as lucideIcons } from 'lucide-react';
-import { isCdnIcon, parseCdnIcon, cdnIconUrl } from '../IconPicker.js';
 import { useIsPublicView } from '../../state/publicView.js';
 import { usePublicWidgetSnapshot } from '../../state/publicWidgets.js';
+import { ShortcutIcon } from './ShortcutIcon.js';
+import { resolveLinkBackground } from './linkBackgrounds.js';
 
-const DEFAULT_CONFIG: AppShortcutsConfig = { columns: 4, iconSize: 'md', showLabels: true };
+const DEFAULT_CONFIG: AppShortcutsConfig = {
+  preset: 'grid',
+  columns: 4,
+  iconSize: 'md',
+  showLabels: true,
+  subtitle: null,
+  background: null,
+};
 
 const ICON_SIZE_CLASS = { sm: 'h-8 w-8', md: 'h-10 w-10', lg: 'h-14 w-14' } as const;
 
@@ -100,15 +111,10 @@ export function AppShortcutsWidget({ widget }: WidgetDisplayProps) {
     widget.type,
     isPublicView,
   );
-  const data = isPublicView ? publicQuery.data?.data : privateQuery.data;
-  const isLoading = isPublicView ? publicQuery.isLoading : privateQuery.isLoading;
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const query = isPublicView ? publicQuery : privateQuery;
+  const shortcuts = (isPublicView ? publicQuery.data?.data : privateQuery.data)?.shortcuts;
 
-  const isMobile = useIsMobile();
-  const rowHeight = computeRowHeight(cfg.iconSize, cfg.showLabels);
-  const overflowMode = useOverflowMode(containerRef, rowHeight, isMobile);
-
-  if (isLoading) {
+  if (query.isLoading) {
     return (
       <div className="flex h-full items-center justify-center text-muted-foreground text-sm animate-pulse">
         Loading…
@@ -116,17 +122,100 @@ export function AppShortcutsWidget({ widget }: WidgetDisplayProps) {
     );
   }
 
-  const shortcuts = data?.shortcuts ?? [];
-
-  if (shortcuts.length === 0) {
+  if (query.isError && !shortcuts) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground text-sm" data-testid="app-shortcuts-empty">
-        <LayoutGrid className="h-8 w-8 opacity-40" />
-        <span>No shortcuts yet</span>
-        {!isPublicView && <span className="text-xs">Open widget settings to add shortcuts</span>}
+      <div role="alert" className="flex h-full flex-col items-center justify-center gap-2 text-sm" data-testid="links-error">
+        <p className="text-muted-foreground">Couldn&apos;t load links</p>
+        <button
+          type="button"
+          onClick={() => void query.refetch()}
+          disabled={query.isFetching}
+          className="rounded-md border border-border px-3 py-1 text-xs font-medium text-foreground transition-transform duration-150 ease-out hover:bg-muted active:scale-[0.97] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {query.isFetching ? 'Retrying…' : 'Retry'}
+        </button>
       </div>
     );
   }
+
+  if (!shortcuts || shortcuts.length === 0) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground text-sm" data-testid="app-shortcuts-empty">
+        <LinkIcon className="h-8 w-8 opacity-40" aria-hidden />
+        <span>No links yet</span>
+        {!isPublicView && <span className="text-xs">Open widget settings to add links</span>}
+      </div>
+    );
+  }
+
+  if (cfg.preset === 'list') return <LinksList shortcuts={shortcuts} />;
+  if (cfg.preset === 'hero') return <LinkHero shortcut={shortcuts[0] as ShortcutView} cfg={cfg} />;
+  return <LinksGrid shortcuts={shortcuts} cfg={cfg} />;
+}
+
+function LinksList({ shortcuts }: { shortcuts: ShortcutView[] }) {
+  return (
+    <ul className="flex h-full flex-col overflow-y-auto scrollbar-hide p-1" data-testid="links-list">
+      {shortcuts.map((shortcut) => (
+        <li key={shortcut.id}>
+          <a
+            href={shortcut.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex min-h-11 items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            title={shortcut.url}
+          >
+            <ShortcutIcon iconKey={shortcut.iconKey} iconUrl={shortcut.iconUrl} className="h-5 w-5 shrink-0" />
+            <span className="min-w-0 flex-1 truncate text-sm text-foreground/90 group-hover:text-foreground">
+              {shortcut.name}
+            </span>
+            <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function LinkHero({ shortcut, cfg }: { shortcut: ShortcutView; cfg: AppShortcutsConfig }) {
+  const bgStyle = resolveLinkBackground(cfg.background);
+  const onColour = bgStyle !== null;
+  return (
+    <a
+      href={shortcut.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group relative flex h-full flex-col items-center justify-center gap-2 overflow-hidden rounded-lg p-4 transition-[transform,filter] duration-150 ease-out hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      style={bgStyle ?? undefined}
+      title={shortcut.url}
+      data-testid="links-hero"
+    >
+      {onColour && <div className="absolute inset-0 bg-black/20" aria-hidden />}
+      <div className="relative flex aspect-square max-h-[60%] min-h-10 flex-1 items-center">
+        <ShortcutIcon
+          iconKey={shortcut.iconKey}
+          iconUrl={shortcut.iconUrl}
+          className={`h-full w-full ${onColour ? 'drop-shadow-md' : ''}`}
+          toneClassName={onColour ? 'text-white' : 'text-muted-foreground'}
+        />
+      </div>
+      <span className={`relative text-center text-sm font-medium leading-tight ${onColour ? 'text-white drop-shadow-sm' : ''}`}>
+        {shortcut.name}
+      </span>
+      {cfg.subtitle && (
+        <span className={`relative text-center text-xs leading-tight ${onColour ? 'text-white/85 drop-shadow-sm' : 'text-muted-foreground'}`}>
+          {cfg.subtitle}
+        </span>
+      )}
+    </a>
+  );
+}
+
+function LinksGrid({ shortcuts, cfg }: { shortcuts: ShortcutView[]; cfg: AppShortcutsConfig }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const isMobile = useIsMobile();
+  const rowHeight = computeRowHeight(cfg.iconSize, cfg.showLabels);
+  const overflowMode = useOverflowMode(containerRef, rowHeight, isMobile);
 
   const maxCols = Math.min(Math.max(cfg.columns, 2), 8);
   const cellWidth = ICON_CELL_WIDTH[cfg.iconSize] ?? ICON_CELL_WIDTH.md;
@@ -173,31 +262,15 @@ export function AppShortcutsWidget({ widget }: WidgetDisplayProps) {
             href={shortcut.url}
             target="_blank"
             rel="noopener noreferrer"
-            className={`group flex flex-col items-center justify-center gap-1 rounded-lg p-2 text-center shrink-0 transition-colors hover:bg-accent/50 active:scale-95 active:bg-accent/70 ${isSingleIcon ? 'h-full' : ''}`}
+            className={`group flex flex-col items-center justify-center gap-1 rounded-lg p-2 text-center shrink-0 transition-colors hover:bg-accent/50 active:scale-95 active:bg-accent/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSingleIcon ? 'h-full' : ''}`}
             style={{ flexBasis: isSingleIcon ? undefined : cellWidth }}
             title={shortcut.url}
           >
-            {shortcut.iconKey && isCdnIcon(shortcut.iconKey) ? (
-              <img
-                src={cdnIconUrl(parseCdnIcon(shortcut.iconKey))}
-                alt=""
-                className={`${iconCls} rounded object-contain transition-transform group-hover:scale-105`}
-                loading="lazy"
-                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-              />
-            ) : shortcut.iconKey && shortcut.iconKey in lucideIcons ? (
-              createElement(lucideIcons[shortcut.iconKey as keyof typeof lucideIcons], { className: `${iconCls} text-muted-foreground transition-transform group-hover:scale-105` })
-            ) : shortcut.iconUrl ? (
-              <img
-                src={shortcut.iconUrl}
-                alt=""
-                className={`${iconCls} rounded object-contain transition-transform group-hover:scale-105`}
-                loading="lazy"
-                onError={(e) => { e.currentTarget.style.display = 'none'; }}
-              />
-            ) : (
-              <LayoutGrid className={`${iconCls} text-muted-foreground/50 transition-transform group-hover:scale-105`} />
-            )}
+            <ShortcutIcon
+              iconKey={shortcut.iconKey}
+              iconUrl={shortcut.iconUrl}
+              className={`${iconCls} transition-transform group-hover:scale-105`}
+            />
             {cfg.showLabels && (
               <span className="max-w-full truncate text-xs leading-tight">{shortcut.name}</span>
             )}

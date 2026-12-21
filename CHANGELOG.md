@@ -41,6 +41,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **One Links widget** (#70): Links List, Single Link and App Shortcuts are now
+  one **Links** widget with three styles: an icon grid, a compact list, or one
+  large hero tile with an optional subtitle and background. If its links can't
+  load, it shows an error with Retry instead of looking empty.
+  - **Upgrade note**: migration `0036` converts existing widgets automatically
+    and keeps their links, order and icons. A vertical Links List becomes the
+    list style; a horizontal one becomes the grid style with small icons. A
+    Single Link becomes the hero style; one without a URL becomes an empty Links
+    widget. Converted widgets stay visible on public dashboards. Importing an
+    older export converts these widgets the same way. To go back to an earlier
+    version with the old widgets, restore a backup taken before upgrading.
+
 - **Spotify widget errors** (#72): if HomeDash can't check the Spotify
   connection, the widget now says so and offers Retry, instead of asking you to
   connect again. If playback fails, a banner offers Reconnect when Spotify has
@@ -79,14 +91,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   real HomeDash version.
 - **Iframe widget** (#33) — Most sites block embedding, so the Iframe widget
   now shows a card that opens the page in a new tab. It is hidden from the
-  widget picker; existing Iframe widgets keep working. Use **Single Link** for
-  new links.
+  widget picker; existing Iframe widgets keep working. Use **Links** (hero style)
+  for new links.
 - **API**: `GET /api/user/preferences` adds `fallbackDashboardId`, the dashboard
   shown when no preference is set for the current device.
 - **Stocks** (#47) — Removed the Show Sparklines and Reduce polling off-hours
   toggles, which had no effect. Stored values are kept.
 
 ### Removed
+
+- **Links List and Single Link widget types** (#70): replaced by the Links
+  widget (see Changed). The API no longer accepts `links_list` or `single_link`
+  when creating widgets or saving layouts, and the links endpoints are removed:
+  `POST /api/admin/widgets/:widgetId/links`,
+  `PUT /api/admin/widgets/:widgetId/links/reorder`, and
+  `PUT` / `DELETE /api/admin/links/:linkId`. Manage links through the App
+  Shortcuts API instead.
 
 - **Spotify in-browser player** (#72): the "this dashboard" Spotify device and
   "Play here" button are gone. They depended on the Spotify Web Playback SDK,

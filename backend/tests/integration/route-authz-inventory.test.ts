@@ -116,6 +116,14 @@ describe('route authorization inventory (#74)', () => {
     expect(routes.map((r) => r.key)).not.toContain('POST /api/spotify/token');
   });
 
+  it('no longer registers the retired link CRUD routes (#70)', () => {
+    const keys = routes.map((r) => r.key);
+    expect(keys).not.toContain('POST /api/admin/widgets/:widgetId/links');
+    expect(keys).not.toContain('PUT /api/admin/links/:linkId');
+    expect(keys).not.toContain('DELETE /api/admin/links/:linkId');
+    expect(keys).not.toContain('PUT /api/admin/widgets/:widgetId/links/reorder');
+  });
+
   it('keeps allowlists free of stale entries', () => {
     const keys = new Set(routes.map((r) => r.key));
     expect(

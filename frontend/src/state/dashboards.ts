@@ -69,11 +69,6 @@ export interface DashboardView {
   placeholders: PlaceholderView[];
 }
 
-/** Config shape for links_list widget type. */
-export interface LinksListConfig {
-  layout?: 'vertical' | 'horizontal';
-}
-
 // ── Per-widget-type config interfaces (002-widget-management) ─────────────────
 
 export interface ClockConfig {
@@ -129,12 +124,20 @@ export interface PhotoFrameConfig {
   showCaption?: boolean | undefined;
 }
 
-// ── App Shortcuts config (013-app-shortcuts) ─────────────────────────────────
+// ── Links widget config (013-app-shortcuts, 078-links-widget) ───────────────
 
+export type LinksPreset = 'grid' | 'list' | 'hero';
+
+/** Config for the Links widget (`app_shortcuts`). */
 export interface AppShortcutsConfig {
+  preset: LinksPreset;
   columns: number;
   iconSize: 'sm' | 'md' | 'lg';
   showLabels: boolean;
+  /** Hero preset only. */
+  subtitle: string | null;
+  /** Hero preset only: gradient preset key (gradient-*), hex colour, or null. */
+  background: string | null;
 }
 
 export interface ShortcutView {
@@ -166,15 +169,6 @@ export interface ShortcutListResponse {
 }
 
 // ── Single-Link widget config (030-shortcuts-single-link) ─────────────────────
-
-export interface SingleLinkConfig {
-  url: string;
-  label: string;
-  iconKey: string | null;
-  subtitle: string | null;
-  /** Hex colour (#rrggbb), gradient preset key (gradient-*), or null for default */
-  background: string | null;
-}
 
 // ── Ephemeral response types ──────────────────────────────────────────────────
 

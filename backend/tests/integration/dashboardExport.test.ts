@@ -6,7 +6,7 @@
  * - 404 for non-existent dashboard ID
  * - 200 with correct headers and export shape
  * - Dashboard with zero placeholders
- * - Full nested data (placeholders, widgets, links)
+ * - Full nested data (placeholders, Links widget, shortcuts)
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -147,7 +147,7 @@ describe('Dashboard Export', () => {
     expect(body.placeholders).toEqual([]);
   });
 
-  it('exports full nested data (placeholders, widgets, links)', async () => {
+  it('exports full nested data (placeholders, Links widget, shortcuts)', async () => {
     // 1. Create dashboard
     const createRes = await testApp.request
       .post('/api/admin/dashboards')
@@ -167,23 +167,23 @@ describe('Dashboard Export', () => {
     expect(phRes.status).toBe(201);
     const ph = phRes.body as { id: string; stableKey: string };
 
-    // 3. Create widget (links_list type)
+    // 3. Create a Links (app_shortcuts) widget
     const wRes = await testApp.request
       .post(`/api/admin/placeholders/${ph.id}/widgets`)
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken))
       .set('Content-Type', 'application/json')
-      .send({ type: 'links_list', orderIndex: 0, configJson: '{"layout":"horizontal"}' });
+      .send({ type: 'app_shortcuts', orderIndex: 0, configJson: '{"preset":"list"}' });
     expect(wRes.status).toBe(201);
-    const widget = wRes.body as { id: string };
+    const widget = wRes.body as { id: string; configJson: string };
 
-    // 4. Create link
+    // 4. Create a shortcut
     const linkRes = await testApp.request
-      .post(`/api/admin/widgets/${widget.id}/links`)
+      .post(`/api/admin/app-shortcuts/${widget.id}/shortcuts`)
       .set('Cookie', sessionCookie)
       .set(csrfHeader(csrfToken))
       .set('Content-Type', 'application/json')
-      .send({ title: 'GitHub', url: 'https://github.com', iconKey: 'github' });
+      .send({ name: 'GitHub', url: 'https://github.com', iconKey: 'github' });
     expect(linkRes.status).toBe(201);
 
     // 5. Export and verify
@@ -208,12 +208,14 @@ describe('Dashboard Export', () => {
           type: string;
           orderIndex: number;
           configJson: string;
-          links?: Array<{
-            title: string;
+          links?: unknown[];
+          shortcuts?: Array<{
+            name: string;
             url: string;
             iconKey: string | null;
-            iconOverrideKey: string | null;
+            pingEnabled: boolean;
             orderIndex: number;
+            groupIndex: number | null;
           }>;
         }>;
         links?: Array<{
@@ -246,22 +248,28 @@ describe('Dashboard Export', () => {
     // Widgets
     expect(expPh.widgets).toHaveLength(1);
     const expW = expPh.widgets[0]!;
-    expect(expW.type).toBe('links_list');
+    expect(expW.type).toBe('app_shortcuts');
     expect(expW.orderIndex).toBe(0);
-    expect(expW.configJson).toBe('{"layout":"horizontal"}');
+    expect(expW.configJson).toBe(widget.configJson);
+    expect(JSON.parse(expW.configJson)).toMatchObject({ preset: 'list' });
     expect(expW).not.toHaveProperty('id');
     expect(expW).not.toHaveProperty('placeholderId');
 
-    // Links (v2: attached per-widget, not per-placeholder)
-    expect(expW.links).toHaveLength(1);
-    const expL = expW.links![0]!;
-    expect(expL.title).toBe('GitHub');
-    expect(expL.url).toBe('https://github.com');
-    expect(expL.iconKey).toBe('github');
-    expect(expL.iconOverrideKey).toBeNull();
-    expect(expL.orderIndex).toBe(0);
-    expect(expL).not.toHaveProperty('id');
-    expect(expL).not.toHaveProperty('widgetInstanceId');
+    // Links are exported as per-widget shortcuts; no legacy link arrays remain.
+    expect(expW).not.toHaveProperty('links');
+    expect(expPh).not.toHaveProperty('links');
+    expect(expW.shortcuts).toEqual([
+      {
+        name: 'GitHub',
+        url: 'https://github.com',
+        iconKey: 'github',
+        iconAssetId: null,
+        iconOverrideAssetId: null,
+        pingEnabled: false,
+        orderIndex: 0,
+        groupIndex: null,
+      },
+    ]);
   });
 
   it('duplicates widgets as hidden without exporting the source principal', async () => {

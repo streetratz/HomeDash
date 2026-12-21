@@ -15,11 +15,9 @@ export const WIDGET_TYPES = [
   'clock',
   'docker',
   'iframe',
-  'links_list',
   'markdown',
   'photo_frame',
   'pihole',
-  'single_link',
   'sonos_music',
   'spotify',
   'stocks',
@@ -206,12 +204,6 @@ export const BirthdayExportQuerySchema = z.object({
 
 // ─── Per-widget-type config schemas (002-widget-management) ──────────────────
 
-export const LinksListConfigSchema = z
-  .object({
-    layout: z.enum(['vertical', 'horizontal']).default('vertical'),
-  })
-  .strict();
-
 export const ClockConfigSchema = z
   .object({
     timezone: z
@@ -319,9 +311,12 @@ const ImportConnectionSchema = z.object({
   sortOrder: z.number().int().min(0),
 });
 
+/** 078 (#70): retired types that imports still accept and convert to Links. */
+export const LEGACY_LINK_WIDGET_TYPES = ['links_list', 'single_link'] as const;
+
 const ImportWidgetSchema = z
   .object({
-    type: WidgetTypeSchema,
+    type: z.enum([...WIDGET_TYPES, ...LEGACY_LINK_WIDGET_TYPES]),
     orderIndex: z.number().int().min(0),
     configJson: z.string().max(100_000),
     links: z.array(ImportLinkSchema).max(200).optional(),
@@ -420,7 +415,6 @@ export const CalendarConfigSchema = z
 
 /** Maps widget type → config Zod schema for server-side validation */
 export const widgetConfigSchemas: Record<string, z.ZodSchema> = {
-  links_list: LinksListConfigSchema,
   clock: ClockConfigSchema,
   markdown: MarkdownConfigSchema,
   iframe: IframeConfigSchema,
@@ -517,9 +511,18 @@ widgetConfigSchemas['todo'] = TodoConfigSchema;
 
 export const AppShortcutsConfigSchema = z
   .object({
+    preset: z.enum(['grid', 'list', 'hero']).default('grid'),
     columns: z.number().int().min(2).max(8).default(4),
     iconSize: z.enum(['sm', 'md', 'lg']).default('md'),
     showLabels: z.boolean().default(true),
+    /** Hero preset only. */
+    subtitle: z.string().max(200).nullable().default(null),
+    /** Hero preset only: a gradient preset name or a hex colour. */
+    background: z
+      .string()
+      .regex(/^(gradient-[a-z]+|#[0-9a-fA-F]{3,8})$/)
+      .nullable()
+      .default(null),
   })
   .strict();
 
@@ -826,24 +829,6 @@ export const PiholeDisplayConfigSchema = z
   .strict();
 
 widgetConfigSchemas['pihole'] = PiholeDisplayConfigSchema;
-
-// ─── Single-Link widget schema (030-shortcuts-single-link) ──────────────────
-
-export const SingleLinkDisplayConfigSchema = z
-  .object({
-    url: z
-      .string()
-      .url()
-      .refine((u) => /^https?:\/\//i.test(u), { message: 'Only http/https URLs are allowed' })
-      .or(z.literal('')),
-    label: z.string().max(100).default(''),
-    iconKey: z.string().max(200).nullable().default(null),
-    subtitle: z.string().max(200).nullable().default(null),
-    background: z.string().max(200).nullable().default(null),
-  })
-  .strict();
-
-widgetConfigSchemas['single_link'] = SingleLinkDisplayConfigSchema;
 
 // ─── UniFi Network widget schemas (023-unifi-widget) ────────────────────────
 

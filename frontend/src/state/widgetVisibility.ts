@@ -12,8 +12,6 @@ export const INTRINSIC_PUBLIC_WIDGET_TYPES = new Set([
   'clock',
   'weather',
   'calendar',
-  'links_list',
-  'single_link',
   'markdown',
   'iframe',
   'photo_frame',

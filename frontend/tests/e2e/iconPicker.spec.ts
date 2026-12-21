@@ -7,7 +7,8 @@
  *  - (T023) If IconPicker is accessible, search performance is under 200ms
  *
  * NOTE: The IconPicker dialog is not yet wired into the main dashboard view.
- * These tests verify icon _rendering_ on the links_list widget instead.
+ * These tests verify icon _rendering_ on the Links widget instead. The fixture
+ * is a legacy v1 `links_list` export, which import converts to `app_shortcuts`.
  * Performance test for the IconPicker dialog is skipped until it's accessible
  * from the E2E flow.
  */
@@ -21,7 +22,7 @@ import { randomUUID } from 'node:crypto';
 // ---------------------------------------------------------------------------
 
 /**
- * Create a dashboard with a links_list widget containing two links:
+ * Import a legacy links_list dashboard (converted to a Links widget) with two links:
  * one with a valid Lucide iconKey and one without (null).
  * Sets it as the user's preferred web dashboard.
  */
@@ -118,7 +119,7 @@ async function cleanupDashboard(page: Page, csrf: string, dashboardId: string): 
 // Tests
 // ---------------------------------------------------------------------------
 
-test.describe('Icon rendering on links_list widget (T020)', () => {
+test.describe('Icon rendering on the Links widget (T020)', () => {
   test('link with iconKey renders a non-Globe icon; link without iconKey renders Globe', async ({
     page,
     csrfToken,

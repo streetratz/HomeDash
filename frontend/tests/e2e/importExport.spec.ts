@@ -123,7 +123,7 @@ test.describe('Dashboard Import/Export E2E (T022)', () => {
         dashboard: { name: string; applicability: string };
         placeholders: Array<{
           stableKey: string;
-          widgets: Array<{ links?: unknown[] }>;
+          widgets: Array<{ type: string; shortcuts?: unknown[] }>;
           links?: unknown[];
         }>;
       };
@@ -133,9 +133,12 @@ test.describe('Dashboard Import/Export E2E (T022)', () => {
       expect(exported.dashboard.applicability).toBe('both');
       expect(exported.placeholders).toHaveLength(1);
       expect(exported.placeholders[0]!.widgets.length).toBeGreaterThan(0);
-      expect(
-        exported.placeholders[0]!.widgets.flatMap((widget) => widget.links ?? []),
-      ).not.toHaveLength(0);
+      // The v1 placeholder link is converted into a Links widget on import.
+      const linksWidget = exported.placeholders[0]!.widgets.find(
+        (widget) => widget.type === 'app_shortcuts',
+      );
+      expect(linksWidget).toBeDefined();
+      expect(linksWidget!.shortcuts).toHaveLength(1);
 
       // --- Import the exported file ---
       // Open import dialog
