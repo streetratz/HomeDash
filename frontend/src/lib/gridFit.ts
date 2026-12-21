@@ -4,7 +4,8 @@
  * `fit` dashboards measure the space they have and pick the largest breakpoint
  * whose layout still fits with comfortable tiles, shrinking tiles from 180 px
  * towards MIN_FIT_CELL before falling back to a narrower breakpoint. `fixed`
- * dashboards keep the original 180 px canvas for wall displays.
+ * dashboards keep the original 180 px canvas for wall displays. `kiosk` (#10)
+ * fits the lg layout into the viewport's width and height.
  */
 
 export type GridBreakpoint = 'lg' | 'md' | 'sm' | 'xs' | 'xxs';
@@ -42,6 +43,10 @@ function cellFor(width: number, cols: number): number {
 
 function rightEdge(layout: readonly GridItem[]): number {
   return Math.max(1, ...layout.map((item) => item.x + item.w));
+}
+
+function bottomEdge(layout: readonly GridItem[]): number {
+  return Math.max(1, ...layout.map((item) => item.y + item.h));
 }
 
 /**
@@ -113,12 +118,23 @@ export interface GridFit {
  */
 export function chooseGridFit(options: {
   width: number;
+  /** Visible height in px; only `kiosk` uses it. */
+  height?: number;
   layouts: Record<GridBreakpoint, readonly GridItem[]>;
-  mode: 'fit' | 'fixed';
+  mode: 'fit' | 'fixed' | 'kiosk';
   isEditing: boolean;
 }): GridFit {
-  const { width, layouts, mode, isEditing } = options;
+  const { width, height = 0, layouts, mode, isEditing } = options;
   const lgUsed = rightEdge(layouts.lg);
+
+  if (mode === 'kiosk') {
+    // Every tile in view on a wall display: shrink to fit the rows too,
+    // but never below the editing minimum.
+    const rows = bottomEdge(layouts.lg);
+    const byHeight = height > 0 ? Math.floor((height - (rows + 1) * GAP) / rows) : CELL_SIZE;
+    const cell = Math.max(MIN_EDIT_CELL, Math.min(cellFor(width, lgUsed), byHeight));
+    return { breakpoint: 'lg', cols: lgUsed, cell, width: gridWidth(lgUsed, cell) };
+  }
 
   if (mode === 'fixed') {
     const cols = isEditing ? COLS.lg : lgUsed;

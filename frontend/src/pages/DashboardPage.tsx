@@ -20,17 +20,12 @@ import { PublicViewProvider } from '../state/publicView.js';
 import { EmptyDashboard } from '../components/EmptyDashboard.js';
 import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary.js';
 import { Button } from '../components/ui/button.js';
-import { useBootstrap } from '../state/bootstrap.js';
-import { useDashboard, type DashboardView } from '../state/dashboards.js';
+import { useActiveDashboard } from '../state/useActiveDashboard.js';
 import { useEditMode } from '../state/useEditMode.js';
 import { apiClient, setCsrfToken } from '../lib/apiClient.js';
 import { queryClient } from '../state/queryClient.js';
 import { useIdleDetection } from '../hooks/useIdleDetection.js';
 import { ScreensaverActiveContext } from '../hooks/useScreensaverActive.js';
-import {
-  useUserPreferences,
-  useInitTheme,
-} from '../state/settings.js';
 
 // #50: the widget editor and the screensaver are only fetched when first used.
 const PlaceholderConfigDialog = lazy(() =>
@@ -45,50 +40,8 @@ const ScreensaverOverlay = lazy(() =>
 export function DashboardPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { bootstrap, isReady, isFirstRun, isAuthenticated, isAuthLoading, user } =
-    useBootstrap();
-
-  // Load user preferences when authenticated (provides theme + preferred dashboard)
-  const prefsQuery = useUserPreferences({ enabled: isAuthenticated });
-  const serverTheme = prefsQuery.data?.themeMode ?? null;
-
-  // Determine preferred dashboard ID for authenticated users
-  const deviceContext = bootstrap?.deviceContext ?? 'web';
-  const preferredDashboardId = useMemo(() => {
-    if (!isAuthenticated || !prefsQuery.data) return null;
-    const preferred =
-      deviceContext === 'mobile' ? prefsQuery.data.mobileDashboardId : prefsQuery.data.webDashboardId;
-    return preferred ?? prefsQuery.data.fallbackDashboardId ?? null;
-  }, [isAuthenticated, prefsQuery.data, deviceContext]);
-
-  // Authenticated views must always load the protected dashboard representation.
-  // The public bootstrap copy is intentionally pruned and cannot be reused even
-  // when it references the same dashboard id.
-  const bootstrapDashboardId = bootstrap?.dashboard?.id ?? null;
-  const authenticatedDashboardId = preferredDashboardId ?? bootstrapDashboardId;
-  const needsOverride = isAuthenticated && !!authenticatedDashboardId;
-  const overrideQuery = useDashboard(authenticatedDashboardId, { enabled: needsOverride });
-
-  // Resolve which dashboard to display
-  const activeDashboard: DashboardView | null = useMemo(() => {
-    if (isAuthenticated) return overrideQuery.data ?? null;
-    return bootstrap?.dashboard ?? null;
-  }, [isAuthenticated, overrideQuery.data, bootstrap?.dashboard]);
-
-  const isDashboardLoading =
-    !isReady ||
-    isAuthLoading ||
-    (isAuthenticated && prefsQuery.isLoading) ||
-    (needsOverride && overrideQuery.isLoading);
-
-  useInitTheme(serverTheme);
-
-  // Redirect to first-run page when no admin account exists yet
-  useEffect(() => {
-    if (isReady && isFirstRun) {
-      navigate('/first-run', { replace: true });
-    }
-  }, [isReady, isFirstRun, navigate]);
+  const { bootstrap, isReady, isAuthenticated, user, activeDashboard, isDashboardLoading } =
+    useActiveDashboard();
 
   async function handleLogout() {
     try {

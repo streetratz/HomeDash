@@ -93,6 +93,8 @@ interface DashboardGridProps {
   onPlaceholderEdit?: (stableKey: string) => void;
   onPlaceholderDelete?: (stableKey: string) => void;
   onPhoneOrderChange?: (orderedKeys: readonly string[]) => void;
+  /** #10: fit the lg layout to the visible width and height (read-only). */
+  kiosk?: boolean;
 }
 
 export function DashboardGrid({
@@ -105,6 +107,7 @@ export function DashboardGrid({
   onPlaceholderEdit,
   onPlaceholderDelete,
   onPhoneOrderChange,
+  kiosk = false,
 }: DashboardGridProps) {
   const { backgroundType, backgroundColor, backgroundUrl, backgroundDisplayMode } = dashboard;
 
@@ -146,22 +149,36 @@ export function DashboardGrid({
   // Measure the space the grid can use (the outer wrapper never depends on the grid's width).
   const outerRef = useRef<HTMLDivElement>(null);
   const [availableWidth, setAvailableWidth] = useState(() => window.innerWidth);
+  // Kiosk only: viewport height below the grid's top edge.
+  const [availableHeight, setAvailableHeight] = useState(0);
   useLayoutEffect(() => {
     const el = outerRef.current;
     if (!el) return;
     const measure = () => {
       if (el.clientWidth > 0) setAvailableWidth(el.clientWidth);
+      if (kiosk) setAvailableHeight(Math.max(0, window.innerHeight - el.getBoundingClientRect().top));
     };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    if (kiosk) window.addEventListener('resize', measure);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [kiosk]);
 
+  const layoutMode = kiosk ? 'kiosk' : dashboard.layoutMode;
   const fit = useMemo(
-    () => chooseGridFit({ width: availableWidth, layouts, mode: dashboard.layoutMode, isEditing }),
-    [availableWidth, layouts, dashboard.layoutMode, isEditing],
+    () =>
+      chooseGridFit({
+        width: availableWidth,
+        height: availableHeight,
+        layouts,
+        mode: layoutMode,
+        isEditing,
+      }),
+    [availableWidth, availableHeight, layouts, layoutMode, isEditing],
   );
   const activeBreakpoint = fit.breakpoint;
 
@@ -250,11 +267,11 @@ export function DashboardGrid({
       ref={outerRef}
       className="w-full min-h-full overflow-x-auto"
       style={backgroundStyle}
-      data-layout-mode={dashboard.layoutMode}
+      data-layout-mode={layoutMode}
       data-breakpoint={activeBreakpoint}
     >
     <div
-      className={`relative min-h-full ${isEditing ? 'ring-2 ring-dashed ring-info/50' : ''}`}
+      className={`relative min-h-full ${kiosk ? 'mx-auto' : ''} ${isEditing ? 'ring-2 ring-dashed ring-info/50' : ''}`}
       style={{ width: `${fit.width}px` }}
       data-testid="dashboard-grid"
     >

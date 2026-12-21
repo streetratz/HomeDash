@@ -201,6 +201,29 @@ Docker, Spotify, Todo, System Status, and unrecognized widget types remain
 private. Public responses never include integration credentials, account
 identity, management metadata, or mutation controls.
 
+## Kiosk Mode
+
+Open `/kiosk` (for example `http://homedash.local:3000/kiosk`) in the browser
+of a wall-mounted touch display. It is designed for 1920×1200 landscape
+screens and also works on 10-inch Raspberry Pi-class panels.
+
+- It shows the signed-in user's **web** dashboard, or the public dashboard
+  when nobody is signed in. Sign in once in the kiosk browser to show private
+  widgets.
+- The whole dashboard is scaled to fit the screen, with no sideways
+  scrolling. A short top bar has **Sleep** and **Exit kiosk** buttons.
+- **Sleep schedule:** the display sleeps from 23:00 to 06:00 local time by
+  default. Each display sets its own times in the URL:
+  `/kiosk?sleep=22:30&wake=07:00`, or `/kiosk?sleep=off` to stay awake.
+  While asleep it shows a dim clock on a near-black screen and widgets stop
+  polling. Tap the screen to wake it for five minutes.
+- While awake it asks the browser to keep the screen on (Screen Wake Lock).
+  Browsers can't switch a monitor off or on; to power the panel down, use the
+  host's own tools (for example a cron job on the Raspberry Pi).
+- If the HomeDash server can't be reached, the last dashboard stays on screen
+  with a **Reconnecting** notice. Everything refreshes once the server answers
+  again.
+
 ## Docker Connections
 
 Docker hosts are configured in **Settings → Integrations → Docker**. A widget

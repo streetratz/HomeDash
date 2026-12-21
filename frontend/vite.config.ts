@@ -67,6 +67,10 @@ export default defineConfig({
         target: 'http://localhost:3000',
         changeOrigin: true,
       },
+      '/readyz': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
       '/favicon.ico': {
         target: 'http://localhost:3000',
         changeOrigin: true,
