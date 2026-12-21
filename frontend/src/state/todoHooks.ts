@@ -78,8 +78,12 @@ export function useAllTodoItems(listIds: string[], includeCompleted = true) {
   const isLoading = results.some((r) => r.isLoading);
   const error = results.find((r) => r.error)?.error ?? null;
   const items = results.flatMap((r) => r.data ?? []);
+  const failed = results.filter((r) => r.isError);
+  // Retry only the failed lists; a list still loading must not read as "Retrying…".
+  const isRetrying = failed.some((r) => r.isFetching);
+  const retry = () => Promise.all(failed.map((r) => r.refetch()));
 
-  return { items, isLoading, error };
+  return { items, isLoading, isError: failed.length > 0, error, isRetrying, retry };
 }
 
 // ── List mutations ────────────────────────────────────────────────────────────

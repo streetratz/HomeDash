@@ -8,10 +8,11 @@
  * - Auto-refresh via polling
  */
 
-import { Play, RotateCcw, Server, Square } from 'lucide-react';
+import { Container, Play, RotateCcw, Server, Square } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../ui/button.js';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetState } from './WidgetState.js';
 import type { DockerConfig } from '../../state/dashboards.js';
 import { WidgetSkeleton } from './WidgetSkeleton.js';
 import {
@@ -186,20 +187,34 @@ const ERROR_COPY: Record<DockerErrorKind, { title: string; hint: string }> = {
   unknown: { title: 'Docker unavailable', hint: '' },
 };
 
-function DockerWidgetError({ error, fill = true }: { error: unknown; fill?: boolean }) {
+function DockerWidgetError({
+  error,
+  fill = true,
+  onRetry,
+  retrying,
+}: {
+  error: unknown;
+  fill?: boolean;
+  onRetry: () => void;
+  retrying: boolean;
+}) {
   const { kind, message } = classifyDockerError(error);
   const copy = ERROR_COPY[kind] ?? ERROR_COPY.unknown;
 
   return (
-    <div
-      className={`flex flex-col items-center justify-center gap-1 p-4 text-center ${
-        fill ? 'h-full' : 'min-h-28'
-      }`}
-    >
-      <p className="text-sm font-medium text-danger-fg">{copy.title}</p>
-      {copy.hint && <p className="text-xs text-muted-foreground">{copy.hint}</p>}
-      <p className="max-w-full break-words text-[10px] text-muted-foreground">{message}</p>
-    </div>
+    <WidgetState
+      kind="error"
+      message={copy.title}
+      detail={
+        <>
+          {copy.hint && <span className="block">{copy.hint}</span>}
+          <span className="mt-1 block text-[10px]">{message}</span>
+        </>
+      }
+      fill={fill}
+      onRetry={onRetry}
+      retrying={retrying}
+    />
   );
 }
 
@@ -218,7 +233,7 @@ function DockerHostSection({
   showControls: boolean;
   showHostHeader: boolean;
 }) {
-  const { data, isLoading, error } = useDockerContainers(
+  const { data, isLoading, error, refetch, isFetching } = useDockerContainers(
     widgetInstanceId,
     host.connectionId,
     pollIntervalSeconds,
@@ -249,18 +264,22 @@ function DockerHostSection({
         </div>
       )}
 
-      {isLoading ? (
+      {error && !data ? (
+        <DockerWidgetError
+          error={error}
+          fill={!showHostHeader}
+          onRetry={() => void refetch()}
+          retrying={isFetching}
+        />
+      ) : isLoading ? (
         <WidgetSkeleton variant="list" rows={showHostHeader ? 2 : 4} />
-      ) : error ? (
-        <DockerWidgetError error={error} fill={!showHostHeader} />
       ) : displayed.length === 0 ? (
-        <div
-          className={`flex items-center justify-center p-4 text-sm text-muted-foreground ${
-            showHostHeader ? 'min-h-24' : 'h-full'
-          }`}
-        >
-          No containers found
-        </div>
+        <WidgetState
+          kind="empty"
+          icon={Container}
+          message="No containers found"
+          fill={!showHostHeader}
+        />
       ) : (
         <>
           <div className="flex items-center gap-2 border-b border-border/50 px-3 py-1.5 text-[10px] text-muted-foreground">
@@ -307,23 +326,30 @@ export function DockerWidget({ widget }: WidgetDisplayProps) {
   const showControls = (config.allowControls ?? false) && isAdmin;
   const hostsQuery = useDockerHosts(widget.id, !!widget.id);
 
-  if (hostsQuery.isLoading) {
-    return <WidgetSkeleton variant="list" rows={4} />;
+  if (hostsQuery.error && !hostsQuery.data) {
+    return (
+      <DockerWidgetError
+        error={hostsQuery.error}
+        onRetry={() => void hostsQuery.refetch()}
+        retrying={hostsQuery.isFetching}
+      />
+    );
   }
 
-  if (hostsQuery.error) {
-    return <DockerWidgetError error={hostsQuery.error} />;
+  if (hostsQuery.isLoading) {
+    return <WidgetSkeleton variant="list" rows={4} />;
   }
 
   const hosts = hostsQuery.data?.hosts ?? [];
   if (hosts.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-1 p-4 text-center">
-        <p className="text-sm font-medium text-danger-fg">No Docker connection</p>
-        <p className="text-xs text-muted-foreground">
-          Link this widget to a Docker connection in Settings → Integrations.
-        </p>
-      </div>
+      <WidgetState
+        kind="unconfigured"
+        icon={Server}
+        message="No Docker connection"
+        detail="Link this widget to a Docker connection in Settings → Integrations."
+        action={{ label: 'Open Settings', href: '/settings?tab=integrations' }}
+      />
     );
   }
 

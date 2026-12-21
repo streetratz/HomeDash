@@ -3,6 +3,7 @@
 
 import { ExternalLink, Globe } from 'lucide-react';
 import type { WidgetDisplayProps } from './registry.js';
+import { WidgetState } from './WidgetState.js';
 import type { IframeConfig } from '../../state/dashboards.js';
 
 function safeHttpUrl(raw: string): URL | null {
@@ -20,9 +21,13 @@ export function IframeWidget({ widget }: WidgetDisplayProps) {
 
   if (!url) {
     return (
-      <div className="flex h-full items-center justify-center text-muted-foreground text-sm" data-testid="iframe-widget-empty">
-        Configure a URL to open
-      </div>
+      <WidgetState
+        kind="unconfigured"
+        icon={Globe}
+        message="No link set up"
+        detail="Open widget settings to add a URL."
+        testId="iframe-widget-empty"
+      />
     );
   }
 
