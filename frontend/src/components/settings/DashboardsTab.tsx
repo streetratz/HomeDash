@@ -89,6 +89,7 @@ export function DashboardsTab() {
       backgroundColor?: string | null;
       backgroundAssetId?: string | null;
       backgroundDisplayMode?: 'fill' | 'stretch' | null;
+      layoutMode?: 'fit' | 'fixed';
     }) => {
       if (!editTarget) return;
       updateMutation.mutate(

@@ -96,6 +96,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   a chip without stray backticks, and Markdown colours follow the theme.
   Weather uses icons instead of emoji. The "Add in Settings" link in the
   Pi-hole picker now opens the Integrations tab.
+- **Dashboards fit the screen** (#56): the grid now measures the space it
+  has. Tiles shrink from 180 px to 140 px before the dashboard switches to its
+  medium, small or stacked layout, so dashboards no longer scroll sideways on
+  laptops and tablets. Layouts that already fit look the same. Edit mode
+  shows all 12 columns at the viewing size, shrinking to fit before
+  scrolling. A new **Layout** setting in the dashboard dialog keeps the old
+  fixed 180 px canvas for wall displays ("Fixed canvas"). Migration 0039 adds
+  the setting; existing dashboards default to "Fit to screen". Exports carry
+  the setting, and older exports import as "Fit to screen".
 
 ## [3.3.0] - 2026-12-21
 

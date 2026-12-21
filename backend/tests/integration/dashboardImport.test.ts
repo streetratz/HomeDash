@@ -240,6 +240,23 @@ describe('Dashboard Import', () => {
     expect(body.name).toBe('Fresh Import');
     expect(body.applicability).toBe('both');
     expect(body.id).toBeDefined();
+    // Exports from before layout modes existed import as fit-to-screen.
+    expect((res.body as { layoutMode: string }).layoutMode).toBe('fit');
+  });
+
+  it('keeps a fixed wall-display layout and rejects unknown layout modes', async () => {
+    const send = (layoutMode: string, name: string) =>
+      testApp.request
+        .post('/api/admin/dashboards/import')
+        .set('Cookie', sessionCookie)
+        .set(csrfHeader(csrfToken))
+        .set('Content-Type', 'application/json')
+        .send({ ...validExportPayload(name), dashboard: { ...validExportPayload(name).dashboard, layoutMode } });
+
+    const fixed = await send('fixed', 'Wall Import');
+    expect(fixed.status).toBe(201);
+    expect((fixed.body as { layoutMode: string }).layoutMode).toBe('fixed');
+    expect((await send('stretchy', 'Bad Layout Import')).status).toBe(422);
   });
 
   it('returns 201 with overrideName resolving conflict', async () => {

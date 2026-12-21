@@ -12,6 +12,7 @@ import { apiClient, saveBlob } from '../lib/apiClient.js';
 import { dashboardKeys } from './dashboards.js';
 import { bootstrapKeys } from './bootstrap.js';
 import { settingsKeys } from './settings.js';
+import type { DashboardLayoutMode } from './dashboards.js';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -23,6 +24,7 @@ export interface DashboardListItem {
   backgroundColor: string | null;
   backgroundAssetId: string | null;
   backgroundDisplayMode: 'fill' | 'stretch' | null;
+  layoutMode: DashboardLayoutMode;
   createdAt: string;
   updatedAt: string;
 }
@@ -39,6 +41,7 @@ export interface UpdateDashboardInput {
   backgroundColor?: string | null;
   backgroundAssetId?: string | null;
   backgroundDisplayMode?: 'fill' | 'stretch' | null;
+  layoutMode?: DashboardLayoutMode;
 }
 
 // ── Query keys ────────────────────────────────────────────────────────────────

@@ -1,0 +1,1 @@
+ALTER TABLE `dashboards` ADD `layout_mode` text DEFAULT 'fit' NOT NULL;

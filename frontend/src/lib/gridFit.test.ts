@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BREAKPOINT_ORDER,
+  chooseGridFit,
+  resolveBreakpointLayout,
+  type GridBreakpoint,
+  type GridItem,
+} from './gridFit.js';
+
+function layoutsFor(lg: GridItem[]): Record<GridBreakpoint, GridItem[]> {
+  const result = {} as Record<GridBreakpoint, GridItem[]>;
+  for (const bp of BREAKPOINT_ORDER) result[bp] = resolveBreakpointLayout(lg, [], bp);
+  return result;
+}
+
+const sixWide = layoutsFor([
+  { i: 'a', x: 0, y: 0, w: 4, h: 2 },
+  { i: 'b', x: 4, y: 0, w: 2, h: 2 },
+]);
+const twelveWide = layoutsFor([
+  { i: 'a', x: 0, y: 0, w: 6, h: 2 },
+  { i: 'b', x: 6, y: 0, w: 6, h: 2 },
+  { i: 'c', x: 0, y: 2, w: 3, h: 1 },
+]);
+
+describe('chooseGridFit', () => {
+  it('leaves a layout that already fits at full-size tiles unchanged', () => {
+    expect(chooseGridFit({ width: 1440, layouts: sixWide, mode: 'fit', isEditing: false })).toEqual(
+      {
+        breakpoint: 'lg',
+        cols: 6,
+        cell: 180,
+        width: 6 * 180 + 7 * 12,
+      },
+    );
+  });
+
+  it('shrinks tiles before switching to a narrower layout', () => {
+    const fit = chooseGridFit({ width: 1920, layouts: twelveWide, mode: 'fit', isEditing: false });
+    expect(fit).toMatchObject({ breakpoint: 'lg', cols: 12, cell: 147 });
+  });
+
+  it('switches to the md and sm layouts when lg tiles would be too small', () => {
+    expect(
+      chooseGridFit({ width: 1440, layouts: twelveWide, mode: 'fit', isEditing: false }).breakpoint,
+    ).toBe('md');
+    expect(
+      chooseGridFit({ width: 820, layouts: twelveWide, mode: 'fit', isEditing: false }),
+    ).toMatchObject({
+      breakpoint: 'sm',
+      cell: 180,
+    });
+  });
+
+  it('never needs sideways scrolling above phone width', () => {
+    for (let width = 481; width <= 2560; width += 7) {
+      for (const layouts of [sixWide, twelveWide]) {
+        expect(
+          chooseGridFit({ width, layouts, mode: 'fit', isEditing: false }).width,
+        ).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+
+  it('keeps the 180 px canvas in fixed mode', () => {
+    expect(
+      chooseGridFit({ width: 820, layouts: twelveWide, mode: 'fixed', isEditing: false }),
+    ).toMatchObject({
+      breakpoint: 'lg',
+      cols: 12,
+      cell: 180,
+    });
+    expect(
+      chooseGridFit({ width: 820, layouts: sixWide, mode: 'fixed', isEditing: true }).cols,
+    ).toBe(12);
+  });
+
+  it('edits the 12-column master layout at the size it is viewed at', () => {
+    expect(
+      chooseGridFit({ width: 1440, layouts: sixWide, mode: 'fit', isEditing: true }),
+    ).toMatchObject({
+      breakpoint: 'lg',
+      cols: 12,
+      cell: 180,
+    });
+    expect(
+      chooseGridFit({ width: 600, layouts: twelveWide, mode: 'fit', isEditing: true }).cell,
+    ).toBe(80);
+  });
+});
+
+describe('resolveBreakpointLayout', () => {
+  const lg: GridItem[] = [{ i: 'a', x: 8, y: 0, w: 4, h: 1 }];
+
+  it('uses a saved layout that fits the breakpoint', () => {
+    const saved = [{ i: 'a', x: 4, y: 0, w: 4, h: 1 }];
+    expect(resolveBreakpointLayout(lg, saved, 'md')).toEqual(saved);
+  });
+
+  it('derives the layout when a saved one overflows or is missing', () => {
+    expect(resolveBreakpointLayout(lg, [{ i: 'a', x: 8, y: 0, w: 4, h: 1 }], 'md')).toEqual([
+      { i: 'a', x: 0, y: 0, w: 3, h: 1 },
+    ]);
+    expect(resolveBreakpointLayout(lg, [undefined], 'xs')).toEqual([
+      { i: 'a', x: 0, y: 0, w: 2, h: 1 },
+    ]);
+  });
+});

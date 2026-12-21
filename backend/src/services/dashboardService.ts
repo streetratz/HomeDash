@@ -36,6 +36,7 @@ export interface DashboardRow {
   backgroundColor: string | null;
   backgroundAssetId: string | null;
   backgroundDisplayMode: 'fill' | 'stretch' | null;
+  layoutMode: 'fit' | 'fixed';
   backgroundUrl: string | null;
   createdAt: string;
   updatedAt: string;
@@ -53,6 +54,7 @@ export interface UpdateDashboardInput {
   backgroundColor?: string | null;
   backgroundAssetId?: string | null;
   backgroundDisplayMode?: 'fill' | 'stretch' | null;
+  layoutMode?: 'fit' | 'fixed';
 }
 
 export interface PlaceholderRow {
@@ -155,6 +157,7 @@ export interface DashboardView {
   backgroundColor: string | null;
   backgroundUrl: string | null;
   backgroundDisplayMode: 'fill' | 'stretch' | null;
+  layoutMode: 'fit' | 'fixed';
   placeholders: PlaceholderView[];
 }
 
@@ -276,6 +279,7 @@ export interface DashboardExport {
     backgroundType: 'solid' | 'image';
     backgroundColor: string | null;
     backgroundDisplayMode: 'fill' | 'stretch' | null;
+    layoutMode?: 'fit' | 'fixed';
   };
   placeholders: DashboardExportPlaceholder[];
 }
@@ -347,6 +351,7 @@ function toDashboardRow(row: typeof dashboards.$inferSelect): DashboardRow {
     backgroundColor: row.backgroundColor ?? null,
     backgroundAssetId: row.backgroundAssetId ?? null,
     backgroundDisplayMode: row.backgroundDisplayMode ?? null,
+    layoutMode: row.layoutMode,
     backgroundUrl: resolveBgUrl(row.backgroundAssetId ?? null),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -474,6 +479,7 @@ export function getDashboardWithChildren(id: string): DashboardView {
     backgroundColor: dashboard.backgroundColor ?? null,
     backgroundUrl: resolveBgUrl(dashboard.backgroundAssetId ?? null),
     backgroundDisplayMode: dashboard.backgroundDisplayMode ?? null,
+    layoutMode: dashboard.layoutMode,
     placeholders: placeholderViews,
   };
 }
@@ -615,6 +621,7 @@ export function exportDashboard(id: string): DashboardExport {
       backgroundType: dashboard.backgroundType,
       backgroundColor: dashboard.backgroundColor ?? null,
       backgroundDisplayMode: dashboard.backgroundDisplayMode ?? null,
+      layoutMode: dashboard.layoutMode,
     },
     placeholders,
   };
@@ -703,6 +710,7 @@ export function importDashboard(
         backgroundColor: backgroundType === 'solid' ? payload.dashboard.backgroundColor : null,
         backgroundDisplayMode:
           backgroundType === 'solid' ? null : payload.dashboard.backgroundDisplayMode,
+        layoutMode: payload.dashboard.layoutMode ?? 'fit',
         createdAt: now,
         updatedAt: now,
       })
@@ -938,6 +946,7 @@ export function duplicateDashboard(sourceId: string): DashboardRow {
         backgroundColor: source.backgroundColor,
         backgroundAssetId: source.backgroundAssetId,
         backgroundDisplayMode: source.backgroundDisplayMode,
+        layoutMode: source.layoutMode,
         createdAt: now,
         updatedAt: now,
       })
@@ -1053,6 +1062,7 @@ export function updateDashboard(id: string, input: UpdateDashboardInput): Dashbo
   if (input.backgroundAssetId !== undefined) updates['backgroundAssetId'] = input.backgroundAssetId;
   if (input.backgroundDisplayMode !== undefined)
     updates['backgroundDisplayMode'] = input.backgroundDisplayMode;
+  if (input.layoutMode !== undefined) updates['layoutMode'] = input.layoutMode;
 
   db.update(dashboards).set(updates).where(eq(dashboards.id, id)).run();
 

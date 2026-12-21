@@ -1,0 +1,145 @@
+/**
+ * Grid sizing for the dashboard (#56).
+ *
+ * `fit` dashboards measure the space they have and pick the largest breakpoint
+ * whose layout still fits with comfortable tiles, shrinking tiles from 180 px
+ * towards MIN_FIT_CELL before falling back to a narrower breakpoint. `fixed`
+ * dashboards keep the original 180 px canvas for wall displays.
+ */
+
+export type GridBreakpoint = 'lg' | 'md' | 'sm' | 'xs' | 'xxs';
+
+export interface GridItem {
+  i: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  minW?: number | undefined;
+  minH?: number | undefined;
+}
+
+export const BREAKPOINT_ORDER: readonly GridBreakpoint[] = ['lg', 'md', 'sm', 'xs', 'xxs'];
+export const COLS: Record<GridBreakpoint, number> = { lg: 12, md: 8, sm: 4, xs: 2, xxs: 1 };
+/** Widths at or below this render the stacked phone list instead of a grid. */
+export const PHONE_MAX_WIDTH = 480;
+export const CELL_SIZE = 180;
+/** Smallest tile a fit dashboard shrinks to before switching to a narrower layout. */
+export const MIN_FIT_CELL = 140;
+/** Smallest tile used while editing the 12-column master layout. */
+export const MIN_EDIT_CELL = 80;
+export const GAP = 12;
+
+/** Pixel width of `cols` columns of `cell` px tiles, including the outer gaps. */
+export function gridWidth(cols: number, cell: number): number {
+  return cols * cell + (cols + 1) * GAP;
+}
+
+/** Largest tile (capped at 180 px) that fits `cols` columns into `width` px. */
+function cellFor(width: number, cols: number): number {
+  return Math.min(CELL_SIZE, Math.floor((width - (cols + 1) * GAP) / cols));
+}
+
+function rightEdge(layout: readonly GridItem[]): number {
+  return Math.max(1, ...layout.map((item) => item.x + item.w));
+}
+
+/**
+ * Derive a smaller breakpoint's layout from the lg master layout: scale widths
+ * and pack top-down for md/sm, stack full-width for xs/xxs.
+ */
+export function computeFallbackLayout(
+  lgLayout: readonly GridItem[],
+  breakpoint: GridBreakpoint,
+): GridItem[] {
+  const cols = COLS[breakpoint];
+  const sorted = [...lgLayout].sort((a, b) => a.y - b.y || a.x - b.x);
+
+  if (cols <= 2) {
+    let nextY = 0;
+    return sorted.map((item) => {
+      const result = { ...item, x: 0, y: nextY, w: cols };
+      nextY += item.h;
+      return result;
+    });
+  }
+
+  const colHeights = new Array<number>(cols).fill(0);
+  return sorted.map((item) => {
+    const w = Math.max(Math.min(2, cols), Math.min(cols, Math.round((item.w / COLS.lg) * cols)));
+    let bestX = 0;
+    let bestY = Infinity;
+    for (let x = 0; x <= cols - w; x++) {
+      const top = Math.max(...colHeights.slice(x, x + w));
+      if (top < bestY) {
+        bestY = top;
+        bestX = x;
+      }
+    }
+    for (let c = bestX; c < bestX + w; c++) colHeights[c] = bestY + item.h;
+    return { ...item, x: bestX, y: bestY, w };
+  });
+}
+
+/**
+ * Use a saved per-breakpoint layout only when every tile has one and it fits
+ * that breakpoint's columns; older "copy to smaller" saves stored lg
+ * coordinates verbatim, which can overflow narrower grids.
+ */
+export function resolveBreakpointLayout(
+  lgLayout: readonly GridItem[],
+  saved: readonly (GridItem | undefined)[],
+  breakpoint: GridBreakpoint,
+): GridItem[] {
+  if (breakpoint === 'lg') return [...lgLayout];
+  const cols = COLS[breakpoint];
+  const usable =
+    saved.length > 0 && saved.every((item) => item && item.x >= 0 && item.x + item.w <= cols);
+  return usable ? (saved as GridItem[]) : computeFallbackLayout(lgLayout, breakpoint);
+}
+
+export interface GridFit {
+  breakpoint: GridBreakpoint;
+  /** Columns rendered (the layout's used width when viewing, 12 when editing). */
+  cols: number;
+  cell: number;
+  /** Total grid width in px. */
+  width: number;
+}
+
+/**
+ * Pick the breakpoint and tile size for a container `width` px wide.
+ * `layouts` must hold a layout for every breakpoint.
+ */
+export function chooseGridFit(options: {
+  width: number;
+  layouts: Record<GridBreakpoint, readonly GridItem[]>;
+  mode: 'fit' | 'fixed';
+  isEditing: boolean;
+}): GridFit {
+  const { width, layouts, mode, isEditing } = options;
+  const lgUsed = rightEdge(layouts.lg);
+
+  if (mode === 'fixed') {
+    const cols = isEditing ? COLS.lg : lgUsed;
+    return { breakpoint: 'lg', cols, cell: CELL_SIZE, width: gridWidth(cols, CELL_SIZE) };
+  }
+
+  if (isEditing) {
+    // Edit the master layout at the size it is viewed at, with room to drag
+    // into all 12 columns; scroll sideways only when tiles would get tiny.
+    const cell = Math.max(MIN_EDIT_CELL, cellFor(width, lgUsed));
+    return { breakpoint: 'lg', cols: COLS.lg, cell, width: gridWidth(COLS.lg, cell) };
+  }
+
+  const fitAt = (breakpoint: GridBreakpoint): GridFit => {
+    const cols = rightEdge(layouts[breakpoint]);
+    const cell = Math.max(MIN_EDIT_CELL, cellFor(width, cols));
+    return { breakpoint, cols, cell, width: gridWidth(cols, cell) };
+  };
+  for (const breakpoint of BREAKPOINT_ORDER) {
+    const fit = fitAt(breakpoint);
+    if (fit.cell >= MIN_FIT_CELL) return fit;
+  }
+  return fitAt('xxs');
+}

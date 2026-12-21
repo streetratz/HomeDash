@@ -76,6 +76,7 @@ export const BackgroundTypeSchema = z.enum(['solid', 'image']);
 
 /** Background display mode */
 export const BackgroundDisplayModeSchema = z.enum(['fill', 'stretch']);
+export const DashboardLayoutModeSchema = z.enum(['fit', 'fixed']);
 
 /** Hex color (abbreviated or full) */
 export const HexColorSchema = z
@@ -401,6 +402,7 @@ export const DashboardImportSchema = z.object({
     backgroundType: BackgroundTypeSchema,
     backgroundColor: HexColorSchema.nullable(),
     backgroundDisplayMode: BackgroundDisplayModeSchema.nullable(),
+    layoutMode: DashboardLayoutModeSchema.optional(),
   }),
   placeholders: z.array(ImportPlaceholderSchema).max(50),
   overrideName: z.string().min(1).max(128).optional(),

@@ -123,11 +123,45 @@ describe('Dashboard Export', () => {
     expect(dash['backgroundType']).toBe('solid');
     expect(dash).toHaveProperty('backgroundColor');
     expect(dash).toHaveProperty('backgroundDisplayMode');
+    expect(dash['layoutMode']).toBe('fit');
     // Should NOT have internal ids or timestamps
     expect(dash).not.toHaveProperty('id');
     expect(dash).not.toHaveProperty('createdAt');
     expect(dash).not.toHaveProperty('updatedAt');
     expect(dash).not.toHaveProperty('backgroundAssetId');
+  });
+
+  it('updates the layout mode, exports it and keeps it on duplicate', async () => {
+    const createRes = await testApp.request
+      .post('/api/admin/dashboards')
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken))
+      .set('Content-Type', 'application/json')
+      .send({ name: 'Wall Dash' });
+    const dashboardId = (createRes.body as { id: string }).id;
+    const patch = (layoutMode: string) =>
+      testApp.request
+        .put(`/api/admin/dashboards/${dashboardId}`)
+        .set('Cookie', sessionCookie)
+        .set(csrfHeader(csrfToken))
+        .set('Content-Type', 'application/json')
+        .send({ layoutMode });
+
+    expect((await patch('sideways')).status).toBe(422);
+    const updated = await patch('fixed');
+    expect(updated.status).toBe(200);
+    expect((updated.body as { layoutMode: string }).layoutMode).toBe('fixed');
+
+    const exported = await testApp.request
+      .get(`/api/admin/dashboards/${dashboardId}/export`)
+      .set('Cookie', sessionCookie);
+    expect((exported.body as { dashboard: { layoutMode: string } }).dashboard.layoutMode).toBe('fixed');
+
+    const copy = await testApp.request
+      .post(`/api/admin/dashboards/${dashboardId}/duplicate`)
+      .set('Cookie', sessionCookie)
+      .set(csrfHeader(csrfToken));
+    expect((copy.body as { layoutMode: string }).layoutMode).toBe('fixed');
   });
 
   it('returns empty placeholders array for dashboard with no placeholders', async () => {
