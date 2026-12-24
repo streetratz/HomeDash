@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 // Probes for what users feel: space budget, cross-page stability, layout shift, density.
 // Usage: node probe.mjs --config audit.config.mjs --out <evidence-dir> [--from <dir with playwright>]
-// Config keys used: baseUrl, setup, viewports, probes: { spaceBudget, stability, shift, scrollRestore }.
+// Config keys used: baseUrl, setup, viewports, probes: { spaceBudget, stability, shift, scrollRestore, stickyColumns }.
 //   spaceBudget: [{ name, path, firstContent: "<selector>", action?: async (page, vp, vars) => {} }]
 //   stability:   [{ group, pages: [[name, path], ...], landmarks: { heading: "h1", tabs: "[role=tablist]", ... } }]
 //   shift:       [[name, path], ...]  (defaults to config.routes)
 //   scrollRestore: [{ name, path, scrollTo?: px, open?: async (page, vp, vars) => {} }]
 //                  open defaults to clicking the first visible same-origin link in <main>.
+//   stickyColumns: [{ name, path, identity?: "<cell selector>", action?: async (page, vp, vars) => {} }]
+//                  one entry per table variant (plain, selectable, with row actions...). identity defaults to
+//                  th[scope=row], then the first body cell that is not just a checkbox/button/handle.
 // Each list may also be a function (vars) => list.
 import fs from "node:fs";
 import path from "node:path";
@@ -28,7 +31,7 @@ const list = (v) => (typeof v === "function" ? v(vars) : v || []);
 const probes = cfg.probes || {};
 const viewports = cfg.viewports || DEFAULT_VIEWPORTS;
 const pick = (names) => viewports.filter((v) => names.includes(v.name));
-const out = { spaceBudget: [], stability: [], shift: [], scrollRestore: [] };
+const out = { spaceBudget: [], stability: [], shift: [], scrollRestore: [], stickyColumns: [] };
 
 async function open(vp, url) {
   const ctx = await browser.newContext({
@@ -154,6 +157,51 @@ for (const vp of pick(probes.scrollRestoreViewports || ["m390", "d1440"])) {
       const after = await page.evaluate(() => Math.round(scrollY));
       out.scrollRestore.push({ vp: vp.name, name: s.name, before, after, lost: Math.abs(before - after), opened, backTo: page.url(), sameUrl: page.url() === listUrl });
     } catch (e) { out.scrollRestore.push({ vp: vp.name, name: s.name, failed: String(e).split("\n")[0] }); }
+    await ctx.close();
+  }
+}
+
+// 5. Sticky identity column: scroll every sideways-scrolling table fully across and check that the
+//    row-identifying cell keeps its left edge and is not covered.
+for (const vp of pick(probes.stickyColumnsViewports || ["m360"])) {
+  for (const t of list(probes.stickyColumns)) {
+    const { ctx, page } = await open(vp, t.path);
+    try {
+      if (t.action) { await t.action(page, vp, vars); await page.waitForTimeout(cfg.settleMs ?? 600); }
+      const tables = await page.evaluate(async (identitySel) => {
+        const desc = (el) => el ? `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/)[0] : ""}` : "none";
+        // A control cell (checkbox, expand, drag handle, row actions) has no text once its controls are removed.
+        const isControl = (c) => {
+          const x = c.cloneNode(true);
+          x.querySelectorAll("input,button,[role=button],[role=checkbox],[role=menu],svg,[draggable=true],[aria-hidden=true]").forEach((n) => n.remove());
+          return !x.textContent.trim();
+        };
+        const scrollers = [...document.querySelectorAll("*")].filter((el) => {
+          const ox = getComputedStyle(el).overflowX;
+          return (ox === "auto" || ox === "scroll") && el.scrollWidth > el.clientWidth + 1 && el.querySelector("table,[role=grid],[role=table],[role=treegrid]");
+        }).filter((el, _, all) => !all.some((o) => o !== el && el.contains(o)));
+        const res = [];
+        for (const [i, sc] of scrollers.entries()) {
+          const row = sc.querySelector("tbody tr, [role=rowgroup]:last-of-type [role=row], [role=row]:has([role=gridcell])");
+          const cells = row ? [...row.children] : [];
+          const cell = (identitySel && sc.querySelector(identitySel)) || sc.querySelector("th[scope=row]") || cells.find((c) => !isControl(c));
+          if (!cell) { res.push({ table: i, failed: "no identity cell found; pass identity" }); continue; }
+          const controlCols = cells.indexOf(cell) > 0 ? cells.slice(0, cells.indexOf(cell)).filter(isControl).length : 0;
+          sc.scrollLeft = 0; await new Promise((r) => setTimeout(r, 150));
+          const before = Math.round(cell.getBoundingClientRect().left);
+          sc.scrollLeft = sc.scrollWidth; await new Promise((r) => setTimeout(r, 300));
+          const r = cell.getBoundingClientRect(), box = sc.getBoundingClientRect();
+          const after = Math.round(r.left);
+          const hit = document.elementFromPoint(Math.min(r.left + 8, r.right - 1), r.top + r.height / 2);
+          const covered = !!hit && !cell.contains(hit) ? desc(hit) : null;
+          res.push({ table: i, scroller: desc(sc), identity: cell.textContent.trim().slice(0, 30), controlCols, before, after, moved: after - before, covered, visible: r.right > box.left + 1 && r.left >= box.left - 1 });
+          sc.scrollLeft = 0;
+        }
+        return res;
+      }, t.identity || null);
+      if (!tables.length) out.stickyColumns.push({ vp: vp.name, name: t.name, note: "no table scrolls sideways at this width" });
+      for (const r of tables) out.stickyColumns.push({ vp: vp.name, name: t.name, ...r });
+    } catch (e) { out.stickyColumns.push({ vp: vp.name, name: t.name, failed: String(e).split("\n")[0] }); }
     await ctx.close();
   }
 }

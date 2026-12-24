@@ -80,6 +80,8 @@ if (probe) {
   }
   L.push(``, `## Scroll restoration (Back from an opened item)`);
   for (const s of probe.scrollRestore || []) L.push(s.failed ? `- ${s.vp} ${s.name}: FAILED ${s.failed}` : `- ${s.vp} ${s.name}: scrollY ${s.before} → ${s.after} after Back (lost ${s.lost}px)${s.sameUrl ? "" : `; Back landed on ${s.backTo}`}`);
+  L.push(``, `## Sticky identity column (tables scrolled fully sideways)`);
+  for (const s of probe.stickyColumns || []) L.push(s.failed ? `- ${s.vp} ${s.name}${s.table != null ? ` table ${s.table}` : ""}: FAILED ${s.failed}` : s.note ? `- ${s.vp} ${s.name}: ${s.note}` : `- ${s.vp} ${s.name} table ${s.table} (${s.scroller}) "${s.identity}": left ${s.before} → ${s.after}${s.moved || s.covered || !s.visible ? " ✗" : " ✓"}${s.moved ? ` moved ${s.moved}px` : ""}${s.covered ? `; covered by ${s.covered}` : ""}${s.visible ? "" : "; out of view"}${s.controlCols ? `; ${s.controlCols} control column(s) before it` : ""}`);
   L.push(``, `## Layout shift (CLS > 0)`);
   for (const s of probe.shift.filter((s) => s.cls > 0).sort((a, b) => b.cls - a.cls)) L.push(`- ${s.vp} ${s.name}: ${s.cls} — ${s.sources.slice(0, 3).join("; ")}`);
 }
