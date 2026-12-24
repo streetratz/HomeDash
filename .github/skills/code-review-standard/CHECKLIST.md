@@ -23,6 +23,10 @@ irrelevant, and never pad the report to "cover" the list.
 - [ ] Untrusted input validated and bounded before use.
 - [ ] No unsafe deserialization; no SSRF via user-controlled URLs.
 - [ ] Sensitive data not logged.
+- [ ] If the change targets a named SFI/CodeQL finding (`SMxxxxx`) or touches
+      certs/credentials/crypto/deserialization/injection sinks, the fix was verified
+      against the real internal query pack (`codeql-internal-verification` skill), not
+      just reasoned about — structural CodeQL rules often ignore runtime guards.
 
 ## 3. Data & state integrity
 - [ ] Shared/global state not mutated unexpectedly.
