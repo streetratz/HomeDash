@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tests**: the calendar agenda end-to-end test no longer fails when its bin
+  date lands on a Sunday (it sent weekday 0; the API expects 1–7).
+
+### Changed
+
+- **Developer tooling**: the repository's Copilot skills now use `ui-craft` for
+  UI review (replacing `design-taste`, `emil-design-eng` and
+  `review-animations`) and add `web-performance`. No change to the app.
+
 ## [3.4.5] - 2026-12-21
 
 ### Added
