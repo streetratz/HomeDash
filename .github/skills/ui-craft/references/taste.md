@@ -1,25 +1,20 @@
----
-name: design-taste
-version: 1.0.0
-description: Use when building or reviewing any UI and you want it to look intentional and premium instead of generic "AI slop." A curated taste checklist and reference vocabulary for visual hierarchy, type, spacing, color, and restraint. Pairs with the impeccable skill (visual craft) and emil-design-eng (motion). Use before shipping a frontend, when a design "feels off" but you can't say why, or when output looks like every other AI-generated page.
----
-
-# Design Taste
+# Taste
 
 A compact, opinionated checklist for giving interfaces *taste*. It does not generate
 code — it gives you (and the agent) the vocabulary and the eye to direct better design
 decisions and to catch the tells of generic, machine-made UI.
 
-## How to use this skill
+## How to use this reference
 
 1. **Before building:** read "The anti-slop tells" so you don't generate the defaults.
 2. **While building:** apply the checklist section relevant to what you're doing.
 3. **Before shipping:** run the full "Ship review" pass.
-4. **Reach for companions** when you need depth:
-   - Visual craft / redesign / audit → the **impeccable** skill.
-   - Motion, transitions, micro-interactions → **emil-design-eng** / **review-animations**.
+4. **Go deeper** when you need to:
+   - Measured audit / restructure → `../SKILL.md` "Workflow (Audit / Restructure / Theme)" and `checklist.md`.
+   - Usability laws with measurable checks → `ux-laws.md`.
+   - Motion, transitions, micro-interactions → `motion.md`.
 
-This skill is the *taste filter*; those are the *deep toolkits*.
+This file is the *taste filter*; those are the *deep toolkits*.
 
 ## Core principle: taste is restraint + intention
 
@@ -75,8 +70,8 @@ If your output has three or more of these, it is slop. Redesign with intention.
 - Consistent corner radii and elevation language across the whole UI.
 - Real content, real lengths. Test with long names, long numbers, missing data.
 
-### Motion (defer to emil-design-eng for depth)
-- Enter = `ease-out`, exit = `ease-in`. Match easing to direction.
+### Motion (see `motion.md` for depth)
+- Enter and exit both use `ease-out`; exits run faster than enters. Avoid `ease-in` on UI (see `motion.md` §3).
 - Animate `transform`/`opacity` only; keep durations short (150–250ms for UI).
 - Never animate from `scale(0)`; respect `prefers-reduced-motion`.
 

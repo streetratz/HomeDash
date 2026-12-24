@@ -1,0 +1,292 @@
+// Shared helpers for sweep.mjs and probe.mjs. Browser-side functions must stay self-contained.
+import fs from "node:fs";
+import path from "node:path";
+
+export const DEFAULT_VIEWPORTS = [
+  { name: "m360", width: 360, height: 740, touch: true },
+  { name: "m390", width: 390, height: 844, touch: true },
+  { name: "t768", width: 768, height: 1024, touch: true },
+  { name: "d1024", width: 1024, height: 768, touch: false },
+  { name: "d1440", width: 1440, height: 900, touch: false },
+  { name: "d1920", width: 1920, height: 1080, touch: false },
+];
+
+export function parseArgs(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a.startsWith("--")) continue;
+    const key = a.slice(2);
+    const next = argv[i + 1];
+    if (next === undefined || next.startsWith("--")) out[key] = true;
+    else { out[key] = next; i++; }
+  }
+  return out;
+}
+
+// Resolve Playwright from a project that already has it (no installs). Accepts a project
+// dir or any dir below it; tries playwright, then @playwright/test.
+export function loadPlaywright(fromDir, createRequire) {
+  const tried = [];
+  for (let dir = path.resolve(fromDir); ; dir = path.dirname(dir)) {
+    const pkg = path.join(dir, "package.json");
+    if (fs.existsSync(pkg)) {
+      const req = createRequire(pkg);
+      for (const mod of ["playwright", "@playwright/test"]) {
+        try { return req(mod); } catch { tried.push(`${mod} from ${dir}`); }
+      }
+    }
+    if (dir === path.dirname(dir)) break;
+  }
+  throw new Error(`Playwright not found (tried: ${tried.join("; ")}). Pass --from <dir of a project that has playwright or @playwright/test installed>; browsers must already be cached.`);
+}
+
+// In-page audit: measurable defects only.
+export const AUDIT = (opts = {}) => {
+  const vw = document.documentElement.clientWidth;
+  const vh = innerHeight;
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  const touch = opts.touch ?? coarse;
+  const shown = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return false;
+    for (let n = el; n; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.display === "none" || s.visibility === "hidden" || +s.opacity === 0) return false;
+    }
+    return true;
+  };
+  const desc = (el) => {
+    const id = el.id ? "#" + el.id : "";
+    const cls = typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
+    const name = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("title") || el.getAttribute("placeholder") || "").trim().replace(/\s+/g, " ").slice(0, 40);
+    return `${el.tagName.toLowerCase()}${id}${cls}${name ? ` "${name}"` : ""}`;
+  };
+  const parse = (c) => { const m = c.match(/[\d.]+/g); return m ? m.map(Number) : [0, 0, 0, 0]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const bgOf = (el) => {
+    const layers = [];
+    for (let n = el; n; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.backgroundImage !== "none") return null; // images/gradients: check by eye
+      if (!s.backgroundColor.startsWith("rgb")) return null; // non-sRGB (oklch/color()): skip
+      const c = parse(s.backgroundColor); const a = c.length > 3 ? c[3] : 1;
+      if (a > 0) { layers.push([c[0], c[1], c[2], a]); if (a >= 1) break; }
+    }
+    let out = getComputedStyle(document.documentElement).colorScheme.includes("dark") ? [0, 0, 0] : [255, 255, 255];
+    for (const l of layers.reverse()) out = out.map((v, i) => v * (1 - l[3]) + l[i] * l[3]);
+    return out;
+  };
+  const res = { overflowX: 0, wideEls: [], smallTargets: [], touchSmall: [], unnamed: [], contrast: [], tinyText: [], inputZoom: [], headings: [], h1: 0, imgNoAlt: [], truncatedNoTitle: [], sticky: [], hiddenScrollers: [], wrappedLabels: [], h1Text: [], noPeek: [], modalNoScrim: [], manyChoices: [], vagueErrors: [], noAutocomplete: [], longLines: [], labelBeside: [], noSelectedState: [], destructiveNearPrimary: [], disabledNoReason: [], docHeight: document.documentElement.scrollHeight, pointerCoarse: coarse };
+  res.overflowX = Math.max(0, document.documentElement.scrollWidth - vw);
+  for (const el of document.querySelectorAll("body *")) {
+    if (!shown(el)) continue;
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    if (r.right > vw + 1 && s.position !== "fixed") {
+      let clipped = false;
+      for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).overflowX !== "visible") { clipped = true; break; }
+      if (!clipped) res.wideEls.push(`${desc(el)} right=${Math.round(r.right)}`);
+    }
+    if (el !== document.body && /(auto|scroll)/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 4 && r.height < vh * 0.6) {
+      const hidden = Math.round(el.scrollWidth - el.clientWidth - el.scrollLeft);
+      res.hiddenScrollers.push(`${desc(el)} shows ${el.clientWidth}/${el.scrollWidth}px (${hidden}px hidden)`);
+      // Closure: is a partly visible item (or an edge fade) hinting that the strip continues?
+      let items = [...el.children].filter(shown);
+      if (items.length === 1) items = [...items[0].children].filter(shown);
+      const peek = items.some((k) => { const kr = k.getBoundingClientRect(); return kr.left < r.right - 8 && kr.right > r.right + 1; });
+      const fade = [s.maskImage, s.webkitMaskImage].some((m) => m && m !== "none");
+      if (hidden > 0 && !peek && !fade) res.noPeek.push(`${desc(el)} last visible item ends at the edge, no fade`);
+    }
+    if (el.matches('[role="tab"], nav a, [role="tablist"] a, .tab, button') && /[\s-]/.test((el.innerText || "").trim()) && (el.innerText || "").trim().length <= 40) {
+      // Only text lines count (icons stacked above a label are layout, not wrapping).
+      const tops = [];
+      const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (tw.nextNode()) {
+        if (!tw.currentNode.textContent.trim()) continue;
+        const rg = document.createRange(); rg.selectNodeContents(tw.currentNode);
+        for (const q of rg.getClientRects()) if (q.width > 1 && !tops.some((y) => Math.abs(y - q.top) < 4)) tops.push(q.top);
+      }
+      if (tops.length > 1) res.wrappedLabels.push(`${desc(el)} ${tops.length} lines`);
+    }
+    if (s.position === "sticky" || s.position === "fixed") res.sticky.push(`${desc(el)} ${s.position} top=${Math.round(r.top)} h=${Math.round(r.height)}`);
+  }
+  res.wideEls = res.wideEls.slice(0, 8);
+  const sel = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, iframe, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], [role="slider"], [role="checkbox"], [role="radio"], [role="switch"], [role="combobox"], [tabindex]:not([tabindex="-1"])';
+  for (const el of document.querySelectorAll(sel)) {
+    if (!shown(el) || el.disabled) continue;
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > vh * 3) continue;
+    // Inline text links inside sentences are exempt from target size (WCAG 2.5.8).
+    const inline = el.tagName === "A" && getComputedStyle(el).display === "inline" && el.parentElement && (el.parentElement.textContent || "").trim().length > (el.textContent || "").trim().length + 20;
+    const size = `${Math.round(r.width)}x${Math.round(r.height)}`;
+    if (!inline && (r.width < 24 || r.height < 24)) res.smallTargets.push(`${desc(el)} ${size}`);
+    else if (!inline && touch && (r.width < 44 || r.height < 44)) res.touchSmall.push(`${desc(el)} ${size}`);
+    let name = (el.getAttribute("aria-label") || "").trim() || (el.getAttribute("title") || "").trim();
+    if (!name && el.getAttribute("aria-labelledby")) name = el.getAttribute("aria-labelledby").split(" ").map((i) => document.getElementById(i)?.textContent || "").join("").trim();
+    if (!name && el.labels && el.labels.length) name = [...el.labels].map((l) => l.textContent).join("").trim();
+    if (!name && !["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName)) name = (el.innerText || "").trim() || [...el.querySelectorAll("img[alt],svg[aria-label]")].map((i) => i.getAttribute("alt") || i.getAttribute("aria-label")).join("");
+    if (!name) res.unnamed.push(desc(el));
+    if (touch && ["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName) && !["checkbox", "radio", "range", "color", "file"].includes(el.type) && parseFloat(getComputedStyle(el).fontSize) < 16) res.inputZoom.push(`${desc(el)} ${getComputedStyle(el).fontSize}`);
+  }
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const seen = new Set();
+  while (walker.nextNode()) {
+    const t = walker.currentNode; const el = t.parentElement;
+    if (!el || seen.has(el) || !t.textContent.trim() || !shown(el)) continue;
+    seen.add(el);
+    const s = getComputedStyle(el); const fsz = parseFloat(s.fontSize);
+    if (fsz < 12) res.tinyText.push(`${desc(el)} ${s.fontSize}`);
+    if (el.scrollWidth > el.clientWidth + 1 && s.textOverflow === "ellipsis" && !el.closest("[title]") && !el.getAttribute("aria-label")) res.truncatedNoTitle.push(desc(el));
+    const bg = bgOf(el); if (!bg || !s.color.startsWith("rgb")) continue;
+    const fg = parse(s.color); const a = fg.length > 3 ? fg[3] : 1;
+    const eff = fg.slice(0, 3).map((v, i) => v * a + bg[i] * (1 - a));
+    const L1 = lum(eff), L2 = lum(bg);
+    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+    const large = fsz >= 24 || (fsz >= 18.66 && +s.fontWeight >= 700);
+    if (!el.closest("[disabled],[aria-disabled=true]") && ratio < (large ? 3 : 4.5)) res.contrast.push(`${desc(el)} ${ratio.toFixed(2)}:1 ${s.fontSize}`);
+  }
+  let last = 0;
+  for (const h of document.querySelectorAll("h1,h2,h3,h4,h5,h6,[role=heading]")) {
+    if (!shown(h)) continue;
+    const lv = h.getAttribute("aria-level") ? +h.getAttribute("aria-level") : +h.tagName[1] || 2;
+    if (lv === 1) { res.h1++; res.h1Text.push(h.textContent.trim().replace(/\s+/g, " ").slice(0, 40)); }
+    if (last && lv > last + 1) res.headings.push(`h${last}->h${lv} "${h.textContent.trim().slice(0, 30)}"`);
+    last = lv;
+  }
+  res.imgNoAlt = [...document.querySelectorAll("img")].filter((i) => !i.hasAttribute("alt") && shown(i)).map((i) => (i.currentSrc || i.src || "").split("/").pop().slice(0, 40));
+  // --- UX-law detectors (references/ux-laws.md). Heuristic leads: confirm before reporting.
+  const vis = (list) => [...list].filter(shown);
+  const alpha = (c) => { if (!c || c === "transparent") return 0; const m = parse(c); return m.length > 3 ? m[3] : 1; };
+  const labelOf = (b) => (b.innerText || b.value || b.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ");
+  // Figure-ground: an open modal needs a scrim that pushes the page back.
+  for (const d of vis(document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]'))) {
+    let scrim = false;
+    if (d.tagName === "DIALOG" && d.matches(":modal")) { const b = getComputedStyle(d, "::backdrop"); scrim = alpha(b.backgroundColor) >= 0.25 || (b.backdropFilter || "none") !== "none"; }
+    if (!scrim) for (const el of document.querySelectorAll("body *")) {
+      if (d.contains(el)) continue;
+      const s = getComputedStyle(el);
+      if (s.position !== "fixed" && s.position !== "absolute") continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < vw * 0.9 || r.height < vh * 0.9 || !shown(el)) continue;
+      if (alpha(s.backgroundColor) >= 0.25 || (s.backdropFilter || "none") !== "none") { scrim = true; break; }
+    }
+    if (!scrim) res.modalNoScrim.push(desc(d));
+  }
+  // Hick's law / choice overload: large flat choice sets.
+  const radios = new Map();
+  for (const r of vis(document.querySelectorAll('input[type="radio"][name]'))) radios.set(r.name, (radios.get(r.name) || 0) + 1);
+  for (const [k, n] of radios) if (n > 7) res.manyChoices.push(`radio group "${k}" ${n} options`);
+  for (const g of vis(document.querySelectorAll('[role="radiogroup"]'))) { const n = vis(g.querySelectorAll('[role="radio"]')).length; if (n > 7) res.manyChoices.push(`${desc(g)} ${n} options`); }
+  for (const g of vis(document.querySelectorAll('[role="tablist"]'))) { const n = vis(g.querySelectorAll('[role="tab"]')).length; if (n > 7) res.manyChoices.push(`${desc(g)} ${n} tabs`); }
+  for (const g of vis(document.querySelectorAll('[role="menu"], [role="menubar"]'))) { const n = vis(g.querySelectorAll('[role^="menuitem"]')).length; if (n > 12) res.manyChoices.push(`${desc(g)} ${n} menu items`); }
+  for (const g of vis(document.querySelectorAll("nav"))) {
+    if (g.closest("footer")) continue;
+    const n = vis(g.querySelectorAll("a[href]")).filter((a) => a.closest("nav") === g && !a.closest("ul ul, ol ol")).length;
+    if (n > 7) res.manyChoices.push(`${desc(g)} ${n} top-level links`);
+  }
+  // Errors explain the fix.
+  const generic = /^(error|invalid( (input|value|entry|data|format))?|something went wrong|an error (has )?occurred|failed|try again|oops\b.*|not valid)[.!]?$/i;
+  for (const e of vis(document.querySelectorAll('[role="alert"], [aria-live="assertive"], [id*="error" i], [class*="error" i], [class*="invalid" i]'))) {
+    const tx = (e.innerText || "").trim().replace(/\s+/g, " ");
+    if (tx && tx.length < 60 && generic.test(tx)) res.vagueErrors.push(`${desc(e)} (generic message)`);
+  }
+  for (const f of vis(document.querySelectorAll('[aria-invalid="true"]'))) {
+    const ids = (f.getAttribute("aria-describedby") || "") + " " + (f.getAttribute("aria-errormessage") || "");
+    const msg = ids.trim().split(/\s+/).filter(Boolean).map((i) => document.getElementById(i)?.innerText || "").join(" ").trim();
+    if (!msg) res.vagueErrors.push(`${desc(f)} aria-invalid with no linked message`);
+    else if (generic.test(msg)) res.vagueErrors.push(`${desc(f)} linked message is generic: "${msg.slice(0, 40)}"`);
+  }
+  // Parkinson's law / WCAG 1.3.5: personal-data fields should autofill.
+  const pii = /(e-?mail|phone|\btel\b|mobile|first.?name|last.?name|full.?name|surname|given.?name|family.?name|address|street|city|suburb|post.?code|zip|country|\bstate\b|province|card.?number|cc-|cvc|cvv|expir|password|username|birthday|date.?of.?birth)/i;
+  for (const f of vis(document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="search"]), select, textarea'))) {
+    if (f.hasAttribute("autocomplete")) continue;
+    const hint = [f.name, f.id, f.getAttribute("aria-label"), f.placeholder, ...[...(f.labels || [])].map((l) => l.textContent)].join(" ");
+    if (["email", "tel", "password"].includes(f.type) || pii.test(hint)) res.noAutocomplete.push(desc(f));
+  }
+  // Readable line length: estimated characters per line in running text.
+  for (const p of vis(document.querySelectorAll("p, li, dd, blockquote")).slice(0, 300)) {
+    if (p.querySelector("p, li, div, ul, ol, table, pre")) continue;
+    const tx = (p.innerText || "").trim(); if (tx.length < 160) continue;
+    const rg = document.createRange(); rg.selectNodeContents(p);
+    const tops = []; for (const q of rg.getClientRects()) if (q.width > 1 && !tops.some((y) => Math.abs(y - q.top) < 4)) tops.push(q.top);
+    if (tops.length < 2) continue;
+    const cpl = Math.round(tx.length / (tops.length - 0.5));
+    if (cpl > 80) res.longLines.push(`${desc(p).slice(0, 60)} ~${cpl} chars/line, ${Math.round(p.getBoundingClientRect().width)}px wide`);
+  }
+  // Labels above inputs (phones): label text to the left of its field on the same row.
+  if (touch && vw < 700) for (const l of vis(document.querySelectorAll("label"))) {
+    const f = l.control; if (!f || !shown(f) || ["checkbox", "radio", "range"].includes(f.type) || f.getAttribute("role") === "switch") continue;
+    let lr = l.getBoundingClientRect();
+    if (l.contains(f)) { const tw = document.createTreeWalker(l, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode()) && !n.textContent.trim()); if (!n) continue; const rg = document.createRange(); rg.selectNodeContents(n); lr = rg.getBoundingClientRect(); }
+    const fr = f.getBoundingClientRect();
+    if (lr.right <= fr.left + 2 && lr.top < fr.bottom && lr.bottom > fr.top) res.labelBeside.push(`${desc(f)} label left of field (field ${Math.round(fr.width)}px wide)`);
+  }
+  // Selected states exposed to assistive tech.
+  for (const tl of vis(document.querySelectorAll('[role="tablist"]'))) { const tabs = vis(tl.querySelectorAll('[role="tab"]')); if (tabs.length && !tabs.some((x) => x.getAttribute("aria-selected") === "true")) res.noSelectedState.push(`${desc(tl)} no tab has aria-selected=true`); }
+  const routeKey = (u) => (u.pathname.replace(/\/$/, "") || "/") + (u.hash.startsWith("#/") ? u.hash : "");
+  const here = routeKey(location);
+  for (const a of vis(document.querySelectorAll("nav a[href]"))) {
+    let u; try { u = new URL(a.href); } catch { continue; }
+    if (u.origin !== location.origin || routeKey(u) !== here || (u.hash && !u.hash.startsWith("#/"))) continue;
+    if (!a.hasAttribute("aria-current") && !a.closest("[aria-current]")) res.noSelectedState.push(`${desc(a)} links to this page without aria-current`);
+  }
+  // Destructive actions physically separated from confirm-type actions.
+  const btns = vis(document.querySelectorAll('button, [role="button"], input[type="submit"], input[type="button"]'));
+  const danger = /^(delete|remove|discard|erase|destroy|reset|clear all|revoke|deactivate|uninstall|leave)\b/i;
+  const confirm = /^(save|submit|confirm|ok|okay|apply|continue|done|create|update|send|publish|yes|next)\b/i;
+  for (const d of btns.filter((b) => danger.test(labelOf(b)))) {
+    const dr = d.getBoundingClientRect();
+    for (const c of btns) {
+      if (c === d || !confirm.test(labelOf(c))) continue;
+      const cr = c.getBoundingClientRect();
+      const sameRow = Math.abs((dr.top + dr.bottom) / 2 - (cr.top + cr.bottom) / 2) < Math.min(dr.height, cr.height) / 2;
+      const stacked = dr.left < cr.right && dr.right > cr.left;
+      const gap = sameRow ? Math.max(cr.left - dr.right, dr.left - cr.right) : stacked ? Math.max(cr.top - dr.bottom, dr.top - cr.bottom) : Infinity;
+      if (gap < (sameRow ? 24 : 8)) res.destructiveNearPrimary.push(`${desc(d)} ${Math.max(0, Math.round(gap))}px from ${desc(c)}`);
+    }
+  }
+  // Disabled controls should say why.
+  for (const b of vis(document.querySelectorAll('button:disabled, input[type="submit"]:disabled, [role="button"][aria-disabled="true"], button[aria-disabled="true"]'))) {
+    if (b.title || b.getAttribute("aria-describedby") || b.closest("[title]")) continue;
+    res.disabledNoReason.push(`${desc(b)} (no title/aria-describedby: check for nearby hint)`);
+  }
+  for (const k of Object.keys(res)) if (Array.isArray(res[k])) res[k] = [...new Set(res[k])];
+  return res;
+};
+
+// Tab through the page; record focus visibility, focus hidden under other UI, traps.
+// A trap is only suspected when the same element keeps focus for 3 consecutive Tabs;
+// always confirm suspected traps manually before reporting.
+export async function KEYPASS(page, steps = 40) {
+  const out = { stops: 0, noRing: [], hidden: [], suspectedTrap: null };
+  await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });
+  let prev = null, same = 0;
+  for (let i = 0; i < steps; i++) {
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(60);
+    const info = await page.evaluate(() => {
+      const el = document.activeElement; if (!el || el === document.body) return null;
+      const s = getComputedStyle(el); const r = el.getBoundingClientRect();
+      const ringOn = (st) => (st.outlineStyle !== "none" && parseFloat(st.outlineWidth) > 0) || (st.boxShadow && st.boxShadow !== "none");
+      let ring = ringOn(s);
+      if (!ring) for (const pseudo of ["::before", "::after"]) { const ps = getComputedStyle(el, pseudo); if (ps.content !== "none" && ringOn(ps)) ring = true; }
+      const name = (el.getAttribute("aria-label") || el.innerText || el.getAttribute("placeholder") || el.tagName).trim().replace(/\s+/g, " ").slice(0, 30);
+      let covered = "";
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) covered = "offscreen";
+      else { const top = document.elementFromPoint(x, y); if (top && !el.contains(top) && !top.contains(el)) { const host = top.closest("a,button,header,nav,footer,[role]") || top; covered = "covered by " + host.tagName.toLowerCase() + ((host.getAttribute("class") || "").trim() ? "." + host.getAttribute("class").trim().split(/\s+/)[0] : ""); } }
+      return { key: el.outerHTML.slice(0, 120), name: `${el.tagName.toLowerCase()} "${name}"`, ring, covered, frame: el.tagName === "IFRAME" };
+    });
+    if (!info) continue;
+    if (info.frame && prev === info.key) { out.enteredIframe = info.name; break; } // focus moved into the frame's own document
+    if (prev === info.key) { if (++same >= 2) { out.suspectedTrap = info.name; break; } } else same = 0;
+    prev = info.key;
+    out.stops++;
+    if (!info.ring && !info.frame) out.noRing.push(info.name);
+    if (info.frame) out.noRing.push(info.name + " (iframe: check wrapper ring manually)");
+    if (info.covered) out.hidden.push(`${info.name} ${info.covered}`);
+  }
+  out.noRing = [...new Set(out.noRing)]; out.hidden = [...new Set(out.hidden)];
+  return out;
+}

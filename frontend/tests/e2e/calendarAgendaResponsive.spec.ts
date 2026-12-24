@@ -127,7 +127,8 @@ for (const viewport of VIEWPORTS) {
             enabled: true,
             schedule: {
               mode: 'regular',
-              weekdays: [new Date(`${binDate}T00:00:00.000Z`).getUTCDay()],
+              // The API uses ISO weekdays (Mon=1 … Sun=7); getUTCDay() is 0 on Sunday.
+              weekdays: [new Date(`${binDate}T00:00:00.000Z`).getUTCDay() || 7],
               intervalWeeks: 1,
               anchorDate: binDate,
             },

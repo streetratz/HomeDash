@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+// Turn sweep.json (+ probe.json) into summary.md: every number in the report must come from here.
+// Usage: node summarize.mjs <evidence-dir>
+import fs from "node:fs";
+import path from "node:path";
+
+const dir = path.resolve(process.argv[2] || ".");
+const sweep = JSON.parse(fs.readFileSync(path.join(dir, "sweep.json"), "utf8"));
+const probe = fs.existsSync(path.join(dir, "probe.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "probe.json"), "utf8")) : null;
+const L = [];
+const ok = sweep.filter((r) => !r.failed);
+L.push(`# Sweep summary`, ``, `States: ${sweep.length} (failed to run: ${sweep.length - ok.length}). Viewports: ${[...new Set(sweep.map((r) => r.vp))].join(", ")}.`, ``);
+
+const failed = sweep.filter((r) => r.failed);
+if (failed.length) { L.push(`## States that failed to run (verify: bug or state precondition?)`); for (const r of failed) L.push(`- ${r.vp}/${r.scheme}/${r.name}: ${r.failed}`); L.push(``); }
+
+L.push(`## Horizontal overflow`);
+const ov = ok.filter((r) => r.overflowX > 0);
+if (!ov.length) L.push(`None.`);
+for (const r of ov) L.push(`- ${r.vp} ${r.name}: +${r.overflowX}px — ${(r.wideEls || []).slice(0, 2).join("; ")}`);
+L.push(``);
+
+// For each list-valued check: unique item → where it occurs.
+const checks = [
+  ["smallTargets", "Targets < 24px"], ["touchSmall", "Touch targets < 44px (touch viewports)"], ["inputZoom", "Inputs < 16px on touch (iOS zoom)"],
+  ["unnamed", "Unnamed controls"], ["contrast", "Contrast failures"], ["tinyText", "Text < 12px"], ["headings", "Heading skips"],
+  ["imgNoAlt", "Images without alt"], ["hiddenScrollers", "Horizontal scrollers hiding content (is there a visible cue?)"], ["wrappedLabels", "Tab/nav/button labels that wrap"], ["truncatedNoTitle", "Ellipsis without full value"], ["sticky", "Sticky/fixed stack (does it eat the viewport?)"], ["errors", "Console errors"],
+  // UX-law detectors (references/ux-laws.md): leads to confirm, not verdicts.
+  ["noPeek", "Scrollers with no peek or fade (closure)"], ["modalNoScrim", "Modal dialogs without a scrim (figure–ground)"],
+  ["manyChoices", "Large flat choice sets (Hick's law / choice overload)"], ["vagueErrors", "Errors that don't explain the fix"],
+  ["noAutocomplete", "Personal-data fields without autocomplete"], ["longLines", "Lines over ~80 characters"],
+  ["labelBeside", "Labels beside inputs on phones"], ["noSelectedState", "Selected/current state not exposed"],
+  ["destructiveNearPrimary", "Destructive action next to a confirm action"], ["disabledNoReason", "Disabled controls with no reason"],
+];
+for (const [key, title] of checks) {
+  const where = new Map();
+  for (const r of ok) for (const item of r[key] || []) {
+    const k = String(item).replace(/ \d+x\d+$/, (m) => m); // keep size
+    if (!where.has(k)) where.set(k, new Set());
+    where.get(k).add(`${r.vp}${r.scheme === "dark" ? "-dark" : ""}:${r.name}`);
+  }
+  const states = ok.filter((r) => (r[key] || []).length).length;
+  L.push(`## ${title} — ${where.size} unique, in ${states} states`);
+  for (const [k, w] of [...where].sort((a, b) => b[1].size - a[1].size).slice(0, 40)) L.push(`- ${k} — ${w.size}× (${[...w].slice(0, 4).join(", ")}${w.size > 4 ? ", …" : ""})`);
+  if (where.size > 40) L.push(`- … ${where.size - 40} more (see sweep.json)`);
+  L.push(``);
+}
+const h1 = ok.filter((r) => r.h1 !== 1);
+L.push(`## Views without exactly one h1 — ${h1.length}`);
+for (const r of h1.slice(0, 30)) L.push(`- ${r.vp} ${r.name}: ${r.h1}`);
+L.push(``);
+
+const h1s = new Map();
+for (const r of ok.filter((r) => r.scheme === "light" && !r.name.startsWith("signed-out"))) for (const h of r.h1Text || []) { if (!h1s.has(h)) h1s.set(h, new Set()); h1s.get(h).add(r.name); }
+L.push(`## Same h1 on several views (title should name the view)`);
+for (const [h, n] of h1s) if (n.size > 2) L.push(`- "${h}" on ${n.size} views: ${[...n].slice(0, 8).join(", ")}`);
+L.push(``);
+const notUrl = ok.filter((r) => r.overlayNotInUrl);
+L.push(`## Overlays opened without a URL change (Back will leave the page) — ${new Set(notUrl.map((r) => r.name)).size}`);
+for (const n of new Set(notUrl.map((r) => r.name))) L.push(`- ${n} (decide: should this be linkable/Back-closable? menus usually not; viewers/sheets usually yes)`);
+L.push(``);
+L.push(`## Keyboard`);
+for (const r of ok.filter((r) => r.keys)) {
+  const k = r.keys;
+  if (k.noRing.length || k.hidden.length || k.suspectedTrap || k.enteredIframe) L.push(`- ${r.vp} ${r.name}: stops=${k.stops}${k.noRing.length ? `; no ring: ${k.noRing.slice(0, 4).join(", ")}` : ""}${k.hidden.length ? `; hidden: ${k.hidden.slice(0, 3).join(", ")}` : ""}${k.suspectedTrap ? `; SUSPECTED TRAP (verify manually): ${k.suspectedTrap}` : ""}${k.enteredIframe ? `; pass stopped: focus entered ${k.enteredIframe} (audit the frame separately)` : ""}`);
+}
+L.push(``);
+
+L.push(`## Page heights (touch viewports, tallest 10)`);
+for (const r of ok.filter((r) => r.touch && r.scheme === "light").sort((a, b) => b.docHeight - a.docHeight).slice(0, 10)) L.push(`- ${r.vp} ${r.name}: ${r.docHeight}px`);
+L.push(``);
+
+if (probe) {
+  L.push(`# Probes`, ``, `## Space budget`);
+  for (const s of probe.spaceBudget) L.push(s.failed ? `- ${s.vp} ${s.name}: FAILED ${s.failed}` : `- ${s.vp} ${s.name}: first content at ${s.firstContentTop}px of ${s.viewportH}; bottom bars ${s.bottomBars}px; chrome ${s.chromePct}%`);
+  L.push(``, `## Cross-page stability (non-zero drift)`);
+  for (const g of probe.stability) for (const [k, d] of Object.entries(g.drift)) {
+    if (typeof d === "string") L.push(`- ${g.vp} ${g.group} ${k}: ${d}`);
+    else if (d.dx || d.dy || d.dw || d.dh > 40 || d.missingOn.length) L.push(`- ${g.vp} ${g.group} ${k}: dx=${d.dx} dy=${d.dy} dw=${d.dw} dh=${d.dh}${d.dh > 40 ? ` (${d.heights})` : ""}${d.missingOn.length ? ` missing on ${d.missingOn.join(",")}` : ""}`);
+  }
+  L.push(``, `## Scroll restoration (Back from an opened item)`);
+  for (const s of probe.scrollRestore || []) L.push(s.failed ? `- ${s.vp} ${s.name}: FAILED ${s.failed}` : `- ${s.vp} ${s.name}: scrollY ${s.before} → ${s.after} after Back (lost ${s.lost}px)${s.sameUrl ? "" : `; Back landed on ${s.backTo}`}`);
+  L.push(``, `## Layout shift (CLS > 0)`);
+  for (const s of probe.shift.filter((s) => s.cls > 0).sort((a, b) => b.cls - a.cls)) L.push(`- ${s.vp} ${s.name}: ${s.cls} — ${s.sources.slice(0, 3).join("; ")}`);
+}
+fs.writeFileSync(path.join(dir, "summary.md"), L.join("\n") + "\n");
+console.error(`→ ${path.join(dir, "summary.md")}`);

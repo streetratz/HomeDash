@@ -1,7 +1,7 @@
 ---
 name: code-review-standard
-version: 1.0.0
-description: Use when reviewing code, a pull/merge request, a branch diff, or a set of changed files for quality, correctness, security, and maintainability. The house code-review standard — high signal-to-noise, findings-first, severity-ranked, with a per-finding contract and explicit "what NOT to flag" rules. Use whenever the user asks for a code review, PR review, diff review, or "is this code good?". Pairs with the built-in security-review agent (deep security) and design-taste/emil-design-eng (UI/UX craft).
+version: 1.1.1
+description: Use when reviewing code, a pull/merge request, a branch diff, or a set of changed files for quality, correctness, security, and maintainability. The house code-review standard — high signal-to-noise, findings-first, severity-ranked, with a per-finding contract and explicit "what NOT to flag" rules. Use whenever the user asks for a code review, PR review, diff review, or "is this code good?". Pairs with the built-in security-review agent (deep security) and ui-craft (UI/UX craft).
 review_standard_version: 1.0
 verified: 2026-06-28
 ---
@@ -13,8 +13,9 @@ issues that genuinely matter — bugs, security holes, logic errors, design flaw
 stay silent on noise. A review that lists 30 nitpicks buries the one bug that matters.
 
 > This skill is the *standard* (the judgment). For a deep, dedicated security pass,
-> delegate to the built-in **`security-review`** agent. For UI/UX/visual quality, use
-> **`design-taste`** / **`emil-design-eng`**. Don't reinvent those here.
+> delegate to the built-in **`security-review`** agent. For UI/UX/visual quality and
+> motion, use **`ui-craft`** (older repos may still have `design-taste` /
+> `emil-design-eng` / `review-animations` instead). Don't reinvent those here.
 
 ## How to use this skill
 1. **Detect scope** (don't guess):
@@ -37,7 +38,11 @@ stay silent on noise. A review that lists 30 nitpicks buries the one bug that ma
    or misroutes failures.
 2. **Security** — injection (SQL/command/path), XSS/CSRF, authn/authz gaps, secrets in
    code, unsafe deserialization, SSRF, missing input validation. *For anything
-   non-trivial, hand off to the `security-review` agent and cite its findings.*
+   non-trivial, hand off to the `security-review` agent and cite its findings. If the
+   change touches a security-sensitive area with a known SFI/CodeQL history (certs,
+   credentials, crypto, deserialization, injection sinks), also run
+   `codeql-internal-verification` to reproduce the real internal query pack locally —
+   don't rely on the public CodeQL pack or a runtime-only read of the code.*
 3. **Data & state integrity** — mutation of shared state, transaction boundaries,
    idempotency, migration safety, backward compatibility of APIs/schemas.
 4. **Performance** — N+1 queries, accidental quadratic loops, unbounded growth,
@@ -84,7 +89,7 @@ If unsure between two levels, pick the lower and say why — don't inflate sever
   formatter's job, not a human review. Mention only if there's no tooling and it's
   actively harming readability.
 - **Pure taste / subjective rewrites** that don't change correctness or clarity.
-- **Visual/UX design** — route that to `design-taste` / `emil-design-eng`.
+- **Visual/UX design** — route that to `ui-craft`.
 - **Pre-existing issues unrelated to the change** — note briefly at most; don't expand
   the review scope uninvited.
 - **Speculative "what if the requirements were different"** — review the code as it is
@@ -95,7 +100,9 @@ A good review can be short. Three real findings beat thirty nitpicks.
 
 ## When to delegate
 - Deep/comprehensive **security** audit → built-in **`security-review`** agent.
-- **Design/UX** of a UI change → **`design-taste`**, **`emil-design-eng`**,
-  **`review-animations`**.
+- **Local reproduction/verification of a specific SFI/CodeQL (`SMxxxxx`) finding**,
+  before or after a fix → **`codeql-internal-verification`**.
+- **Design/UX and motion** of a UI change → **`ui-craft`** (Review task; or the older
+  `design-taste` / `emil-design-eng` / `review-animations` if that's what the repo has).
 - Sanity-checking a **plan or approach** (not written code yet) → **`rubber-duck`** agent.
 - This skill stays focused on the correctness/maintainability review of actual code.

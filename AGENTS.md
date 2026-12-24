@@ -115,10 +115,9 @@ generated. Never hand-edit them: regenerate via the owning tool
   than repeating the full local suite:
   1. [`code-review-standard`](./.github/skills/code-review-standard/SKILL.md) —
      review the final branch diff and resolve every significant finding.
-  2. [`design-taste`](./.github/skills/design-taste/SKILL.md) and
-     [`emil-design-eng`](./.github/skills/emil-design-eng/SKILL.md) — review
-     user-facing UI changes; for a PR with no UI surface, record that the UI review
-     is not applicable rather than inventing findings.
+  2. [`ui-craft`](./.github/skills/ui-craft/SKILL.md) — review user-facing UI
+     changes (taste, UX laws and motion); for a PR with no UI surface, record that
+     the UI review is not applicable rather than inventing findings.
   3. [`pre-pr-upgrade-gate`](./.github/skills/pre-pr-upgrade-gate/SKILL.md) —
      prove that the candidate Docker image upgrades a database created by `main`
      without losing pre-existing configuration or violating foreign keys.

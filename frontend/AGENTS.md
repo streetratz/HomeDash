@@ -40,13 +40,14 @@ tests/e2e/          Playwright specs (excluded from vitest)
   inline style objects for themable properties; both light and dark themes must
   be checked, with no flash on load.
 - **Performance on low-power devices matters.** Avoid unnecessary re-renders and
-  extra bundle weight; dashboards render on wall tablets and phones.
+  extra bundle weight; dashboards render on wall tablets and phones. Use the
+  [`web-performance`](../.github/skills/web-performance/SKILL.md) skill to
+  measure and fix load, interaction and bundle cost.
 - **Critical flows need E2E coverage.** First-run, auth, navigation, and any new
   critical path require Playwright specs in `tests/e2e/`.
 - UI/UX work should be checked against the
-  [`design-taste`](../.github/skills/design-taste/SKILL.md),
-  [`emil-design-eng`](../.github/skills/emil-design-eng/SKILL.md), and
-  [`review-animations`](../.github/skills/review-animations/SKILL.md) skills.
+  [`ui-craft`](../.github/skills/ui-craft/SKILL.md) skill (taste, UX laws,
+  motion and the measured audit).
 
 ## Commands (from the repository root)
 
