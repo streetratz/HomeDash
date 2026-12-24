@@ -64,6 +64,9 @@ export default {
     ],
     // Back from an opened item must return to the same scroll position.
     // scrollRestore: [{ name: "home-list", path: "/", scrollTo: 1500 /*, open: async (p) => p.locator("main li a").nth(10).click() */ }],
+    // Scroll each sideways-scrolling table fully across at 360 px; the identity column must not move or be covered.
+    // List every table variant, including selectable ones (checkbox column first).
+    // stickyColumns: [{ name: "users-table", path: "/users" }, { name: "users-selectable", path: "/users?select=1", identity: "td.name" }],
     // shift: [...]  // defaults to routes
   },
 

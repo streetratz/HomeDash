@@ -1,6 +1,6 @@
 ---
 name: ui-craft
-version: 1.0.0
+version: 1.1.0
 description: Use for any web UI work, whether building, reviewing, auditing, restructuring, theming or animating, so it is crisp and intentional, not generic "AI slop". Routes by task. Covers taste (hierarchy, type, spacing, colour, anti-slop tells), UX laws with measurable checks (Hick, Fitts, figure–ground, choice overload, forms and errors, scroll restoration, selected states, destructive actions, empty states), motion craft and review (transitions, micro-interactions, springs, gestures), and an evidence-first audit that renders every route and overlay at six widths and measures overflow, space budget, targets, contrast, focus and layout stability. Adapters for Fluent UI v9, Tailwind/Radix/shadcn, MUI and plain CSS. Use for "build this page", "polish this", "make it look premium", "the design feels off", "audit the UI", "mobile/tablet is bad", "review this PR's UI", "this animation feels off", "restructure settings", "add themes", or before shipping a frontend.
 ---
 
@@ -125,6 +125,9 @@ Run `scripts/probe.mjs` for:
   a phone.
 - **Scroll restoration.** Scroll a list, open an item, go Back: is the position
   kept?
+- **Sticky identity column.** Scroll every sideways-scrolling table fully across
+  at 360 px: does the identity cell keep its left edge, and is nothing covering it?
+  List every table variant, including selectable ones.
 
 ### 4. Look
 
@@ -166,6 +169,10 @@ Run `scripts/static-scan.sh <src>`. It counts:
 - Separate screenshot artefacts from defects. Full-page captures paint fixed bars
   mid-page, and some controls only exist in certain states.
 - Label each finding with the viewport where it was measured.
+- For every table that scrolls sideways, scroll it all the way across at 360 px and
+  check that the identity column's left edge hasn't moved and nothing overlaps it
+  (`stickyColumns` in `probe.json`). Check every table variant, including ones with
+  a selection column, not just the first table found.
 
 ### 7. Report
 
@@ -236,6 +243,9 @@ reference before judging components.
 - Some controls only exist in certain states (for example "More" appears only when
   filters are active). A failed interaction step is not automatically a bug.
 - Automated contrast checks skip text over images and gradients. Check those by eye.
+- `:first-child` sticky rules pin the checkbox, not the name, in selectable tables.
+  A PR reviewer caught this after the sweep passed, because the sweep never scrolled
+  the table sideways.
 - Keep the evidence folder; a re-run after the fixes proves they worked.
 - Stop any test servers you started, and delete temporary scripts outside the
   evidence folder.

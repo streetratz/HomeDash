@@ -65,8 +65,9 @@ renderer).
 - Desktop: real `<table>` (or grid role with full keyboard model), fixed layout,
   declared widths, numbers right-aligned with tabular figures, actions trailing.
 - Phone: two-line row (primary, secondary from lower-priority columns, trailing
-  status/action), 56–72 px rows; or bounded horizontal scroll with sticky first
-  column for genuinely comparative data.
+  status/action), 56–72 px rows; or bounded horizontal scroll with a sticky identity
+  column (pinned by class, offset past any selection column; see
+  `checklist.md` §7) for genuinely comparative data.
 - Shared: skeleton rows at final height, empty state with action, error with
   retry, pager below only when > 1 page with total and range.
   **Acceptance**: every list uses it; zero pagers on single/empty pages; no page

@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Developer tooling**: the repository's Copilot skills now use `ui-craft` for
   UI review (replacing `design-taste`, `emil-design-eng` and
   `review-animations`) and add `web-performance`. No change to the app.
+- **Developer tooling**: `ui-craft` skill 1.1.0 adds the sticky identity-column
+  rule for wide tables on phones and a probe that scrolls each table sideways.
+  No change to the app.
 
 ## [3.4.5] - 2026-12-21
 

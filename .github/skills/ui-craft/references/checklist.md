@@ -76,7 +76,8 @@ the rule, the reason and the fix.
 ## 7. Tables and lists (Medium)
 
 - [look] One list/table component across the app: declared column widths, row height, alignment (numbers right, tabular figures), divider, actions trailing.
-- [look] Phone mode defined: compact two-line rows (primary, secondary, trailing status/action) rather than label:value cards; or horizontal scroll inside a bounded region with a sticky first column for genuinely tabular data.
+- [look] Phone mode defined: compact two-line rows (primary, secondary, trailing status/action) rather than label:value cards; or horizontal scroll inside a bounded region with a sticky identity column for genuinely tabular data.
+- [probe:`stickyColumns`] When a table scrolls sideways, the column that identifies the row (name, title, ID) stays visible. If a selection or control column (checkbox, row actions, drag handle, expand) comes before it, pin both: the control column at `left: 0` and the identity column at `left:` the control column's width. Give the control column a fixed width from a token or custom property (for example `--table-select-col`) so the offset can't drift; never a guessed pixel offset. Pin by a semantic hook (a row header `th[scope="row"]` or a named class such as `.cell-identity`), never by position (`:first-child`).
 - [look] Pager only when > 1 page, always below the list, one style; page size and total stated.
 - [look] Empty (message + next action), loading (skeleton rows at final height), error (message + retry) states for every list.
 - [code] Long lists virtualised or paginated; sorting/filtering state in the URL where users return to it.

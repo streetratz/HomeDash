@@ -40,9 +40,16 @@ Fluent-specific checks.
   overflow, truncated cells without full value, column resizing on touch. Prefer
   one shared wrapper: `DataGrid` with `createTableColumn` column specs and a
   narrow-screen rendering (two-line rows via a `List`/custom renderer, or bounded
-  horizontal scroll with a sticky first column). Keyboard navigation via the
+  horizontal scroll with a sticky identity column). Keyboard navigation via the
   table's composite navigation hook — verify arrow-key behaviour exists if cells
   are interactive.
+- **Sticky columns with selection**: in selectable `Table`/`DataGrid`, the
+  selection cell (`TableSelectionCell`, or a custom checkbox cell) renders first.
+  Sticky rules must target the identity cell (by class or `scope="row"`), offset it
+  by the selection cell's fixed width (a token or custom property), and pin the
+  selection cell at `left: 0` too. Both sticky cells need an opaque background
+  (`tokens.colorNeutralBackground1`, or the row's hover/selected surface) and a
+  `z-index` above the scrolled cells, or content slides visibly underneath.
 - **Navigation**: check whether `Nav`/`NavDrawer` (react-nav) or `TabList` is used;
   multiple stacked `TabList`s on phones is the P3 smell. On phones use `Drawer`
   (overlay) or list-first pages.
