@@ -351,7 +351,9 @@ export function ScheduledJobsTab() {
     <Card>
       <CardHeader className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle>Scheduled Jobs</CardTitle>
+          <CardTitle>
+            <h2>Scheduled Jobs</h2>
+          </CardTitle>
           <CardDescription>Manage cron-scheduled automation tasks.</CardDescription>
         </div>
         <Button size="sm" className="h-11 sm:h-8" onClick={() => setCreateOpen(true)}>

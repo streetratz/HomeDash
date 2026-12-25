@@ -367,37 +367,41 @@ function PublicDefaultsSection() {
         </CardHeader>
         <CardContent className="space-y-4">
           <FieldRow label="Web default (desktop visitors)">
-            <Select
-              value={unauthWebDashboardId || '__none__'}
-              onValueChange={(v) => setUnauthWebDashboardId(v === '__none__' ? '' : v)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="None (use default)" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">None (use default)</SelectItem>
-                {(dashboardsQuery.data ?? []).map((d) => (
-                  <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {(id) => (
+              <Select
+                value={unauthWebDashboardId || '__none__'}
+                onValueChange={(v) => setUnauthWebDashboardId(v === '__none__' ? '' : v)}
+              >
+                <SelectTrigger id={id}>
+                  <SelectValue placeholder="None (use default)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">None (use default)</SelectItem>
+                  {(dashboardsQuery.data ?? []).map((d) => (
+                    <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </FieldRow>
 
           <FieldRow label="Mobile default (mobile visitors)">
-            <Select
-              value={unauthMobileDashboardId || '__none__'}
-              onValueChange={(v) => setUnauthMobileDashboardId(v === '__none__' ? '' : v)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="None (use default)" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">None (use default)</SelectItem>
-                {(dashboardsQuery.data ?? []).map((d) => (
-                  <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {(id) => (
+              <Select
+                value={unauthMobileDashboardId || '__none__'}
+                onValueChange={(v) => setUnauthMobileDashboardId(v === '__none__' ? '' : v)}
+              >
+                <SelectTrigger id={id}>
+                  <SelectValue placeholder="None (use default)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">None (use default)</SelectItem>
+                  {(dashboardsQuery.data ?? []).map((d) => (
+                    <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </FieldRow>
 
           <div className="pt-2">

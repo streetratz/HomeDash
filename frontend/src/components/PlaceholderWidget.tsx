@@ -82,7 +82,7 @@ export function PlaceholderWidget({ placeholder, autoHeight }: PlaceholderWidget
         <div className={`relative z-10 flex flex-col overflow-hidden rounded-[8px] ${autoHeight ? '' : 'h-full'}`}>
           {widgets.length === 0 ? (
             <div className="flex h-full items-center justify-center p-2">
-              <span className="text-xs text-muted-foreground/60">Empty</span>
+              <span className="text-xs text-muted-foreground">Empty</span>
             </div>
           ) : isSingleWidget ? (
             <SingleWidgetContent

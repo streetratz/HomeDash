@@ -63,6 +63,8 @@ interface ShellLayoutProps {
   };
   /** When true, main content fills the viewport edge-to-edge with no padding. */
   fullBleed?: boolean;
+  /** Names the current view in the browser tab title, before the site title. */
+  viewTitle?: string;
   children: ReactNode;
 }
 
@@ -74,6 +76,7 @@ export function ShellLayout({
   editMode,
   onLogout,
   fullBleed = false,
+  viewTitle,
   children,
 }: ShellLayoutProps) {
   const titleText = shell?.titleText ?? 'HomeDash';
@@ -113,23 +116,33 @@ export function ShellLayout({
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Keep the browser tab title in sync with the configured site title
+  // Name the view in the browser tab title, followed by the site title
   useEffect(() => {
-    document.title = titleText;
-  }, [titleText]);
+    document.title = viewTitle ? `${viewTitle} · ${titleText}` : titleText;
+  }, [viewTitle, titleText]);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only rounded-md bg-background px-3 text-sm font-medium shadow focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:inline-flex focus:min-h-11 focus:items-center focus:outline-none focus:ring-2 focus:ring-ring"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById('main-content')?.focus();
+        }}
+      >
+        Skip to content
+      </a>
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <header
-        className={`relative flex shrink-0 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 ${headerAnimClass} ${headerGlassClass}`.trim()}
+        className={`touch-comfort relative flex shrink-0 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60 ${headerAnimClass} ${headerGlassClass}`.trim()}
         style={{ height: `${headerHeightPx}px` }}
         role="banner"
       >
         {/* Left — logo + title */}
         <Link
           to="/"
-          className="flex min-w-0 items-center gap-3 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="touch-target flex min-w-0 items-center gap-3 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Go to dashboard"
         >
           {logoUrl && (
@@ -240,7 +253,7 @@ export function ShellLayout({
                 {user ? (
                   <UserMenu user={user} onLogout={onLogout ?? (() => undefined)} />
                 ) : (
-                  <Button variant="ghost" size="sm" asChild>
+                  <Button variant="ghost" size="sm" className="touch-target" asChild>
                     <a href="/login" data-testid="login-link">
                       <LogIn className="mr-1.5 h-4 w-4" aria-hidden="true" />
                       Login
@@ -354,13 +367,13 @@ export function ShellLayout({
                       {user.displayName}
                     </div>
                     <Separator />
-                    <Button variant="ghost" className="justify-start" asChild>
+                    <Button variant="ghost" className="min-h-11 justify-start" asChild>
                       <Link to="/settings" onClick={() => setMobileMenuOpen(false)}>
                         Settings
                       </Link>
                     </Button>
                     {user.role === 'admin' && (
-                      <Button variant="ghost" className="justify-start" asChild>
+                      <Button variant="ghost" className="min-h-11 justify-start" asChild>
                         <Link to="/admin/dashboards" onClick={() => setMobileMenuOpen(false)}>
                           Manage Dashboards
                         </Link>
@@ -378,7 +391,7 @@ export function ShellLayout({
                     </Button>
                   </>
                 ) : (
-                  <Button variant="ghost" className="justify-start" asChild>
+                  <Button variant="ghost" className="min-h-11 justify-start" asChild>
                     <a href="/login" onClick={() => setMobileMenuOpen(false)}>
                       <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
                       Login
@@ -402,7 +415,12 @@ export function ShellLayout({
       <Breadcrumbs />
 
       {/* ── Main content ───────────────────────────────────────────────────── */}
-      <main className={`flex-1 overflow-y-auto${fullBleed ? '' : ' p-4'}`} role="main">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={`flex-1 overflow-y-auto focus:outline-none${fullBleed ? '' : ' p-4'}`}
+        role="main"
+      >
         {children}
       </main>
 

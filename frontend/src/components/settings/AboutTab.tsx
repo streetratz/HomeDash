@@ -6,6 +6,7 @@
 import { useQuery } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { demotedHeadings } from '../../lib/markdownHeadings.js';
 import {
   GitCommitHorizontal,
   Calendar,
@@ -24,6 +25,9 @@ import {
 } from '../../lib/buildInfo.js';
 import { SettingsLoadingState } from './SettingsDataState.js';
 import { ExternalLink } from '../ui/external-link.js';
+
+// The changelog sits under the h3 "Changelog" section heading.
+const CHANGELOG_HEADINGS = demotedHeadings(3);
 
 /** Runtime fields are returned to admins only. */
 interface SystemInfo {
@@ -166,7 +170,9 @@ function ChangelogSection() {
           </p>
         ) : (
           <div className="prose prose-sm dark:prose-invert max-w-none">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{changelog}</ReactMarkdown>
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={CHANGELOG_HEADINGS}>
+              {changelog}
+            </ReactMarkdown>
           </div>
         )}
         <div className="mt-4 border-t pt-3">

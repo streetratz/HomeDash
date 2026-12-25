@@ -100,7 +100,7 @@ function AccountSection({ user }: GeneralTabProps) {
         )}
 
         {/* Theme */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Label id="theme-mode-label">Theme</Label>
           <ThemeModeControl user={user} labelledBy="theme-mode-label" />
         </div>
@@ -291,39 +291,43 @@ function UserDashboardPrefsSection() {
       </CardHeader>
       <CardContent className="space-y-4">
         <FieldRow label="Web Dashboard">
-          <Select
-            value={webDashboardId ?? '__none__'}
-            onValueChange={(v) => handleChange('webDashboardId', v)}
-            disabled={updatePrefs.isPending}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="None (use default)" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__none__">None (use default)</SelectItem>
-              {dashboards.map((d) => (
-                <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {(id) => (
+            <Select
+              value={webDashboardId ?? '__none__'}
+              onValueChange={(v) => handleChange('webDashboardId', v)}
+              disabled={updatePrefs.isPending}
+            >
+              <SelectTrigger id={id}>
+                <SelectValue placeholder="None (use default)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">None (use default)</SelectItem>
+                {dashboards.map((d) => (
+                  <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </FieldRow>
 
         <FieldRow label="Mobile Dashboard">
-          <Select
-            value={mobileDashboardId ?? '__none__'}
-            onValueChange={(v) => handleChange('mobileDashboardId', v)}
-            disabled={updatePrefs.isPending}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="None (use default)" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__none__">None (use default)</SelectItem>
-              {dashboards.map((d) => (
-                <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {(id) => (
+            <Select
+              value={mobileDashboardId ?? '__none__'}
+              onValueChange={(v) => handleChange('mobileDashboardId', v)}
+              disabled={updatePrefs.isPending}
+            >
+              <SelectTrigger id={id}>
+                <SelectValue placeholder="None (use default)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">None (use default)</SelectItem>
+                {dashboards.map((d) => (
+                  <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </FieldRow>
       </CardContent>
     </Card>

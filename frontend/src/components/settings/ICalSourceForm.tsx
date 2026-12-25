@@ -2,7 +2,7 @@
  * 004 Phase 6 (T031): iCal source add/edit dialog form.
  */
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../ui/button.js';
 import { Input } from '../ui/input.js';
@@ -44,6 +44,7 @@ function ICalSourceFormFields({
   editSource?: CalendarSource | undefined;
   onClose: () => void;
 }) {
+  const fieldId = useId();
   const createMutation = useCreateCalendarSource();
   const updateMutation = useUpdateCalendarSource();
 
@@ -115,8 +116,9 @@ function ICalSourceFormFields({
     <>
       <div className="flex flex-col gap-4 py-2">
         <div className="flex flex-col gap-1.5">
-          <Label>URL</Label>
+          <Label htmlFor={`${fieldId}-url-1`}>URL</Label>
           <Input
+            id={`${fieldId}-url-1`}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://example.com/calendar.ics"
@@ -125,8 +127,9 @@ function ICalSourceFormFields({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label>Name</Label>
+          <Label htmlFor={`${fieldId}-name-2`}>Name</Label>
           <Input
+            id={`${fieldId}-name-2`}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="My Calendar"
@@ -144,9 +147,9 @@ function ICalSourceFormFields({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label>Sync Interval</Label>
+          <Label htmlFor={`${fieldId}-sync-interval-3`}>Sync Interval</Label>
           <Select value={syncInterval} onValueChange={setSyncInterval} disabled={isPending}>
-            <SelectTrigger>
+            <SelectTrigger id={`${fieldId}-sync-interval-3`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

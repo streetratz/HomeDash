@@ -83,7 +83,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
             .run();
 
           tx.insert(userPreferences)
-            .values({ userId, themeMode: 'dark', updatedAt: now })
+            .values({ userId, themeMode: 'system', updatedAt: now })
             .run();
 
           // Assign to Administrators built-in group (well-known UUID from migration seed)

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { demotedHeadings } from '../../lib/markdownHeadings.js';
 import remarkGfm from 'remark-gfm';
 import { Label } from '../ui/label.js';
 import { Textarea } from '../ui/textarea.js';
@@ -11,6 +12,9 @@ import type { MarkdownConfig } from '../../state/dashboards.js';
 import { ExternalLink } from '../ui/external-link.js';
 
 const MAX_LENGTH = 50_000;
+
+// The preview sits inside a dialog titled at h2.
+const PREVIEW_HEADINGS = demotedHeadings(2);
 
 export function MarkdownConfigForm({ config, onChange }: WidgetConfigFormProps) {
   const cfg = (config ?? {}) as Partial<MarkdownConfig>;
@@ -51,6 +55,7 @@ export function MarkdownConfigForm({ config, onChange }: WidgetConfigFormProps) 
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
               components={{
+                ...PREVIEW_HEADINGS,
                 a: ({ node: _node, children, ...props }) => (
                   <ExternalLink {...props} showIcon={false}>
                     {children}

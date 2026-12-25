@@ -41,13 +41,13 @@ export function Breadcrumbs() {
   return (
     <nav
       aria-label="Breadcrumb"
-      className="border-b border-border bg-background/80 px-4 py-1.5 backdrop-blur-sm"
+      className="border-b border-border bg-background/80 px-4 py-1 backdrop-blur-sm"
     >
       <ol className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
         <li>
           <Link
             to="/"
-            className="flex items-center gap-1 transition hover:text-foreground"
+            className="relative inline-flex min-h-6 items-center before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] gap-1 transition hover:text-foreground"
           >
             <Home className="h-3 w-3" aria-hidden="true" />
             Home
@@ -69,7 +69,7 @@ export function Breadcrumbs() {
               ) : (
                 <Link
                   to={crumb.path}
-                  className="transition hover:text-foreground"
+                  className="relative inline-flex min-h-6 items-center before:absolute before:-inset-y-2.5 before:inset-x-0 before:content-[''] transition hover:text-foreground"
                 >
                   {crumb.label}
                 </Link>

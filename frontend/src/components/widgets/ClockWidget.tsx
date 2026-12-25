@@ -112,7 +112,7 @@ export function ClockWidget({ widget }: WidgetDisplayProps) {
       )}
       {timeZone && (
         <div
-          className="text-xs text-muted-foreground/60"
+          className="text-xs text-muted-foreground"
           data-testid="clock-timezone"
         >
           {timeZone.replace(/_/g, ' ')}

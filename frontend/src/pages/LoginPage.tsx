@@ -87,13 +87,15 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-background px-4">
+    <div className="touch-comfort relative flex min-h-screen flex-col items-center justify-center bg-background px-4">
       <div className="absolute right-4 top-4">
         <ThemeToggle user={null} />
       </div>
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl">HomeDash</CardTitle>
+          <CardTitle className="text-2xl">
+            <h1>HomeDash</h1>
+          </CardTitle>
           <CardDescription>Sign in to your dashboard</CardDescription>
         </CardHeader>
         <CardContent>

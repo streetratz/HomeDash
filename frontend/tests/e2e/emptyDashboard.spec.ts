@@ -23,7 +23,7 @@ test.describe('No-dashboard empty state', () => {
     await expect(action).toBeVisible();
     await action.click();
     await expect(page).toHaveURL(/\/settings\?tab=dashboards$/);
-    await expect(page.getByRole('heading', { name: 'Dashboards' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dashboards', exact: true })).toBeVisible();
 
     await page.context().clearCookies();
     await page.goto('/');

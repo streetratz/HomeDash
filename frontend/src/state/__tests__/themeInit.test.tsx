@@ -85,9 +85,24 @@ describe('system theme mode', () => {
     expect(runPrePaint()).toBe(expected);
   });
 
-  it('falls back to dark for an unknown cached value', () => {
-    localStorage.setItem('homedash_theme', 'purple');
-    expect(runPrePaint()).toBe('dark');
+  it.each<[string | null, boolean, string]>([
+    [null, false, 'light'],
+    [null, true, 'dark'],
+    ['purple', false, 'light'],
+    ['purple', true, 'dark'],
+  ])('with no explicit choice (cached=%s) pre-paint follows the OS (dark=%s)', (cached, osDark, expected) => {
+    if (cached) localStorage.setItem('homedash_theme', cached);
+    os.query.matches = osDark;
+    expect(runPrePaint()).toBe(expected);
+  });
+
+  it.each([
+    ['dark', false, 'dark'],
+    ['light', true, 'light'],
+  ])('keeps an explicit %s choice regardless of the OS (dark=%s)', (cached, osDark, expected) => {
+    localStorage.setItem('homedash_theme', cached);
+    os.query.matches = osDark;
+    expect(runPrePaint()).toBe(expected);
   });
 
   it('repaints live when the OS scheme changes, only while on system', () => {

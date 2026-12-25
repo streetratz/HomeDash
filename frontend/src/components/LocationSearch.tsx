@@ -24,6 +24,7 @@ export function LocationSearch({
       <div className="flex gap-2">
         <Input
           id="location-search"
+          autoComplete="off"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Type a city name…"

@@ -113,6 +113,7 @@ function CreateUserDialog({
             <Label htmlFor="create-username">Username</Label>
             <Input
               id="create-username"
+              autoComplete="off"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="e.g. jdoe"
@@ -123,6 +124,7 @@ function CreateUserDialog({
             <Label htmlFor="create-displayname">Display Name</Label>
             <Input
               id="create-displayname"
+              autoComplete="off"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="e.g. John Doe"
@@ -134,6 +136,7 @@ function CreateUserDialog({
             <Input
               id="create-password"
               type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Min. 8 characters"
@@ -369,6 +372,7 @@ function ResetPasswordDialog({
             <Input
               id="reset-password"
               type="password"
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Min. 8 characters"
@@ -379,6 +383,7 @@ function ResetPasswordDialog({
             <Input
               id="reset-confirm"
               type="password"
+              autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
             />

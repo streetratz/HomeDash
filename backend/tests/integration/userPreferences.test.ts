@@ -66,7 +66,7 @@ describe('GET /api/user/preferences', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
-      themeMode: 'dark',
+      themeMode: 'system',
       webDashboardId: null,
       mobileDashboardId: null,
     });

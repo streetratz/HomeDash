@@ -189,7 +189,7 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
         {config.sourceIds.length > 0 && (
           <div className="flex items-center gap-1">
             {lastSyncLabel && (
-              <span className="text-xs text-muted-foreground/60">Synced {lastSyncLabel}</span>
+              <span className="text-xs text-muted-foreground">Synced {lastSyncLabel}</span>
             )}
             <Button
               variant="ghost"

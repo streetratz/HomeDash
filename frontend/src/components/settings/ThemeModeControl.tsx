@@ -36,7 +36,7 @@ export function ThemeModeControl({
             onChange={() => void changeTheme(value)}
             className="peer sr-only"
           />
-          <span className="flex cursor-pointer items-center gap-1.5 rounded-[calc(var(--radius)-4px)] px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground peer-checked:bg-background peer-checked:text-foreground peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
+          <span className="flex cursor-pointer items-center gap-1.5 [@media(pointer:coarse)]:min-h-10 rounded-[calc(var(--radius)-4px)] px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground peer-checked:bg-background peer-checked:text-foreground peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
             <Icon className="h-4 w-4" aria-hidden="true" />
             {label}
           </span>

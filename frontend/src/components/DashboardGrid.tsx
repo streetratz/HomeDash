@@ -187,6 +187,19 @@ export function DashboardGrid({
   );
   const activeBreakpoint = fit.breakpoint;
 
+  // WCAG 2.4.3: tab order follows the visual (row, then column) order of the active layout.
+  // Edit mode keeps data order so keyboard moves never re-parent the focused tile.
+  const viewOrder = useMemo(() => {
+    const rank = new Map(
+      [...layouts[activeBreakpoint]]
+        .sort((a, b) => a.y - b.y || a.x - b.x)
+        .map((item, index) => [item.i, index]),
+    );
+    return [...dashboard.placeholders].sort(
+      (a, b) => (rank.get(a.stableKey) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.stableKey) ?? Number.MAX_SAFE_INTEGER),
+    );
+  }, [layouts, activeBreakpoint, dashboard.placeholders]);
+
   useEffect(() => {
     onActiveBreakpointChange?.(activeBreakpoint);
   }, [activeBreakpoint, onActiveBreakpointChange]);
@@ -328,7 +341,7 @@ export function DashboardGrid({
                 />
               </div>
             ))
-          : dashboard.placeholders.map((ph) => (
+          : viewOrder.map((ph) => (
               <div key={ph.stableKey} className="tile-host" data-testid={`placeholder-${ph.stableKey}`}>
                 <PlaceholderWidget placeholder={ph} />
                 {onPlaceholderConfigure && (
@@ -463,7 +476,7 @@ function EditablePlaceholder({ draft, position, onCommand, onEdit, onDelete }: E
             </div>
           ) : (
             <div className="flex h-full items-center justify-center">
-              <span className="text-xs text-muted-foreground/60">Empty</span>
+              <span className="text-xs text-muted-foreground">Empty</span>
             </div>
           )}
         </div>

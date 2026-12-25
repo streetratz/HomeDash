@@ -252,7 +252,7 @@ function BrandingPanel() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-lg font-medium">Branding</h3>
+        <h2 className="text-lg font-medium">Branding</h2>
         <p className="text-sm text-muted-foreground">Logo, site title, and font settings</p>
       </div>
 
@@ -310,44 +310,51 @@ function BrandingPanel() {
           </FieldRow>
 
           <FieldRow label="Title font">
-            <Select value={titleFont} onValueChange={setTitleFont}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {FONT_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {(id) => (
+              <Select value={titleFont} onValueChange={setTitleFont}>
+                <SelectTrigger id={id}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FONT_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </FieldRow>
 
           <FieldRow label={`Title font size (${titleFontSizePx}px)`}>
-            <input
-              type="range"
-              min={8}
-              max={72}
-              value={titleFontSizePx}
-              onChange={(e) => setTitleFontSizePx(Number(e.target.value))}
-              className="w-full accent-primary"
-            />
+            {(id) => (
+              <input
+                id={id}
+                type="range"
+                min={8}
+                max={72}
+                value={titleFontSizePx}
+                onChange={(e) => setTitleFontSizePx(Number(e.target.value))}
+                className="w-full accent-primary"
+              />
+            )}
           </FieldRow>
 
           <FieldRow label="Site-wide body font">
-            <Select value={bodyFont} onValueChange={setBodyFont}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {FONT_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {(id) => (
+              <Select value={bodyFont} onValueChange={setBodyFont}>
+                <SelectTrigger id={id}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {FONT_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </FieldRow>
         </CardContent>
       </Card>
@@ -492,7 +499,7 @@ function HeaderFooterPanel() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-lg font-medium">Header & Footer</h3>
+        <h2 className="text-lg font-medium">Header & Footer</h2>
         <p className="text-sm text-muted-foreground">
           Header height, footer text, and repository link
         </p>
@@ -537,14 +544,17 @@ function HeaderFooterPanel() {
       <Card>
         <CardContent className="space-y-4 pt-6">
           <FieldRow label={`Header height (${headerHeightPx}px)`}>
-            <input
-              type="range"
-              min={32}
-              max={200}
-              value={headerHeightPx}
-              onChange={(e) => setHeaderHeightPx(Number(e.target.value))}
-              className="w-full accent-primary"
-            />
+            {(id) => (
+              <input
+                id={id}
+                type="range"
+                min={32}
+                max={200}
+                value={headerHeightPx}
+                onChange={(e) => setHeaderHeightPx(Number(e.target.value))}
+                className="w-full accent-primary"
+              />
+            )}
           </FieldRow>
 
           <FieldRow label="Footer text" htmlFor="appearance-footer-text">
@@ -559,12 +569,15 @@ function HeaderFooterPanel() {
           </FieldRow>
 
           <FieldRow label="Repository URL">
-            <Input
-              type="url"
-              value={repoUrl}
-              onChange={(e) => setRepoUrl(e.target.value)}
-              placeholder="https://github.com/…"
-            />
+            {(id) => (
+              <Input
+                id={id}
+                type="url"
+                value={repoUrl}
+                onChange={(e) => setRepoUrl(e.target.value)}
+                placeholder="https://github.com/…"
+              />
+            )}
           </FieldRow>
         </CardContent>
       </Card>
@@ -614,37 +627,43 @@ function HeaderAnimationSection() {
       </CardHeader>
       <CardContent className="space-y-4">
         <FieldRow label="Background">
-          <Select value={bgStyle} onValueChange={(v) => save({ headerStyle: v })}>
-            <SelectTrigger className="w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {HEADER_STYLE_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {(id) => (
+            <Select value={bgStyle} onValueChange={(v) => save({ headerStyle: v })}>
+              <SelectTrigger id={id} className="w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {HEADER_STYLE_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </FieldRow>
 
         <FieldRow label="Title Text">
-          <Select value={titleStyle} onValueChange={(v) => save({ headerTitleStyle: v })}>
-            <SelectTrigger className="w-48">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {HEADER_STYLE_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {(id) => (
+            <Select value={titleStyle} onValueChange={(v) => save({ headerTitleStyle: v })}>
+              <SelectTrigger id={id} className="w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {HEADER_STYLE_OPTIONS.map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </FieldRow>
 
         <FieldRow label="Glass Effect">
-          <Switch checked={glassEffect} onCheckedChange={(v) => save({ headerGlassEffect: v })} />
+          {(id) => (
+            <Switch id={id} checked={glassEffect} onCheckedChange={(v) => save({ headerGlassEffect: v })} />
+          )}
         </FieldRow>
       </CardContent>
     </Card>
@@ -772,7 +791,7 @@ function ClockStripPanel() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-lg font-medium">Clock Strip</h3>
+        <h2 className="text-lg font-medium">Clock Strip</h2>
         <p className="text-sm text-muted-foreground">
           Toggle, alignment, home clock, and extra world clocks
         </p>
@@ -814,7 +833,7 @@ function ClockStripPanel() {
               onCheckedChange={setClockStripEnabled}
             />
           </FieldRow>
-          <FieldRow label="Alignment">
+          <FieldRow group label="Alignment">
             <AlignmentPicker value={clockStripAlignment} onChange={setClockStripAlignment} />
           </FieldRow>
         </CardContent>
@@ -834,15 +853,18 @@ function ClockStripPanel() {
             />
           </FieldRow>
           <FieldRow label="Label override">
-            <Input
-              type="text"
-              value={homeLabel}
-              onChange={(e) => setHomeLabel(e.target.value)}
-              placeholder="e.g. Home or Sydney"
-              maxLength={32}
-            />
+            {(id) => (
+              <Input
+                id={id}
+                type="text"
+                value={homeLabel}
+                onChange={(e) => setHomeLabel(e.target.value)}
+                placeholder="e.g. Home or Sydney"
+                maxLength={32}
+              />
+            )}
           </FieldRow>
-          <FieldRow label="Home icon side">
+          <FieldRow group label="Home icon side">
             <div className="flex gap-1">
               {(['left', 'right'] as const).map((s) => (
                 <Button
@@ -852,6 +874,7 @@ function ClockStripPanel() {
                   size="sm"
                   className="h-7 px-3 text-xs"
                   onClick={() => setHomeIconSide(s)}
+                  aria-pressed={homeIconSide === s}
                 >
                   {s.charAt(0).toUpperCase() + s.slice(1)}
                 </Button>
@@ -968,12 +991,13 @@ function WeatherLocationCard({
         <LocationSearch onSelect={selectLocation} className="space-y-1.5" />
 
         <div className="space-y-1.5">
-          <Label>Temperature Unit</Label>
-          <div className="flex gap-2">
+          <Label id="screensaver-weather-unit">Temperature Unit</Label>
+          <div role="group" aria-labelledby="screensaver-weather-unit" className="flex gap-2">
             <Button
               variant={draft.screensaverWeatherUnit === 'C' ? 'default' : 'outline'}
               size="sm"
               onClick={() => onChange({ screensaverWeatherUnit: 'C' })}
+              aria-pressed={draft.screensaverWeatherUnit === 'C'}
             >
               °C
             </Button>
@@ -981,6 +1005,7 @@ function WeatherLocationCard({
               variant={draft.screensaverWeatherUnit === 'F' ? 'default' : 'outline'}
               size="sm"
               onClick={() => onChange({ screensaverWeatherUnit: 'F' })}
+              aria-pressed={draft.screensaverWeatherUnit === 'F'}
             >
               °F
             </Button>
@@ -1064,7 +1089,7 @@ function ScreensaverPanel() {
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-lg font-medium">Screensaver</h3>
+        <h2 className="text-lg font-medium">Screensaver</h2>
         <p className="text-sm text-muted-foreground">
           Ambient photo display that activates when the dashboard is idle
         </p>
@@ -1140,15 +1165,21 @@ function ScreensaverPanel() {
 
           {/* Clock format */}
           <div className="space-y-1.5">
-            <Label>Clock Format</Label>
-            <p className="text-xs text-muted-foreground">
+            <Label id="screensaver-clock-format">Clock Format</Label>
+            <p id="screensaver-clock-format-hint" className="text-xs text-muted-foreground">
               Applies to all clocks and calendars across the dashboard
             </p>
-            <div className="flex gap-2">
+            <div
+              role="group"
+              aria-labelledby="screensaver-clock-format"
+              aria-describedby="screensaver-clock-format-hint"
+              className="flex gap-2"
+            >
               <Button
                 variant={draft.screensaverClockFormat === '12h' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => updateDraft({ screensaverClockFormat: '12h' })}
+                aria-pressed={draft.screensaverClockFormat === '12h'}
               >
                 12-hour
               </Button>
@@ -1156,6 +1187,7 @@ function ScreensaverPanel() {
                 variant={draft.screensaverClockFormat === '24h' ? 'default' : 'outline'}
                 size="sm"
                 onClick={() => updateDraft({ screensaverClockFormat: '24h' })}
+                aria-pressed={draft.screensaverClockFormat === '24h'}
               >
                 24-hour
               </Button>
@@ -1164,12 +1196,12 @@ function ScreensaverPanel() {
 
           {/* Transition effect */}
           <div className="space-y-1.5">
-            <Label>Transition Effect</Label>
+            <Label htmlFor="screensaver-transition">Transition Effect</Label>
             <Select
               value={draft.screensaverTransition}
               onValueChange={(v) => updateDraft({ screensaverTransition: v as TransitionEffect })}
             >
-              <SelectTrigger>
+              <SelectTrigger id="screensaver-transition">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
