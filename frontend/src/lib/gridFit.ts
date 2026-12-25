@@ -3,9 +3,11 @@
  *
  * `fit` dashboards measure the space they have and pick the largest breakpoint
  * whose layout still fits with comfortable tiles, shrinking tiles from 180 px
- * towards MIN_FIT_CELL before falling back to a narrower breakpoint. `fixed`
- * dashboards keep the original 180 px canvas for wall displays. `kiosk` (#10)
- * fits the lg layout into the viewport's width and height.
+ * before falling back to a narrower breakpoint. The lg master layout narrows
+ * further (to MIN_LG_FIT_CELL) than derived layouts so a laptop shows the
+ * arrangement the user built (#158); rows keep MIN_ROW_HEIGHT so narrow tiles
+ * stay readable. `fixed` dashboards keep the original 180 px canvas for wall
+ * displays. `kiosk` (#10) fits the lg layout into the viewport's width and height.
  */
 
 export type GridBreakpoint = 'lg' | 'md' | 'sm' | 'xs' | 'xxs';
@@ -27,6 +29,10 @@ export const PHONE_MAX_WIDTH = 480;
 export const CELL_SIZE = 180;
 /** Smallest tile a fit dashboard shrinks to before switching to a narrower layout. */
 export const MIN_FIT_CELL = 140;
+/** Smallest column width that keeps the lg master layout (12 columns fit from ~1,250 px). */
+export const MIN_LG_FIT_CELL = 88;
+/** Row height floor for narrow lg columns: tiles stretch at most ~1.4:1 instead of reflowing. */
+export const MIN_ROW_HEIGHT = 120;
 /** Smallest tile used while editing the 12-column master layout. */
 export const MIN_EDIT_CELL = 80;
 export const GAP = 12;
@@ -41,6 +47,10 @@ function cellFor(width: number, cols: number): number {
   return Math.min(CELL_SIZE, Math.floor((width - (cols + 1) * GAP) / cols));
 }
 
+function rowHeightFor(cell: number): number {
+  return Math.max(cell, MIN_ROW_HEIGHT);
+}
+
 function rightEdge(layout: readonly GridItem[]): number {
   return Math.max(1, ...layout.map((item) => item.x + item.w));
 }
@@ -51,7 +61,9 @@ function bottomEdge(layout: readonly GridItem[]): number {
 
 /**
  * Derive a smaller breakpoint's layout from the lg master layout: scale widths
- * and pack top-down for md/sm, stack full-width for xs/xxs.
+ * and pack top-down for md/sm, stack full-width for xs/xxs. A narrowed tile
+ * gives up height in proportion (never below its minimum), so wide tiles don't
+ * become tall pillars (#158).
  */
 export function computeFallbackLayout(
   lgLayout: readonly GridItem[],
@@ -72,6 +84,7 @@ export function computeFallbackLayout(
   const colHeights = new Array<number>(cols).fill(0);
   return sorted.map((item) => {
     const w = Math.max(Math.min(2, cols), Math.min(cols, Math.round((item.w / COLS.lg) * cols)));
+    const h = Math.max(item.minH ?? 1, Math.min(item.h, Math.ceil((item.h * w) / item.w)));
     let bestX = 0;
     let bestY = Infinity;
     for (let x = 0; x <= cols - w; x++) {
@@ -81,8 +94,8 @@ export function computeFallbackLayout(
         bestX = x;
       }
     }
-    for (let c = bestX; c < bestX + w; c++) colHeights[c] = bestY + item.h;
-    return { ...item, x: bestX, y: bestY, w };
+    for (let c = bestX; c < bestX + w; c++) colHeights[c] = bestY + h;
+    return { ...item, x: bestX, y: bestY, w, h };
   });
 }
 
@@ -107,7 +120,10 @@ export interface GridFit {
   breakpoint: GridBreakpoint;
   /** Columns rendered (the layout's used width when viewing, 12 when editing). */
   cols: number;
+  /** Column width in px. */
   cell: number;
+  /** Row height in px (equal to `cell` unless narrow lg columns hit MIN_ROW_HEIGHT). */
+  rowHeight: number;
   /** Total grid width in px. */
   width: number;
 }
@@ -133,29 +149,41 @@ export function chooseGridFit(options: {
     const rows = bottomEdge(layouts.lg);
     const byHeight = height > 0 ? Math.floor((height - (rows + 1) * GAP) / rows) : CELL_SIZE;
     const cell = Math.max(MIN_EDIT_CELL, Math.min(cellFor(width, lgUsed), byHeight));
-    return { breakpoint: 'lg', cols: lgUsed, cell, width: gridWidth(lgUsed, cell) };
+    return { breakpoint: 'lg', cols: lgUsed, cell, rowHeight: cell, width: gridWidth(lgUsed, cell) };
   }
 
   if (mode === 'fixed') {
     const cols = isEditing ? COLS.lg : lgUsed;
-    return { breakpoint: 'lg', cols, cell: CELL_SIZE, width: gridWidth(cols, CELL_SIZE) };
+    return {
+      breakpoint: 'lg',
+      cols,
+      cell: CELL_SIZE,
+      rowHeight: CELL_SIZE,
+      width: gridWidth(cols, CELL_SIZE),
+    };
   }
 
   if (isEditing) {
     // Edit the master layout at the size it is viewed at, with room to drag
     // into all 12 columns; scroll sideways only when tiles would get tiny.
     const cell = Math.max(MIN_EDIT_CELL, cellFor(width, lgUsed));
-    return { breakpoint: 'lg', cols: COLS.lg, cell, width: gridWidth(COLS.lg, cell) };
+    return {
+      breakpoint: 'lg',
+      cols: COLS.lg,
+      cell,
+      rowHeight: rowHeightFor(cell),
+      width: gridWidth(COLS.lg, cell),
+    };
   }
 
   const fitAt = (breakpoint: GridBreakpoint): GridFit => {
     const cols = rightEdge(layouts[breakpoint]);
     const cell = Math.max(MIN_EDIT_CELL, cellFor(width, cols));
-    return { breakpoint, cols, cell, width: gridWidth(cols, cell) };
+    return { breakpoint, cols, cell, rowHeight: rowHeightFor(cell), width: gridWidth(cols, cell) };
   };
   for (const breakpoint of BREAKPOINT_ORDER) {
     const fit = fitAt(breakpoint);
-    if (fit.cell >= MIN_FIT_CELL) return fit;
+    if (fit.cell >= (breakpoint === 'lg' ? MIN_LG_FIT_CELL : MIN_FIT_CELL)) return fit;
   }
   return fitAt('xxs');
 }

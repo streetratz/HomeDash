@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BREAKPOINT_ORDER,
   chooseGridFit,
+  computeFallbackLayout,
   moveInOrder,
   phoneOrder,
   resolveBreakpointLayout,
@@ -33,6 +34,7 @@ describe('chooseGridFit', () => {
         breakpoint: 'lg',
         cols: 6,
         cell: 180,
+        rowHeight: 180,
         width: 6 * 180 + 7 * 12,
       },
     );
@@ -43,16 +45,25 @@ describe('chooseGridFit', () => {
     expect(fit).toMatchObject({ breakpoint: 'lg', cols: 12, cell: 147 });
   });
 
-  it('switches to the md and sm layouts when lg tiles would be too small', () => {
+  // Container widths are the viewport minus the shell's 2 × 16 px padding.
+  it('keeps the lg arrangement from 1280 to 1920 px, flexing column width (#158)', () => {
+    for (const viewport of [1280, 1440, 1920]) {
+      const fit = chooseGridFit({ width: viewport - 32, layouts: twelveWide, mode: 'fit', isEditing: false });
+      expect(fit).toMatchObject({ breakpoint: 'lg', cols: 12 });
+      expect(fit.rowHeight).toBeGreaterThanOrEqual(fit.cell);
+      expect(fit.rowHeight / fit.cell).toBeLessThanOrEqual(1.4);
+    }
     expect(
-      chooseGridFit({ width: 1440, layouts: twelveWide, mode: 'fit', isEditing: false }).breakpoint,
-    ).toBe('md');
-    expect(
-      chooseGridFit({ width: 820, layouts: twelveWide, mode: 'fit', isEditing: false }),
-    ).toMatchObject({
-      breakpoint: 'sm',
-      cell: 180,
-    });
+      chooseGridFit({ width: 1440 - 32, layouts: twelveWide, mode: 'fit', isEditing: false }),
+    ).toMatchObject({ cell: 104, rowHeight: 120 });
+  });
+
+  it('switches to the derived sm layout with square tiles on tablets', () => {
+    for (const viewport of [768, 1024]) {
+      const fit = chooseGridFit({ width: viewport - 32, layouts: twelveWide, mode: 'fit', isEditing: false });
+      expect(fit.breakpoint).toBe('sm');
+      expect(fit.rowHeight).toBe(fit.cell);
+    }
   });
 
   it('never needs sideways scrolling above phone width', () => {
@@ -110,6 +121,37 @@ describe('resolveBreakpointLayout', () => {
   });
 });
 
+describe('computeFallbackLayout', () => {
+  it('narrows tall tiles without turning them into pillars (#158)', () => {
+    const lg: GridItem[] = [
+      { i: 'wide', x: 0, y: 0, w: 6, h: 4 },
+      { i: 'floor', x: 6, y: 0, w: 6, h: 4, minH: 3 },
+      { i: 'pillar', x: 0, y: 4, w: 1, h: 4 },
+    ];
+    const sm = new Map(computeFallbackLayout(lg, 'sm').map((item) => [item.i, item]));
+    expect(sm.get('wide')).toMatchObject({ w: 2, h: 2 });
+    expect(sm.get('floor')).toMatchObject({ w: 2, h: 3 });
+    // A tile widened by the 2-column minimum keeps its height.
+    expect(sm.get('pillar')).toMatchObject({ w: 2, h: 4 });
+  });
+
+  it('keeps every derived tile at most twice as tall as it is wide at 768 px', () => {
+    const lg: GridItem[] = [
+      { i: 'a', x: 0, y: 0, w: 6, h: 4 },
+      { i: 'b', x: 6, y: 0, w: 3, h: 3 },
+      { i: 'c', x: 9, y: 0, w: 3, h: 2 },
+      { i: 'd', x: 0, y: 4, w: 12, h: 2 },
+    ];
+    const layouts = layoutsFor(lg);
+    const fit = chooseGridFit({ width: 768 - 32, layouts, mode: 'fit', isEditing: false });
+    for (const item of layouts[fit.breakpoint]) {
+      const width = item.w * fit.cell + (item.w - 1) * 12;
+      const height = item.h * fit.rowHeight + (item.h - 1) * 12;
+      expect(height / width).toBeLessThanOrEqual(2);
+    }
+  });
+});
+
 describe('phone order', () => {
   const lg: GridItem[] = [
     { i: 'a', x: 0, y: 0, w: 6, h: 2 },
@@ -161,16 +203,17 @@ describe('chooseGridFit kiosk (#10)', () => {
       breakpoint: 'lg',
       cols: 12,
       cell: 147,
+      rowHeight: 147,
       width: 1920,
     });
   });
 
-  it('keeps 12 columns on a 1280 px panel where fit mode would switch to md', () => {
-    expect(chooseGridFit({ width: 1280, height: 744, layouts: twelveWide, mode: 'fit', isEditing: false }).breakpoint).toBe('md');
+  it('keeps square 12-column tiles on a 1280 px panel', () => {
     expect(chooseGridFit({ width: 1280, height: 744, layouts: twelveWide, mode: 'kiosk', isEditing: false })).toMatchObject({
       breakpoint: 'lg',
       cols: 12,
       cell: 93,
+      rowHeight: 93,
     });
   });
 

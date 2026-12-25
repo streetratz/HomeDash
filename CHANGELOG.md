@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Dashboard grid**: "Fit to screen" dashboards keep the arrangement you built
+  on laptop screens from 1,280 px wide. Columns narrow instead of tiles
+  reflowing into a different layout. On tablets, tiles that get narrower also
+  get shorter, so wide tiles no longer turn into tall, thin columns (#158).
 - **About**: Settings → About shows the latest three releases (newest
   expanded, the others collapsed) instead of the entire changelog, with the
   "View full changelog on GitHub" link beside the heading (#156).

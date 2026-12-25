@@ -1,13 +1,16 @@
 import type { Page } from '@playwright/test';
 import { test, expect, expectApiOk } from './support/admin.js';
 
-// A 12-column layout: the widest arrangement the editor allows.
+// A 12-column layout: the widest arrangement the editor allows. The last row
+// holds tall 6×4 tiles, which used to become pillars on tablets (#158).
 const PLACEHOLDERS = [
   { x: 0, y: 0, w: 4, h: 2 },
   { x: 4, y: 0, w: 4, h: 2 },
   { x: 8, y: 0, w: 4, h: 2 },
   { x: 0, y: 2, w: 6, h: 2 },
   { x: 6, y: 2, w: 6, h: 2 },
+  { x: 0, y: 4, w: 6, h: 4 },
+  { x: 6, y: 4, w: 6, h: 4 },
 ].map((pos) => ({ stableKey: crypto.randomUUID(), ...pos, widgets: [] }));
 
 async function gridOverflow(page: Page) {
@@ -19,6 +22,18 @@ async function gridOverflow(page: Page) {
     overflow: el.scrollWidth - el.clientWidth,
     pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
   }));
+}
+
+/** Tallest height-to-width ratio among the rendered tiles. */
+async function tallestTile(page: Page) {
+  return page.locator('.react-grid-item').evaluateAll((items) =>
+    Math.max(
+      ...items.map((item) => {
+        const box = item.getBoundingClientRect();
+        return box.height / box.width;
+      }),
+    ),
+  );
 }
 
 test('fit dashboards never scroll sideways while fixed canvases keep 180 px tiles', async ({
@@ -53,10 +68,14 @@ test('fit dashboards never scroll sideways while fixed canvases keep 180 px tile
       'Activate dashboard',
     );
 
+    // lg keeps the arrangement from 1280 px; narrower screens use the derived layout.
     for (const [width, breakpoint] of [
+      [768, 'sm'],
       [820, 'sm'],
       [1024, 'sm'],
-      [1440, 'md'],
+      [1280, 'lg'],
+      [1440, 'lg'],
+      [1920, 'lg'],
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
@@ -67,6 +86,7 @@ test('fit dashboards never scroll sideways while fixed canvases keep 180 px tile
         overflow: 0,
         pageOverflow: 0,
       });
+      expect(await tallestTile(page), `tile aspect at ${width}px`).toBeLessThanOrEqual(2);
     }
 
     await expectApiOk(
