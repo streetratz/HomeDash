@@ -26,7 +26,7 @@ export function EmptyDashboard({ isAdmin, isAuthenticated, hasNoDashboard }: Emp
 
           {hasNoDashboard ? (
             <>
-              <h3 className="text-base font-semibold">No Dashboard Configured</h3>
+              <h2 className="text-base font-semibold">No Dashboard Configured</h2>
               <p className="text-sm text-muted-foreground">
                 {isAdmin
                   ? 'Create your first dashboard to start adding widgets.'
@@ -42,7 +42,7 @@ export function EmptyDashboard({ isAdmin, isAuthenticated, hasNoDashboard }: Emp
             </>
           ) : (
             <>
-              <h3 className="text-base font-semibold">Dashboard is Empty</h3>
+              <h2 className="text-base font-semibold">Dashboard is Empty</h2>
               <p className="text-sm text-muted-foreground">
                 {isAdmin
                   ? 'Add widgets to this dashboard via the edit mode (coming soon).'

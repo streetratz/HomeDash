@@ -216,6 +216,31 @@
   }
 }
 
+/* #157: 44px touch targets for the shell, Settings, login and dialogs. Buttons
+   and text fields grow to 44px; switches and checkboxes keep their look and get
+   a larger hit area. Widgets are not inside these containers, so tile layouts
+   are unchanged. Menu and list options are portalled, so they match by role. */
+@media (pointer: coarse) {
+  .touch-comfort :is(button, summary):not([role='switch'], [role='checkbox']),
+  .touch-comfort
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='hidden'], .sr-only),
+  .touch-comfort select:not([aria-hidden='true']),
+  :is([role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'], [role='option']) {
+    min-height: 2.75rem;
+  }
+  .touch-comfort button:not([role='switch'], [role='checkbox']) {
+    min-width: 2.75rem;
+  }
+  .touch-comfort :is([role='switch'], [role='checkbox']) {
+    position: relative;
+  }
+  .touch-comfort :is([role='switch'], [role='checkbox'])::before {
+    content: '';
+    position: absolute;
+    inset: -0.875rem;
+  }
+}
+
 /* #120: compact media art fits the tile's shorter side, so it never
    overflows a tall, narrow tile. */
 .media-art-box {

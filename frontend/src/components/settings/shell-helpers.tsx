@@ -3,6 +3,7 @@
  * Extracted from the former ShellTab.tsx.
  */
 
+import { useId } from 'react';
 import { Button } from '../ui/button.js';
 import { Input } from '../ui/input.js';
 import { Switch } from '../ui/switch.js';
@@ -108,11 +109,14 @@ export function ClockDisplayConfigPicker({
   onChange: (v: ClockDisplayConfig) => void;
 }) {
   const layout = value.layout ?? 'column';
+  const fieldId = useId();
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-sm text-muted-foreground">Layout</span>
-        <div className="flex gap-1">
+        <span id={`${fieldId}-layout`} className="text-sm text-muted-foreground">
+          Layout
+        </span>
+        <div role="group" aria-labelledby={`${fieldId}-layout`} className="flex gap-1">
           {(['column', 'row'] as const).map((l) => (
             <Button
               key={l}
@@ -121,6 +125,7 @@ export function ClockDisplayConfigPicker({
               size="sm"
               className="h-7 px-3 text-xs"
               onClick={() => onChange({ ...value, layout: l })}
+              aria-pressed={layout === l}
             >
               {l === 'column' ? 'Stacked' : 'Horizontal'}
             </Button>
@@ -128,16 +133,21 @@ export function ClockDisplayConfigPicker({
         </div>
       </div>
       <div className="flex items-center justify-between">
-        <span className="text-sm text-muted-foreground">Show UTC offset</span>
+        <label htmlFor={`${fieldId}-offset`} className="text-sm text-muted-foreground">
+          Show UTC offset
+        </label>
         <Switch
+          id={`${fieldId}-offset`}
           checked={value.showOffset ?? false}
           onCheckedChange={(checked) => onChange({ ...value, showOffset: checked })}
         />
       </div>
       {layout === 'row' && (
         <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">Day/Night Icon Location</span>
-          <div className="flex gap-1">
+          <span id={`${fieldId}-daynight`} className="text-sm text-muted-foreground">
+            Day/Night Icon Location
+          </span>
+          <div role="group" aria-labelledby={`${fieldId}-daynight`} className="flex gap-1">
             {(['left', 'right'] as const).map((s) => (
               <Button
                 key={s}
@@ -146,6 +156,7 @@ export function ClockDisplayConfigPicker({
                 size="sm"
                 className="h-7 px-3 text-xs"
                 onClick={() => onChange({ ...value, dayNightSide: s })}
+                aria-pressed={(value.dayNightSide ?? 'right') === s}
               >
                 {s.charAt(0).toUpperCase() + s.slice(1)}
               </Button>

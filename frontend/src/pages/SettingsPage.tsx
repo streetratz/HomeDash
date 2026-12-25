@@ -89,6 +89,7 @@ export function SettingsPage() {
   // Resolve once the user is known so admin-only leaves gate correctly.
   const activeLeaf = user ? resolveLeafId(tabParam, isAdmin) : resolveLeafId(tabParam, false);
   const activeLeafUsesPanel = getLeaf(activeLeaf)?.usesPanel ?? false;
+  const activeLeafLabel = getLeaf(activeLeaf)?.label;
 
   const [visitedLeaves, setVisitedLeaves] = useState<Set<string>>(
     () => new Set<string>([activeLeaf]),
@@ -204,14 +205,18 @@ export function SettingsPage() {
       shell={bootstrap?.shell ?? null}
       user={user}
       onLogout={() => void handleLogout()}
+      viewTitle={activeLeafLabel ? `${activeLeafLabel} · Settings` : 'Settings'}
     >
-      <div className="mx-auto max-w-7xl space-y-6">
+      <div className="touch-comfort mx-auto max-w-7xl space-y-6">
         <div className="flex items-center gap-3">
           <SettingsRailToggle
             collapsed={railCollapsed}
             onToggle={() => setRailCollapsed((value) => !value)}
           />
-          <h1 className="text-2xl font-semibold">Settings</h1>
+          <h1 className="text-2xl font-semibold">
+            Settings
+            {activeLeafLabel && <span className="sr-only"> · {activeLeafLabel}</span>}
+          </h1>
         </div>
         <SettingsNavTrigger
           activeLeafId={activeLeaf}
@@ -229,7 +234,7 @@ export function SettingsPage() {
 
           <div className="min-w-0 flex-1">
             {activeLeafUsesPanel && (
-              <h2 className="mb-4 text-xl font-semibold">{getLeaf(activeLeaf)?.label}</h2>
+              <h2 className="mb-4 text-xl font-semibold">{activeLeafLabel}</h2>
             )}
             {[...mountedLeaves].map((leafId) => (
               <div key={leafId} hidden={activeLeaf !== leafId}>

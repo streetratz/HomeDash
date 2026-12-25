@@ -14,7 +14,7 @@ test.describe('Settings navigation', () => {
     await drawer.getByRole('button', { name: 'Clock Strip' }).click();
 
     await expect(page).toHaveURL(/\/settings\?tab=clock-strip$/);
-    await expect(page.getByRole('heading', { name: 'Clock Strip', level: 3 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Clock Strip', level: 2 })).toBeVisible();
   });
 
   test('mobile integrations sub-panel selection persists in the URL', async ({ page }) => {

@@ -104,14 +104,14 @@ const THEME_MODES: readonly ThemeMode[] = ['light', 'dark', 'system'];
 
 /**
  * Read the cached preference (used before the server preference loads and for
- * unauthenticated visitors). Defaults to 'dark', matching public/theme-init.js.
+ * unauthenticated visitors). Defaults to 'system', matching public/theme-init.js.
  */
 export function getStoredTheme(): ThemeMode {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    return THEME_MODES.includes(stored as ThemeMode) ? (stored as ThemeMode) : 'dark';
+    return THEME_MODES.includes(stored as ThemeMode) ? (stored as ThemeMode) : 'system';
   } catch {
-    return 'dark';
+    return 'system';
   }
 }
 
@@ -133,7 +133,7 @@ const systemDark =
 let themeChangeSeq = 0;
 let pendingThemeSaves = 0;
 
-let currentMode: ThemeMode = typeof window !== 'undefined' ? getStoredTheme() : 'dark';
+let currentMode: ThemeMode = typeof window !== 'undefined' ? getStoredTheme() : 'system';
 const themeListeners = new Set<() => void>();
 
 function resolveTheme(mode: ThemeMode): ResolvedTheme {

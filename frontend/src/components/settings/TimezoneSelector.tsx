@@ -73,10 +73,11 @@ export function TimezoneSelector() {
       </CardHeader>
       <CardContent>
         <div className="space-y-2">
-          <Label>Timezone</Label>
+          <Label htmlFor="home-timezone">Timezone</Label>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
               <Button
+                id="home-timezone"
                 variant="outline"
                 role="combobox"
                 aria-expanded={open}
@@ -91,6 +92,7 @@ export function TimezoneSelector() {
               <div className="p-2 border-b border-border">
                 <Input
                   placeholder="Search timezones…"
+                  aria-label="Search timezones"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   className="h-8"

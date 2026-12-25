@@ -197,6 +197,7 @@ export function DashboardPage() {
   }
 
   const showGrid = activeDashboard && (activeDashboard.placeholders.length > 0 || editMode.isEditing);
+  const dashboardTitle = activeDashboard?.name ?? 'Dashboard';
 
   return (
     <ScreensaverActiveContext.Provider value={screensaverActive}>
@@ -204,6 +205,7 @@ export function DashboardPage() {
       shell={bootstrap?.shell ?? null}
       user={isAuthenticated ? user : null}
       fullBleed
+      viewTitle={editMode.isEditing ? `Editing ${dashboardTitle}` : dashboardTitle}
       {...(isAuthenticated ? { onLogout: () => void handleLogout() } : {})}
       {...(isAdmin && !editMode.isEditing && activeDashboard ? { onEditDashboard: handleEditFab } : {})}
       {...(screensaverEnabled && !editMode.isEditing ? { onScreensaver: handleManualScreensaver } : {})}
@@ -221,6 +223,9 @@ export function DashboardPage() {
         },
       } : {})}
     >
+      <h1 className="sr-only">
+        {editMode.isEditing ? `Editing ${dashboardTitle}` : dashboardTitle}
+      </h1>
       {isDashboardLoading ? (
         <DashboardSkeleton />
       ) : showGrid && activeDashboard ? (

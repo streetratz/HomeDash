@@ -5,7 +5,7 @@
  * Auto-detects existing cron expressions and maps them to the matching preset.
  */
 
-import { useEffect, useCallback, useReducer } from 'react';
+import { useEffect, useCallback, useId, useReducer } from 'react';
 import { Label } from '../ui/label.js';
 import { Input } from '../ui/input.js';
 import {
@@ -171,6 +171,7 @@ function initState(value: string): BuilderState {
 }
 
 export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProps) {
+  const fieldId = useId();
   const [state, dispatch] = useReducer(builderReducer, value, initState);
   const { frequency, minute, hour, dayOfWeek, dayOfMonth, interval, rawCron } = state;
 
@@ -206,9 +207,9 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
     <div className="space-y-3">
       {/* Frequency selector */}
       <div className="space-y-1.5">
-        <Label>Schedule</Label>
+        <Label htmlFor={`${fieldId}-schedule-1`}>Schedule</Label>
         <Select value={frequency} onValueChange={(v) => handleFrequencyChange(v as Frequency)}>
-          <SelectTrigger>
+          <SelectTrigger id={`${fieldId}-schedule-1`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -222,12 +223,12 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
       {/* Sub-controls per frequency */}
       {frequency === 'every_x_min' && (
         <div className="space-y-1.5">
-          <Label>Every (minutes)</Label>
+          <Label htmlFor={`${fieldId}-every-minutes-11`}>Every (minutes)</Label>
           <Select
             value={String(interval)}
             onValueChange={(v) => { const n = parseInt(v, 10); dispatch({ type: 'SET_INTERVAL', payload: n }); emitChange(frequency, minute, hour, dayOfWeek, dayOfMonth, n); }}
           >
-            <SelectTrigger>
+            <SelectTrigger id={`${fieldId}-every-minutes-11`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -241,12 +242,12 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
 
       {frequency === 'hourly' && (
         <div className="space-y-1.5">
-          <Label>At minute</Label>
+          <Label htmlFor={`${fieldId}-at-minute-12`}>At minute</Label>
           <Select
             value={String(minute)}
             onValueChange={(v) => { const n = parseInt(v, 10); dispatch({ type: 'SET_MINUTE', payload: n }); emitChange(frequency, n, hour, dayOfWeek, dayOfMonth, interval); }}
           >
-            <SelectTrigger>
+            <SelectTrigger id={`${fieldId}-at-minute-12`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -261,12 +262,12 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
       {frequency === 'daily' && (
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label>Hour</Label>
+            <Label htmlFor={`${fieldId}-hour-13`}>Hour</Label>
             <Select
               value={String(hour)}
               onValueChange={(v) => { const n = parseInt(v, 10); dispatch({ type: 'SET_HOUR', payload: n }); emitChange(frequency, minute, n, dayOfWeek, dayOfMonth, interval); }}
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${fieldId}-hour-13`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -277,12 +278,12 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Minute</Label>
+            <Label htmlFor={`${fieldId}-minute-14`}>Minute</Label>
             <Select
               value={String(minute)}
               onValueChange={(v) => { const n = parseInt(v, 10); dispatch({ type: 'SET_MINUTE', payload: n }); emitChange(frequency, n, hour, dayOfWeek, dayOfMonth, interval); }}
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${fieldId}-minute-14`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -298,12 +299,12 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
       {frequency === 'weekly' && (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label>Day of week</Label>
+            <Label htmlFor={`${fieldId}-day-of-week-15`}>Day of week</Label>
             <Select
               value={String(dayOfWeek)}
               onValueChange={(v) => { const n = parseInt(v, 10); dispatch({ type: 'SET_DAY_OF_WEEK', payload: n }); emitChange(frequency, minute, hour, n, dayOfMonth, interval); }}
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${fieldId}-day-of-week-15`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -315,12 +316,12 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Hour</Label>
+              <Label htmlFor={`${fieldId}-hour-16`}>Hour</Label>
               <Select
                 value={String(hour)}
                 onValueChange={(v) => { const n = parseInt(v, 10); dispatch({ type: 'SET_HOUR', payload: n }); emitChange(frequency, minute, n, dayOfWeek, dayOfMonth, interval); }}
               >
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldId}-hour-16`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -331,12 +332,12 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Minute</Label>
+              <Label htmlFor={`${fieldId}-minute-17`}>Minute</Label>
               <Select
                 value={String(minute)}
                 onValueChange={(v) => { const n = parseInt(v, 10); dispatch({ type: 'SET_MINUTE', payload: n }); emitChange(frequency, n, hour, dayOfWeek, dayOfMonth, interval); }}
               >
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldId}-minute-17`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -353,12 +354,12 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
       {frequency === 'monthly' && (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label>Day of month</Label>
+            <Label htmlFor={`${fieldId}-day-of-month-18`}>Day of month</Label>
             <Select
               value={String(dayOfMonth)}
               onValueChange={(v) => { const n = parseInt(v, 10); dispatch({ type: 'SET_DAY_OF_MONTH', payload: n }); emitChange(frequency, minute, hour, dayOfWeek, n, interval); }}
             >
-              <SelectTrigger>
+              <SelectTrigger id={`${fieldId}-day-of-month-18`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -370,12 +371,12 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Hour</Label>
+              <Label htmlFor={`${fieldId}-hour-19`}>Hour</Label>
               <Select
                 value={String(hour)}
                 onValueChange={(v) => { const n = parseInt(v, 10); dispatch({ type: 'SET_HOUR', payload: n }); emitChange(frequency, minute, n, dayOfWeek, dayOfMonth, interval); }}
               >
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldId}-hour-19`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -386,12 +387,12 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Minute</Label>
+              <Label htmlFor={`${fieldId}-minute-20`}>Minute</Label>
               <Select
                 value={String(minute)}
                 onValueChange={(v) => { const n = parseInt(v, 10); dispatch({ type: 'SET_MINUTE', payload: n }); emitChange(frequency, n, hour, dayOfWeek, dayOfMonth, interval); }}
               >
-                <SelectTrigger>
+                <SelectTrigger id={`${fieldId}-minute-20`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -408,8 +409,9 @@ export function CronScheduleBuilder({ value, onChange }: CronScheduleBuilderProp
       {/* Advanced — raw cron input */}
       {frequency === 'advanced' && (
         <div className="space-y-1.5">
-          <Label>Cron Expression</Label>
+          <Label htmlFor={`${fieldId}-cron-expression-2`}>Cron Expression</Label>
           <Input
+            id={`${fieldId}-cron-expression-2`}
             value={rawCron}
             onChange={(e) => handleRawChange(e.target.value)}
             placeholder="*/5 * * * *"

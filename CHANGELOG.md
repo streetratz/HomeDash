@@ -9,11 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Accessibility**: every Settings label is linked to its control, so screen
+  readers name each field and tapping a label focuses it (#153).
+- **Accessibility**: a "Skip to content" link, one heading that names each view,
+  browser tab titles like "Users · Settings · HomeDash", heading levels that no
+  longer skip, and dashboard tiles that are focused in the order they appear
+  (#154).
+- **Mobile**: text fields no longer zoom the page on iPhone, and buttons, fields
+  and menu items in the header, Settings, login and dialogs are at least 44 px
+  on touch screens. The Theme picker no longer overflows its card on narrow
+  phones (#153, #157).
+- **Contrast**: faint helper text on tiles ("Empty", sync times) now meets
+  WCAG AA (#153).
 - **Tests**: the calendar agenda end-to-end test no longer fails when its bin
   date lands on a Sunday (it sent weekday 0; the API expects 1–7).
 
 ### Changed
 
+- **Theme**: new users now follow the device's light or dark setting by
+  default. Existing users keep their saved choice (#159).
 - **Developer tooling**: the repository's Copilot skills now use `ui-craft` for
   UI review (replacing `design-taste`, `emil-design-eng` and
   `review-animations`) and add `web-performance`. No change to the app.

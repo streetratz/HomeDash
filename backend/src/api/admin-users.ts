@@ -158,7 +158,7 @@ export function registerAdminUserRoutes(app: FastifyInstance): void {
           }).run();
 
           // Create default user preferences
-          tx.insert(userPreferences).values({ userId, themeMode: 'dark', updatedAt: now }).run();
+          tx.insert(userPreferences).values({ userId, themeMode: 'system', updatedAt: now }).run();
 
           // Build group list — ensure admin role includes Administrators group
           const groupIds = new Set(body.groupIds ?? []);
