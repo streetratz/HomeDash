@@ -309,7 +309,7 @@ export function DashboardGrid({
       {isEditing && (
         <GridOverlay
           cols={fit.cols}
-          rowHeight={fit.cell}
+          rowHeight={fit.rowHeight}
           margin={MARGIN}
         />
       )}
@@ -317,7 +317,7 @@ export function DashboardGrid({
         width={fit.width}
         layout={layouts[activeBreakpoint]}
         cols={fit.cols}
-        rowHeight={fit.cell}
+        rowHeight={fit.rowHeight}
         margin={MARGIN}
         isDraggable={isEditing}
         isResizable={isEditing}
