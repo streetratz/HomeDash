@@ -1,0 +1,125 @@
+$ vitest run src tests/unit
+
+ RUN  v1.6.1 /Users/streetratz/Personal/MyGH-Personal/HomeDash/frontend
+
+ ✓ src/hooks/__tests__/useDocker.test.ts  (17 tests) 79ms
+ ✓ src/components/widgets/__tests__/DockerWidget.test.tsx  (7 tests) 288ms
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ src/components/sonos/__tests__/BrowsePanel.test.tsx  (12 tests) 558ms
+ ✓ tests/unit/collectionCalendar.test.tsx  (8 tests) 588ms
+ ✓ src/components/widgets/__tests__/SpotifyWidget.test.tsx  (7 tests) 365ms
+ ✓ tests/unit/CollectionManager.test.tsx  (5 tests) 614ms
+ ✓ src/components/widgets/__tests__/publicWidgetMode.test.tsx  (2 tests) 90ms
+stderr | src/components/__tests__/PlaceholderConfigDialog.test.tsx > PlaceholderConfigDialog draft semantics > restores the opening snapshot when canceled
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ tests/unit/CollectionStreamEditor.test.tsx  (7 tests) 735ms
+ ✓ src/components/__tests__/PlaceholderConfigDialog.test.tsx  (6 tests) 685ms
+ ✓ src/state/__tests__/themeInit.test.tsx  (15 tests) 38ms
+ ✓ src/components/sonos/__tests__/FullScreenSonos.test.tsx  (3 tests) 373ms
+ ✓ tests/unit/useVisibility.test.ts  (5 tests) 16ms
+ ✓ src/hooks/__tests__/useIdleDetection.test.ts  (8 tests) 26ms
+ ✓ src/components/widgets/__tests__/widgetSmoke.test.tsx  (56 tests) 1671ms
+ ✓ src/components/__tests__/ScreensaverOverlay.test.tsx  (6 tests) 124ms
+ ✓ tests/unit/agendaView.test.tsx  (3 tests) 129ms
+ ✓ src/components/widgets/__tests__/AppShortcutsWidget.test.tsx  (7 tests) 250ms
+ ✓ src/components/widgets/__tests__/SonosWidget.test.tsx  (2 tests) 204ms
+ ✓ src/components/settings/__tests__/CalendarSourceEditing.test.tsx  (3 tests) 326ms
+ ✓ src/hooks/__tests__/useTextOverflow.test.ts  (7 tests) 26ms
+ ✓ src/hooks/__tests__/useModalDialog.test.tsx  (3 tests) 44ms
+ ✓ src/state/__tests__/themeChange.test.tsx  (3 tests) 39ms
+ ✓ src/components/widgets/__tests__/StatusControlLabels.test.tsx  (3 tests) 173ms
+ ✓ src/components/settings/__tests__/SettingsSubNav.test.tsx  (3 tests) 186ms
+ ✓ src/hooks/__tests__/usePolledQuery.test.tsx  (4 tests) 77ms
+ ✓ src/state/__tests__/motion.test.tsx  (3 tests) 24ms
+ ✓ src/components/settings/__tests__/SettingsNav.test.tsx  (5 tests) 234ms
+stderr | src/lib/__tests__/useOverlayParam.test.tsx > useOverlayParam > opens with a new history entry so Back closes it and stays on the page
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/lib/__tests__/useOverlayParam.test.tsx  (3 tests) 17ms
+ ✓ src/components/widgets/__tests__/StocksConfigForm.ui.test.tsx  (1 test) 204ms
+ ✓ src/components/widgets/__tests__/WidgetListEditor.test.tsx  (2 tests) 274ms
+ ✓ src/components/widgets/__tests__/WidgetState.test.tsx  (4 tests) 248ms
+ ✓ tests/unit/collectionHooks.test.tsx  (7 tests) 3393ms
+stderr | src/components/settings/__tests__/ManagementActionAccessibility.test.tsx > settings management actions > gives user actions explicit accessible names and mobile touch targets
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/components/settings/__tests__/ManagementActionAccessibility.test.tsx  (2 tests) 304ms
+ ✓ src/components/widgets/__tests__/piholeTargets.test.tsx  (1 test) 168ms
+ ✓ src/hooks/__tests__/useConnectionMonitor.test.ts  (2 tests) 32ms
+ ✓ src/components/__tests__/WidgetErrorBoundary.test.tsx  (3 tests) 139ms
+ ✓ src/components/widgets/__tests__/DockerConnectionPicker.test.tsx  (2 tests) 148ms
+ ✓ src/hooks/__tests__/useLocalDay.test.ts  (7 tests) 13ms
+stderr | src/pages/LoginPage.test.tsx > LoginPage password visibility > reveals and re-masks the password without changing its value
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/pages/LoginPage.test.tsx  (12 tests) 164ms
+stderr | src/components/settings/__tests__/WidgetsTab.test.tsx > WidgetsTab > opens a tile for configuration without the dashboard editor
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/components/settings/__tests__/WidgetsTab.test.tsx  (2 tests) 168ms
+ ✓ src/components/__tests__/WidgetRenderer.test.tsx  (2 tests) 145ms
+ ✓ src/components/__tests__/widgetVisibility.test.tsx  (3 tests) 108ms
+ ✓ src/state/__tests__/appShortcutHooks.test.ts  (1 test) 25ms
+ ✓ src/hooks/__tests__/useStatusCheck.test.tsx  (2 tests) 181ms
+ ✓ src/components/ui/__tests__/scrimStack.test.tsx  (1 test) 148ms
+ ✓ src/components/widgets/__tests__/PhotoFrameWidget.test.tsx  (2 tests) 148ms
+ ✓ src/components/__tests__/ChunkErrorBoundary.test.tsx  (4 tests) 38ms
+ ✓ src/components/widgets/__tests__/ClockWidget.test.tsx  (2 tests) 29ms
+ ✓ tests/unit/CollectionExceptionEditor.test.tsx  (1 test) 210ms
+ ✓ tests/unit/colorPickerTokens.test.tsx  (3 tests) 327ms
+stderr | src/components/__tests__/EmptyDashboard.test.tsx > EmptyDashboard > gives administrators a direct path to dashboard settings
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/components/__tests__/EmptyDashboard.test.tsx  (2 tests) 182ms
+ ✓ src/components/sonos/__tests__/QueuePanel.test.tsx  (1 test) 264ms
+ ✓ src/components/widgets/__tests__/WidgetPicker.ui.test.tsx  (1 test) 306ms
+ ✓ src/components/settings/__tests__/FieldRow.test.tsx  (3 tests) 149ms
+ ✓ src/components/widgets/__tests__/ShortcutIcon.test.tsx  (2 tests) 47ms
+ ✓ src/lib/gridFit.test.ts  (16 tests) 10ms
+ ✓ src/components/widgets/__tests__/IframeWidget.test.tsx  (2 tests) 29ms
+ ✓ src/lib/lucideIcons.test.ts  (1 test) 125ms
+ ✓ tests/unit/CollectionExplicitDatesEditor.test.tsx  (1 test) 142ms
+ ✓ tests/unit/themeTokens.test.ts  (103 tests) 6ms
+ ✓ tests/unit/collectionVisibility.test.tsx  (1 test) 3ms
+ ✓ tests/unit/browseServices.test.ts  (9 tests) 5ms
+ ✓ src/hooks/__tests__/useAdaptivePoll.test.ts  (9 tests) 3ms
+ ✓ tests/unit/collectionRefresh.test.tsx  (1 test) 2ms
+ ✓ src/components/settings/__tests__/settingsNavConfig.test.ts  (9 tests) 3ms
+ ✓ src/components/widgets/__tests__/WeatherWidget.test.tsx  (2 tests) 19ms
+ ✓ tests/unit/polling.test.ts  (12 tests) 4ms
+ ✓ src/components/settings/__tests__/SettingsDataState.test.tsx  (2 tests) 112ms
+ ✓ tests/unit/widgetContrast.test.ts  (75 tests) 14ms
+ ✓ src/components/widgets/__tests__/WidgetConfigControls.test.tsx  (1 test) 293ms
+ ✓ tests/unit/themeColor.test.ts  (7 tests) 4ms
+ ✓ tests/unit/collectionRestoreWarning.test.tsx  (1 test) 29ms
+ ✓ src/lib/format.test.ts  (30 tests) 5ms
+ ✓ src/components/widgets/__tests__/MarkdownWidget.test.tsx  (1 test) 145ms
+ ✓ src/components/sonos/__tests__/selectPreferredSonosGroup.test.ts  (5 tests) 3ms
+ ✓ src/lib/kioskSchedule.test.ts  (4 tests) 1ms
+ ✓ src/lib/layoutCommands.test.ts  (2 tests) 2ms
+ ✓ tests/unit/collectionDates.test.ts  (5 tests) 2ms
+ ✓ src/lib/parse-yahoo-csv.test.ts  (4 tests) 1ms
+ ✓ tests/unit/settingsContrast.test.ts  (64 tests) 5ms
+ ✓ src/components/widgets/__tests__/linkBackgrounds.test.ts  (13 tests) 4ms
+ ✓ src/lib/__tests__/changelogReleases.test.ts  (2 tests) 3ms
+ ✓ src/components/widgets/__tests__/registry.contract.test.ts  (18 tests) 4ms
+ ✓ src/components/widgets/__tests__/WidgetPicker.test.ts  (4 tests) 4ms
+ ✓ src/hooks/__tests__/usePhotoFrame.test.ts  (3 tests) 1ms
+ ✓ src/lib/calendarDates.test.ts  (1 test) 1ms
+ ✓ src/components/settings/__tests__/GroupsTab.test.ts  (1 test) 2ms
+ ✓ src/components/widgets/__tests__/StocksConfigForm.test.ts  (6 tests) 1ms
+ ✓ tests/unit/themeColourLint.test.ts  (10 tests) 292ms
+
+ Test Files  89 passed (89)
+      Tests  713 passed (713)
+   Start at  13:22:30
+   Duration  8.12s (transform 2.23s, setup 7ms, collect 16.20s, tests 16.82s, environment 32.81s, prepare 5.05s)

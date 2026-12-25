@@ -180,6 +180,19 @@
     display: none;
   }
 
+  /*
+   * Horizontal scroll cue (#160): edge shadows appear only on the side that has
+   * hidden content. The card-coloured covers scroll with the content and hide
+   * each shadow once that edge is reached.
+   */
+  .scroll-cue-x {
+    background:
+      linear-gradient(to right, hsl(var(--card)) 30%, hsl(var(--card) / 0)) left center / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, hsl(var(--card)) 30%, hsl(var(--card) / 0)) right center / 2.5rem 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, hsl(var(--foreground) / 0.18), transparent) left center / 0.875rem 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, hsl(var(--foreground) / 0.18), transparent) right center / 0.875rem 100% no-repeat scroll;
+  }
+
   /* Interactive targets: at least 24 px, and 44 px on touch screens (#64). */
   .touch-target {
     min-height: 1.5rem;

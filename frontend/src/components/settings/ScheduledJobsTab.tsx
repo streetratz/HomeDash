@@ -437,7 +437,7 @@ export function ScheduledJobsTab() {
         )}
 
         {!jobsQuery.isError && jobs && jobs.length > 0 && (
-          <div className="hidden overflow-x-auto md:block">
+          <div className="scroll-cue-x hidden overflow-x-auto md:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-muted-foreground">

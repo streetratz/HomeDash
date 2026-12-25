@@ -4,6 +4,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { PlaceholderConfigDialog } from '../PlaceholderConfigDialog.js';
 import type { PlaceholderDraft } from '../../state/useEditMode.js';
 
@@ -56,7 +57,7 @@ function renderDialog(overrides: Partial<React.ComponentProps<typeof Placeholder
     onUpdateWidgetVisibility: vi.fn(),
     ...overrides,
   };
-  render(<PlaceholderConfigDialog {...props} />);
+  render(<PlaceholderConfigDialog {...props} />, { wrapper: MemoryRouter });
   return props;
 }
 
@@ -109,7 +110,7 @@ describe('PlaceholderConfigDialog draft semantics', () => {
       onUpdateWidgetConfig: vi.fn(),
       onUpdateWidgetVisibility: vi.fn(),
     };
-    const { rerender } = render(<PlaceholderConfigDialog {...props} />);
+    const { rerender } = render(<PlaceholderConfigDialog {...props} />, { wrapper: MemoryRouter });
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     rerender(<PlaceholderConfigDialog {...props} open={false} />);
@@ -133,7 +134,7 @@ describe('PlaceholderConfigDialog draft semantics', () => {
       onUpdateWidgetConfig: vi.fn(),
       onUpdateWidgetVisibility: vi.fn(),
     };
-    const { rerender } = render(<PlaceholderConfigDialog {...props} />);
+    const { rerender } = render(<PlaceholderConfigDialog {...props} />, { wrapper: MemoryRouter });
     const openStyling = () =>
       fireEvent.mouseDown(screen.getByRole('tab', { name: 'Styling' }), { button: 0 });
     openStyling();

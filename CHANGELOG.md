@@ -23,9 +23,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   WCAG AA (#153).
 - **Tests**: the calendar agenda end-to-end test no longer fails when its bin
   date lands on a Sunday (it sent weekday 0; the API expects 1–7).
+- **Navigation**: the browser or phone Back button now closes an open tile
+  settings dialog, the widget picker, or the Create User, Create Dashboard and
+  Import Dashboard dialogs instead of leaving the page. Each of these has its
+  own link (for example `?tile=…` or `?dialog=create-user`) that opens it
+  directly (#155).
+- **Mobile**: dashboard cards in Settings no longer overflow narrow phones; Edit
+  stays on the card and Set as active, Export, Duplicate and Delete move into a
+  ⋯ menu. Backup restore commands wrap instead of scrolling sideways, the
+  scheduled-jobs table shows a shadow when more columns are off-screen, tile
+  names in Widgets settings wrap instead of being cut off, and every row in the
+  mobile menu lines up with an icon (#160).
 
 ### Changed
 
+- **About**: Settings → About shows the latest three releases (newest
+  expanded, the others collapsed) instead of the entire changelog, with the
+  "View full changelog on GitHub" link beside the heading (#156).
 - **Theme**: new users now follow the device's light or dark setting by
   default. Existing users keep their saved choice (#159).
 - **Developer tooling**: the repository's Copilot skills now use `ui-craft` for

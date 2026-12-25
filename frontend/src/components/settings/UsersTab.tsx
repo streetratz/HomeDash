@@ -32,6 +32,7 @@ import { useBootstrap } from '../../state/bootstrap.js';
 import { ApiRequestError } from '../../lib/apiClient.js';
 import { SettingsErrorState, SettingsLoadingState } from './SettingsDataState.js';
 import { formatRelativeTime } from '../../lib/format.js';
+import { useOverlayParam } from '../../lib/useOverlayParam.js';
 
 // ─── Create User Dialog ──────────────────────────────────────────────────────
 
@@ -477,7 +478,9 @@ export function UsersTab() {
   const { user: currentUser } = useBootstrap();
   const groups = groupsList ?? [];
 
-  const [createOpen, setCreateOpen] = useState(false);
+  // #155: `?dialog=create-user` so Back closes the dialog instead of leaving Settings.
+  const dialog = useOverlayParam('dialog');
+  const createOpen = dialog.value === 'create-user';
   const [editUser, setEditUser] = useState<AdminUser | null>(null);
   const [resetUser, setResetUser] = useState<AdminUser | null>(null);
   const [deleteUser, setDeleteUserState] = useState<AdminUser | null>(null);
@@ -492,7 +495,7 @@ export function UsersTab() {
             Manage user accounts, roles, and group assignments.
           </p>
         </div>
-        <Button size="sm" onClick={() => setCreateOpen(true)}>
+        <Button size="sm" onClick={() => dialog.open('create-user')}>
           <Plus className="h-4 w-4 mr-2" /> Create User
         </Button>
       </div>
@@ -577,7 +580,7 @@ export function UsersTab() {
       {/* Dialogs */}
       <CreateUserDialog
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={dialog.close}
         groups={groups}
       />
       <EditUserDialog

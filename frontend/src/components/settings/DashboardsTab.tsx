@@ -4,7 +4,8 @@
  */
 
 import { useState, useCallback } from 'react';
-import { Plus, Pencil, Trash2, Monitor, Smartphone, Globe, Download, Upload, Eye, Copy } from 'lucide-react';
+import { useOverlayParam } from '../../lib/useOverlayParam.js';
+import { Plus, Pencil, Trash2, Monitor, Smartphone, Globe, Download, Upload, Eye, Copy, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../ui/button.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.js';
@@ -18,6 +19,13 @@ import {
   DialogDescription,
 } from '../ui/dialog.js';
 import { Separator } from '../ui/separator.js';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu.js';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.js';
 import { DashboardDialog } from '../DashboardDialog.js';
 import { DashboardImportDialog } from '../DashboardImportDialog.js';
@@ -67,18 +75,23 @@ export function DashboardsTab() {
   const { exportDashboard, isExporting } = useDashboardExport();
   const duplicateMutation = useDuplicateDashboard();
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  // #155: `?dialog=create-dashboard|import-dashboard` so Back closes the dialog.
+  const dialog = useOverlayParam('dialog');
+  const createOpen = dialog.value === 'create-dashboard';
+  const importOpen = dialog.value === 'import-dashboard';
+  const { close: closeDialog } = dialog;
+  const setCreateOpen = (next: boolean) => (next ? dialog.open('create-dashboard') : closeDialog());
+  const setImportOpen = (next: boolean) => (next ? dialog.open('import-dashboard') : closeDialog());
   const [editTarget, setEditTarget] = useState<DashboardListItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DashboardListItem | null>(null);
 
   const handleCreate = useCallback(
     (data: { name: string; applicability: 'web' | 'mobile' | 'both' }) => {
       createMutation.mutate(data, {
-        onSuccess: () => setCreateOpen(false),
+        onSuccess: closeDialog,
       });
     },
-    [createMutation],
+    [createMutation, closeDialog],
   );
 
   const handleEdit = useCallback(
@@ -189,49 +202,17 @@ export function DashboardsTab() {
                 key={dash.id}
                 className={`group transition-colors hover:border-primary/30 ${isActive ? 'border-primary ring-1 ring-primary/30' : ''}`}
               >
-                <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-                  <div className="flex items-center gap-2">
-                    <CardTitle className="text-base font-semibold leading-tight">
+                <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <CardTitle className="min-w-0 break-words text-base font-semibold leading-tight">
                       {dash.name}
                     </CardTitle>
                     {isActive && (
                       <Badge variant="default" className="text-xs">Active</Badge>
                     )}
                   </div>
-                  <div className="flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
-                    {!isActive && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-9 w-9"
-                        onClick={() => handleActivate(dash.id)}
-                        disabled={updatePrefsMutation.isPending}
-                        aria-label={`Set ${dash.name} as active`}
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-9 w-9"
-                      onClick={() => void exportDashboard(dash.id, dash.name)}
-                      disabled={isExporting}
-                      aria-label={`Export ${dash.name}`}
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-9 w-9"
-                      onClick={() => duplicateMutation.mutate(dash.id)}
-                      disabled={duplicateMutation.isPending}
-                      aria-label={`Duplicate ${dash.name}`}
-                      title="Duplicate dashboard"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                    </Button>
+                  {/* #160 L-7: one inline action plus a menu keeps phone rows on one line. */}
+                  <div className="flex shrink-0 gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100 sm:has-[[data-state=open]]:opacity-100">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -241,15 +222,51 @@ export function DashboardsTab() {
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-9 w-9 text-danger-fg hover:text-danger-fg"
-                      onClick={() => setDeleteTarget(dash)}
-                      aria-label={`Delete ${dash.name}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-9 w-9"
+                          aria-label={`More actions for ${dash.name}`}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {!isActive && (
+                          <DropdownMenuItem
+                            onSelect={() => handleActivate(dash.id)}
+                            disabled={updatePrefsMutation.isPending}
+                          >
+                            <Eye className="mr-2 h-4 w-4" aria-hidden="true" />
+                            Set as active
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem
+                          onSelect={() => void exportDashboard(dash.id, dash.name)}
+                          disabled={isExporting}
+                        >
+                          <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+                          Export
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => duplicateMutation.mutate(dash.id)}
+                          disabled={duplicateMutation.isPending}
+                        >
+                          <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
+                          Duplicate
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onSelect={() => setDeleteTarget(dash)}
+                          className="text-danger-fg focus:text-danger-fg"
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </CardHeader>
                 <CardContent className="flex items-center gap-2">

@@ -10,7 +10,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, LogIn, Pencil, Save, X, Plus, LayoutGrid, Loader2, MonitorPlay, ArrowDownToLine, MoreHorizontal } from 'lucide-react';
+import { Menu, LogIn, Pencil, Save, X, Plus, LayoutGrid, Loader2, MonitorPlay, ArrowDownToLine, MoreHorizontal, Settings, LayoutDashboard, LogOut } from 'lucide-react';
 import { Button } from './ui/button.js';
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from './ui/sheet.js';
 import { Separator } from './ui/separator.js';
@@ -348,10 +348,7 @@ export function ShellLayout({
                     Screensaver
                   </Button>
                 )}
-                <div className="flex items-center gap-2 px-2 py-1.5">
-                  <ThemeToggle user={user ?? null} />
-                  <span className="text-sm text-muted-foreground">Theme</span>
-                </div>
+                <ThemeToggle user={user ?? null} showLabel />
                 <Separator />
                 {user ? (
                   <>
@@ -369,12 +366,14 @@ export function ShellLayout({
                     <Separator />
                     <Button variant="ghost" className="min-h-11 justify-start" asChild>
                       <Link to="/settings" onClick={() => setMobileMenuOpen(false)}>
+                        <Settings className="mr-2 h-4 w-4" aria-hidden="true" />
                         Settings
                       </Link>
                     </Button>
                     {user.role === 'admin' && (
                       <Button variant="ghost" className="min-h-11 justify-start" asChild>
                         <Link to="/admin/dashboards" onClick={() => setMobileMenuOpen(false)}>
+                          <LayoutDashboard className="mr-2 h-4 w-4" aria-hidden="true" />
                           Manage Dashboards
                         </Link>
                       </Button>
@@ -387,6 +386,7 @@ export function ShellLayout({
                         onLogout?.();
                       }}
                     >
+                      <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
                       Logout
                     </Button>
                   </>

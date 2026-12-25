@@ -180,16 +180,16 @@ export function BackupRestoreSection() {
               <p className="font-medium text-foreground">Restore steps (volume corrupted):</p>
               <div className="space-y-2">
                 <p>1. Stop the container:</p>
-                <pre className="rounded bg-muted p-2 text-xs overflow-x-auto">docker compose down</pre>
+                <pre className="whitespace-pre-wrap rounded bg-muted p-2 text-xs [overflow-wrap:anywhere]">docker compose down</pre>
                 <p>2. Copy the backup file to the data directory:</p>
-                <pre className="rounded bg-muted p-2 text-xs overflow-x-auto">cp homedash_YYYYMMDD_HHmmss.db /path/to/data/db/homedash.sqlite</pre>
+                <pre className="whitespace-pre-wrap rounded bg-muted p-2 text-xs [overflow-wrap:anywhere]">cp homedash_YYYYMMDD_HHmmss.db /path/to/data/db/homedash.sqlite</pre>
                 <p>3. Start the container:</p>
-                <pre className="rounded bg-muted p-2 text-xs overflow-x-auto">docker compose up -d</pre>
+                <pre className="whitespace-pre-wrap rounded bg-muted p-2 text-xs [overflow-wrap:anywhere]">docker compose up -d</pre>
               </div>
               <p className="mt-2 text-warning-fg">
                 💡 Tip: Mount the backups directory as a separate volume for extra safety:
               </p>
-              <pre className="rounded bg-muted p-2 text-xs overflow-x-auto">-v /host/path:/app/data/backups</pre>
+              <pre className="whitespace-pre-wrap rounded bg-muted p-2 text-xs [overflow-wrap:anywhere]">-v /host/path:/app/data/backups</pre>
             </div>
           </details>
         </CardContent>
