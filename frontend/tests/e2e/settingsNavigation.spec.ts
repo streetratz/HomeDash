@@ -57,7 +57,7 @@ test.describe('Settings navigation', () => {
 
     await rail.getByRole('button', { name: 'About' }).click();
     await expect(page).toHaveURL(/\/settings\?tab=about$/);
-    await expect(page.getByText('All notable changes to HomeDash')).toBeVisible();
+    await expect(page.getByText('Latest', { exact: true })).toBeVisible();
     expect(changelogRequests.length).toBeGreaterThan(0);
   });
 });

@@ -4,13 +4,24 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import type * as ReactRouterDom from 'react-router-dom';
 import { WidgetsTab } from '../WidgetsTab.js';
 
 const navigate = vi.fn();
 
-vi.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof ReactRouterDom>()),
   useNavigate: () => navigate,
 }));
+
+function renderTab() {
+  return render(
+    <MemoryRouter initialEntries={['/settings?tab=widgets']}>
+      <WidgetsTab />
+    </MemoryRouter>,
+  );
+}
 
 vi.mock('../../../state/adminDashboards.js', () => ({
   useAdminDashboards: () => ({
@@ -47,7 +58,7 @@ afterEach(() => {
 
 describe('WidgetsTab', () => {
   it('opens a tile for configuration without the dashboard editor', () => {
-    render(<WidgetsTab />);
+    renderTab();
 
     fireEvent.click(screen.getByRole('button', { name: 'Configure Network' }));
 
@@ -56,7 +67,7 @@ describe('WidgetsTab', () => {
   });
 
   it('still routes layout changes to the dashboard editor', () => {
-    render(<WidgetsTab />);
+    renderTab();
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Dashboard Editor' }));
 

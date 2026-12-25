@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { demotedHeadings } from '../../lib/markdownHeadings.js';
+import { latestReleases } from '../../lib/changelogReleases.js';
 import {
   GitCommitHorizontal,
   Calendar,
@@ -14,6 +15,7 @@ import {
   Clock,
   Tag,
   FileText,
+  ChevronRight,
 } from 'lucide-react';
 import { apiClient } from '../../lib/apiClient.js';
 import {
@@ -26,8 +28,9 @@ import {
 import { SettingsLoadingState } from './SettingsDataState.js';
 import { ExternalLink } from '../ui/external-link.js';
 
-// The changelog sits under the h3 "Changelog" section heading.
-const CHANGELOG_HEADINGS = demotedHeadings(3);
+// Each release is an h4 under the h3 "Changelog"; its `### Added` etc. become h5.
+const RELEASE_HEADINGS = demotedHeadings(2);
+const RELEASE_LIMIT = 3;
 
 /** Runtime fields are returned to admins only. */
 interface SystemInfo {
@@ -143,48 +146,79 @@ function ServerInfoSection() {
 function useChangelog() {
   return useQuery({
     queryKey: ['changelog'],
-    queryFn: async () => (await import('virtual:changelog')).default,
+    queryFn: async () => latestReleases((await import('virtual:changelog')).default, RELEASE_LIMIT),
     staleTime: Infinity,
     gcTime: Infinity,
     retry: false,
   });
 }
 
+function formatReleaseDate(date: string | null): string | null {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 function ChangelogSection() {
-  const { data: changelog, isPending, isError } = useChangelog();
-  if (!isPending && !isError && !changelog) {
+  const { data: releases, isPending, isError } = useChangelog();
+  if (!isPending && !isError && releases.length === 0) {
     return null;
   }
 
   return (
     <div className="space-y-1">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-        Changelog
-      </h3>
-      <div className="rounded-lg border bg-card p-4">
-        {isPending ? (
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          Changelog
+        </h3>
+        <ExternalLink
+          href={RELEASES_URL}
+          className="touch-target inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+        >
+          <FileText className="h-4 w-4" aria-hidden="true" />
+          View full changelog on GitHub
+        </ExternalLink>
+      </div>
+      {isPending ? (
+        <div className="rounded-lg border bg-card p-4">
           <SettingsLoadingState label="Loading changelog…" />
-        ) : isError ? (
+        </div>
+      ) : isError ? (
+        <div className="rounded-lg border bg-card p-4">
           <p className="text-sm text-muted-foreground">
             The changelog could not be loaded. Reload the page to try again.
           </p>
-        ) : (
-          <div className="prose prose-sm dark:prose-invert max-w-none">
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={CHANGELOG_HEADINGS}>
-              {changelog}
-            </ReactMarkdown>
-          </div>
-        )}
-        <div className="mt-4 border-t pt-3">
-          <ExternalLink
-            href={RELEASES_URL}
-            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
-          >
-            <FileText className="h-4 w-4" aria-hidden="true" />
-            View full changelog on GitHub
-          </ExternalLink>
         </div>
-      </div>
+      ) : (
+        <div className="divide-y divide-border rounded-lg border bg-card">
+          {releases.map((release, index) => {
+            const date = formatReleaseDate(release.date);
+            return (
+              <details key={release.version} open={index === 0} className="group">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 [&::-webkit-details-marker]:hidden">
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
+                  <h4 className="text-sm font-semibold">v{release.version}</h4>
+                  {date && <span className="text-sm text-muted-foreground">{date}</span>}
+                  {index === 0 && (
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium">Latest</span>
+                  )}
+                </summary>
+                <div className="prose prose-sm dark:prose-invert max-w-none px-4 pb-4">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]} components={RELEASE_HEADINGS}>
+                    {release.body}
+                  </ReactMarkdown>
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

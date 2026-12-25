@@ -19,6 +19,7 @@ import { draftName } from '../PhoneEditList.js';
 import { TileConfigDialog } from '../TileConfigDialog.js';
 import { widgetRegistry } from '../widgets/registry.js';
 import { SettingsErrorState, SettingsLoadingState } from './SettingsDataState.js';
+import { useOverlayParam } from '../../lib/useOverlayParam.js';
 
 export function WidgetsTab() {
   const navigate = useNavigate();
@@ -27,7 +28,8 @@ export function WidgetsTab() {
   const [pickedId, setPickedId] = useState<string | null>(null);
   const dashboardId = pickedId ?? dashboards[0]?.id ?? null;
   const detail = useDashboard(dashboardId);
-  const [configKey, setConfigKey] = useState<string | null>(null);
+  // #155: `?tile=<stableKey>` so Back closes the dialog instead of leaving Settings.
+  const { value: configKey, open: openConfig, close: closeConfig } = useOverlayParam('tile');
   const placeholders = detail.data?.placeholders ?? [];
   const configTarget = configKey
     ? placeholders.find((p) => p.stableKey === configKey) ?? null
@@ -73,7 +75,7 @@ export function WidgetsTab() {
                 <Select
                   value={dashboardId ?? ''}
                   onValueChange={(id) => {
-                    setConfigKey(null);
+                    closeConfig();
                     setPickedId(id);
                   }}
                 >
@@ -115,16 +117,16 @@ export function WidgetsTab() {
                   return (
                     <li key={ph.stableKey} className="flex items-center gap-3 px-3 py-2">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{name}</p>
+                        <p className="break-words text-sm font-medium">{name}</p>
                         {ph.title?.trim() && types.length > 0 && (
-                          <p className="truncate text-xs text-muted-foreground">{types.join(', ')}</p>
+                          <p className="break-words text-xs text-muted-foreground">{types.join(', ')}</p>
                         )}
                       </div>
                       <Button
                         variant="outline"
                         size="sm"
                         className="min-h-11 shrink-0 sm:min-h-9"
-                        onClick={() => setConfigKey(ph.stableKey)}
+                        onClick={() => openConfig(ph.stableKey)}
                         aria-label={`Configure ${name}`}
                       >
                         <Settings className="mr-2 h-4 w-4" aria-hidden="true" />
@@ -158,7 +160,7 @@ export function WidgetsTab() {
       <TileConfigDialog
         dashboardId={dashboardId}
         placeholder={configTarget}
-        onClose={() => setConfigKey(null)}
+        onClose={closeConfig}
       />
     </div>
   );

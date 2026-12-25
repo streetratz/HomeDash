@@ -108,7 +108,8 @@ test.describe('Dashboard Import/Export E2E (T022)', () => {
 
       // --- Export ---
       const downloadPromise = page.waitForEvent('download');
-      await page.getByRole('button', { name: `Export ${dashName}` }).click();
+      await page.getByRole('button', { name: `More actions for ${dashName}` }).click();
+      await page.getByRole('menuitem', { name: 'Export' }).click();
       const download = await downloadPromise;
 
       // Verify filename pattern

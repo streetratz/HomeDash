@@ -26,6 +26,7 @@ import { useEditMode } from '../state/useEditMode.js';
 import { apiClient, setCsrfToken } from '../lib/apiClient.js';
 import { queryClient } from '../state/queryClient.js';
 import { useIdleDetection } from '../hooks/useIdleDetection.js';
+import { useOverlayParam } from '../lib/useOverlayParam.js';
 import { ScreensaverActiveContext } from '../hooks/useScreensaverActive.js';
 
 // #50: the widget editor and the screensaver are only fetched when first used.
@@ -68,9 +69,23 @@ export function DashboardPage() {
   // Track active RGL breakpoint for edit mode indicator
   const [activeBreakpoint, setActiveBreakpoint] = useState('lg');
 
-  // Placeholder config dialog state — store key, derive live draft
+  // #155: the open tile dialog lives in `?tile=<stableKey>`, so Back closes it.
+  // Edit mode and live mode share the param; only one is active at a time.
+  const tileOverlay = useOverlayParam('tile');
+  const openTile = tileOverlay.open;
+  const closeTile = tileOverlay.close;
+
+  // Placeholder config dialog state — store key, derive live draft. The key
+  // outlives the param so the close animation still has content.
   const [configTargetKey, setConfigTargetKey] = useState<string | null>(null);
-  const [configOpen, setConfigOpen] = useState(false);
+  const configOpen =
+    editMode.isEditing &&
+    tileOverlay.value !== null &&
+    editMode.editLayout.some((d) => d.stableKey === tileOverlay.value);
+  if (configOpen && tileOverlay.value !== configTargetKey) setConfigTargetKey(tileOverlay.value);
+  const setConfigOpen = useCallback((next: boolean) => {
+    if (!next) closeTile();
+  }, [closeTile]);
   // Stay mounted after the first open so the dialog's close animation still runs.
   const [editorMounted, setEditorMounted] = useState(false);
   if (configOpen && !editorMounted) setEditorMounted(true);
@@ -79,12 +94,10 @@ export function DashboardPage() {
     : null;
 
   // #20: configure a live tile without entering edit mode.
-  const [liveConfigKey, setLiveConfigKey] = useState<string | null>(null);
-  const liveConfigTarget =
-    liveConfigKey && !editMode.isEditing
-      ? activeDashboard?.placeholders.find((p) => p.stableKey === liveConfigKey) ?? null
-      : null;
-  const closeLiveConfig = useCallback(() => setLiveConfigKey(null), []);
+  const liveConfigKey = editMode.isEditing ? null : tileOverlay.value;
+  const liveConfigTarget = liveConfigKey
+    ? activeDashboard?.placeholders.find((p) => p.stableKey === liveConfigKey) ?? null
+    : null;
 
   const handleEditFab = useCallback(() => {
     editMode.enterEdit();
@@ -108,16 +121,14 @@ export function DashboardPage() {
 
   const handleAddWidget = useCallback(() => {
     const stableKey = editMode.addPlaceholder();
-    setConfigTargetKey(stableKey);
-    setConfigOpen(true);
-  }, [editMode]);
+    openTile(stableKey);
+  }, [editMode, openTile]);
 
   const handlePlaceholderEdit = useCallback(
     (stableKey: string) => {
-      setConfigTargetKey(stableKey);
-      setConfigOpen(true);
+      openTile(stableKey);
     },
-    [],
+    [openTile],
   );
 
   const handlePlaceholderDelete = useCallback(
@@ -240,7 +251,7 @@ export function DashboardPage() {
             onPlaceholderEdit={handlePlaceholderEdit}
             onPlaceholderDelete={handlePlaceholderDelete}
             onPhoneOrderChange={editMode.setPhoneOrder}
-            {...(isAdmin && !editMode.isEditing ? { onPlaceholderConfigure: setLiveConfigKey } : {})}
+            {...(isAdmin && !editMode.isEditing ? { onPlaceholderConfigure: openTile } : {})}
           />
         </PublicViewProvider>
       ) : (
@@ -304,7 +315,7 @@ export function DashboardPage() {
         <TileConfigDialog
           dashboardId={activeDashboard?.id ?? null}
           placeholder={liveConfigTarget}
-          onClose={closeLiveConfig}
+          onClose={closeTile}
         />
       )}
 

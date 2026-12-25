@@ -41,6 +41,7 @@ import {
   type PublicVisibility,
 } from '../state/widgetVisibility.js';
 import { resolveThemeColor, type ThemeColorToken } from '../lib/themeColor.js';
+import { useOverlayParam } from '../lib/useOverlayParam.js';
 
 const BORDER_TOKENS: readonly ThemeColorToken[] = ['foreground', 'border-strong', 'border', 'primary', 'info', 'success', 'warning', 'danger'];
 const BACKGROUND_TOKENS: readonly ThemeColorToken[] = ['card', 'muted', 'primary', 'info', 'success', 'warning', 'danger'];
@@ -93,7 +94,12 @@ export function PlaceholderConfigDialog({
   const [backgroundStyle, setBackgroundStyle] = useState<'solid' | 'aurora' | 'aurora-australis'>('solid');
   const [backgroundColor, setBackgroundColor] = useState<string | null>(null);
   const resolvedBorder = resolveThemeColor(borderColor, { adaptWhite: true });
-  const [pickerOpen, setPickerOpen] = useState(false);
+  // #155: `?picker=1` so Back closes the widget picker before the tile dialog.
+  const pickerOverlay = useOverlayParam('picker');
+  const pickerOpen = open && pickerOverlay.value !== null;
+  const { open: openPicker, close: closePicker } = pickerOverlay;
+  const setPickerOpen = (next: boolean) => (next ? openPicker() : closePicker());
+  const [autoPickerPending, setAutoPickerPending] = useState(false);
   const [configWidgetId, setConfigWidgetId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const sessionSnapshotRef = useRef<PlaceholderDraft | null>(null);
@@ -105,7 +111,6 @@ export function PlaceholderConfigDialog({
   const [prevKey, setPrevKey] = useState<string | null>(null);
   // Track which placeholder already had auto-picker triggered
   const [autoPickerKey, setAutoPickerKey] = useState<string | null>(null);
-  let autoOpenPicker = false;
   const openKey = open && placeholder ? placeholder.stableKey : null;
   if (openKey !== prevKey) setPrevKey(openKey);
   if (placeholder && openKey !== null && openKey !== prevKey) {
@@ -123,7 +128,7 @@ export function PlaceholderConfigDialog({
     // Auto-open picker when opening a placeholder with no widgets
     if (open && placeholder.widgets.length === 0 && autoPickerKey !== placeholder.stableKey) {
       setAutoPickerKey(placeholder.stableKey);
-      autoOpenPicker = true;
+      setAutoPickerPending(true);
     }
     // Auto-open config for single-widget placeholders
     if (placeholder.widgets.length === 1) {
@@ -134,9 +139,12 @@ export function PlaceholderConfigDialog({
       }
     }
   }
-  if (autoOpenPicker && !pickerOpen) {
-    setPickerOpen(true);
-  }
+  // Opening the picker navigates, so it runs after render rather than during it;
+  // the request is cleared once the picker is showing or the dialog has closed.
+  if (autoPickerPending && (pickerOpen || !open)) setAutoPickerPending(false);
+  useEffect(() => {
+    if (autoPickerPending && open && !pickerOpen) openPicker();
+  }, [autoPickerPending, open, openPicker, pickerOpen]);
 
   useEffect(() => {
     if (!open) {

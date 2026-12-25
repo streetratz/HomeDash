@@ -4,6 +4,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { UsersTab } from '../UsersTab.js';
 
 vi.mock('../../../state/users.js', () => ({
@@ -41,7 +42,7 @@ afterEach(cleanup);
 
 describe('settings management actions', () => {
   it('gives user actions explicit accessible names and mobile touch targets', () => {
-    render(<UsersTab />);
+    render(<UsersTab />, { wrapper: MemoryRouter });
 
     for (const name of [
       'Edit Jamie Jones',
@@ -55,7 +56,7 @@ describe('settings management actions', () => {
   });
 
   it('clears password fields when the reset dialog is canceled', () => {
-    render(<UsersTab />);
+    render(<UsersTab />, { wrapper: MemoryRouter });
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset password for Jamie Jones' }));
     fireEvent.change(screen.getByLabelText('New Password'), {
