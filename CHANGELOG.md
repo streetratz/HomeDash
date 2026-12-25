@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.4.10] - 2026-12-25
+
 ### Fixed
 
 - **Accessibility**: every Settings label is linked to its control, so screen
