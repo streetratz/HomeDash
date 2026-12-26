@@ -61,8 +61,8 @@ Fluent-specific checks.
   `Overflow`/`useOverflowMenu` utilities rather than wrapping.
 - **Filters**: `TagGroup` with dismissible `Tag`/`InteractionTag` for active
   filters on desktop; P2 summary on phones.
-- **States**: `Skeleton` for loading at final height, `Spinner` only for short
-  waits, `MessageBar` for errors with an action, `Field` (`validationState`,
+- **States**: `Skeleton` for loading content at final height, `Spinner` only
+  inside controls or buttons, `MessageBar` for errors with an action, `Field` (`validationState`,
   `validationMessage`) for form errors — check that messages are linked and not
   colour-only.
 - **Live regions**: Fluent's `Toast` (with `Toaster`) announces; ad-hoc status text

@@ -100,8 +100,14 @@ hit by mistake, or a form error that doesn't say how to fix it).
   about 400 ms. Slower than that and they lose the thread.
 - **Check.** [look]/[code] Pressed, pending and optimistic states. For measured
   responsiveness (INP, long tasks), use the `web-performance` skill.
-- **Fix.** Optimistic updates, skeletons at the final size, and progress for long
-  work (see §3, Show progress).
+- **Fix.** Match the feedback to the wait:
+  - Actions (save, toggle, reorder): optimistic update, or a pending state on the
+    control itself. Never a page skeleton.
+  - Content loading: a skeleton at the final size, which feels faster than a spinner
+    and reserves space so nothing shifts. Spinners belong inside controls.
+  - Long work with known length: determinate progress (see §3, Show progress).
+  - Don't flash: delay any loading indicator by ~200–300 ms, and once shown keep it
+    for at least ~300–500 ms. A skeleton that blinks for 100 ms feels slower than none.
 
 ### Serial position: put what matters at the ends
 - **Rule.** In a tab bar, nav list or menu, the most important items go first and
