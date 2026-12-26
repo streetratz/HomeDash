@@ -59,6 +59,10 @@ the rule, the reason and the fix.
 
 - [code] Every view and overlay worth returning to has a URL; Back closes overlays; reload restores; old URLs redirect after restructures.
 - [look] Current location visible; ≤ 1 tab row visible on phones; ≤ 2 levels of hierarchy per screen.
+- [auto] Nav group headings start on the item icons' left edge (0 px offset), not at the edge of the hover/selected fill; the fill extends past the icon with padding or a negative inset rather than pushing content in (`navMisaligned`).
+- [look] Most important items at the ends of a tab bar or nav list; least used in the middle or under More (serial position).
+- [look] Where a command palette exists, its shortcut (⌘K / Ctrl+K) is shown where it's offered (search field, menu, tooltip).
+- [look] List → detail: a slide-over with previous/next for working through items, a full page for destinations (`patterns.md` P14).
 - [look] Settings-like areas: list-first on phones (section list → page with back), side list on desktop.
 - [look] One primary action per view, in a consistent place ([auto] `stability` probe with a `primary` landmark).
 - [auto] Back from an opened item restores the list scroll position (`scrollRestore` probe).
@@ -78,6 +82,8 @@ the rule, the reason and the fix.
 - [look] One list/table component across the app: declared column widths, row height, alignment (numbers right, tabular figures), divider, actions trailing.
 - [look] Phone mode defined: compact two-line rows (primary, secondary, trailing status/action) rather than label:value cards; or horizontal scroll inside a bounded region with a sticky identity column for genuinely tabular data.
 - [probe:`stickyColumns`] When a table scrolls sideways, the column that identifies the row (name, title, ID) stays visible. If a selection or control column (checkbox, row actions, drag handle, expand) comes before it, pin both: the control column at `left: 0` and the identity column at `left:` the control column's width. Give the control column a fixed width from a token or custom property (for example `--table-select-col`) so the offset can't drift; never a guessed pixel offset. Pin by a semantic hook (a row header `th[scope="row"]` or a named class such as `.cell-identity`), never by position (`:first-child`).
+- [auto] Sortable column headers show the current sort direction with an icon and expose it with `aria-sort` (`sortNoState`); the whole header is the button.
+- [look] Drag to reorder or move (kanban, sortable lists) has a keyboard and touch alternative: move buttons, a menu, or a "Move to…" action.
 - [look] Pager only when > 1 page, always below the list, one style; page size and total stated.
 - [look] Empty (message + next action), loading (skeleton rows at final height), error (message + retry) states for every list.
 - [code] Long lists virtualised or paginated; sorting/filtering state in the URL where users return to it.
@@ -96,6 +102,9 @@ the rule, the reason and the fix.
 - [auto] Errors next to the field, say how to fix, linked via `aria-describedby` (`vagueErrors`); input kept on failure; summary at top only for long forms.
 - [auto] Correct `autocomplete` on personal-data fields (`noAutocomplete`); [code] correct `type`, `inputmode`; no repeated entry; dates use pickers suited to touch.
 - [look] Field widths reflect expected content; groups aligned to a grid.
+- [auto] Formatted values accepted and normalised (spaces, dashes, country codes), with the fix shown; reject only what can't be repaired (`strictFormat`, Postel's law).
+- [look] Inline edit: Enter (or blur) saves, Esc cancels and restores the old value, and a brief "Saved" confirms; errors stay inline.
+- [look] Exactly one option highlighted when one is recommended (isolation effect).
 
 ## 10. Typography and colour (Medium)
 
@@ -108,8 +117,9 @@ the rule, the reason and the fix.
 
 ## 11. States (Medium)
 
-- [look] Empty (explains why + next action), loading (skeleton > 1 s; spinner for short), error with retry, offline/permission-denied and partial states designed for every data view.
+- [look] Empty (explains why + next action), loading (skeleton at final size for content regions; spinner only inside a control), error with retry, offline/permission-denied and partial states designed for every data view.
 - [look] Optimistic or pending feedback within ~100 ms of any action.
+- [code] Loading indicators don't flash: show a skeleton or spinner only after ~200–300 ms, and once shown keep it for at least ~300–500 ms.
 - [look] Toasts don't cover primary actions or the bottom nav; they are announced.
 
 ## 12. Performance (Medium)

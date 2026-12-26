@@ -141,3 +141,28 @@ height, padding and action placement; edit mode and view mode look identical.
 - Edit mode is explicit (toggle), shows handles ≥ 44 px on touch, and offers a keyboard
   alternative (move up/down/left/right buttons or menu) plus Done/Cancel.
 - Layout persists per breakpoint; a reset option exists.
+
+## P14. Slide-over detail vs full page
+
+**Signature**: opening a list item replaces the whole page, so people lose the list,
+their scroll position and the selection, and need Back plus re-finding to check the
+next item; or a slide-over that is cramped, scrolls with the page, and scatters its
+actions.
+**Structure**:
+
+- Choose by task. Slide-over when people work through items in a list (triage,
+  review, quick edits). Full page when the item is a destination in its own right
+  (long content, many sections, deep editing).
+- Previous/next buttons in the panel header (and keyboard shortcuts) step through the
+  list without closing it.
+- A labelled Close button (not just an icon), plus Esc; focus returns to the row.
+- The panel scrolls on its own; header and action bar stay put, and the page behind
+  doesn't move.
+- All actions in one place (a footer bar), with destructive ones separated (see
+  `ux-laws.md`, Separate destructive actions).
+- Compact field layout: two columns of label/value pairs on wide panels, one on phones.
+- The opened row stays highlighted in the list, and the list keeps its scroll position.
+- Decide modality deliberately. Modal (scrim, list blocked) gives more focus and suits
+  editing; non-modal (list stays usable, no scrim) suits browsing and comparing.
+- Docked as in P6; the open item is in the URL as in P7. On phones it becomes a
+  full-screen sheet with the same anatomy.

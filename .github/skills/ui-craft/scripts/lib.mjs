@@ -77,7 +77,7 @@ export const AUDIT = (opts = {}) => {
     for (const l of layers.reverse()) out = out.map((v, i) => v * (1 - l[3]) + l[i] * l[3]);
     return out;
   };
-  const res = { overflowX: 0, wideEls: [], smallTargets: [], touchSmall: [], unnamed: [], contrast: [], tinyText: [], inputZoom: [], headings: [], h1: 0, imgNoAlt: [], truncatedNoTitle: [], sticky: [], hiddenScrollers: [], wrappedLabels: [], h1Text: [], noPeek: [], modalNoScrim: [], manyChoices: [], vagueErrors: [], noAutocomplete: [], longLines: [], labelBeside: [], noSelectedState: [], destructiveNearPrimary: [], disabledNoReason: [], docHeight: document.documentElement.scrollHeight, pointerCoarse: coarse };
+  const res = { overflowX: 0, wideEls: [], smallTargets: [], touchSmall: [], unnamed: [], contrast: [], tinyText: [], inputZoom: [], headings: [], h1: 0, imgNoAlt: [], truncatedNoTitle: [], sticky: [], hiddenScrollers: [], wrappedLabels: [], h1Text: [], noPeek: [], modalNoScrim: [], manyChoices: [], vagueErrors: [], noAutocomplete: [], longLines: [], labelBeside: [], noSelectedState: [], destructiveNearPrimary: [], disabledNoReason: [], navMisaligned: [], sortNoState: [], strictFormat: [], docHeight: document.documentElement.scrollHeight, pointerCoarse: coarse };
   res.overflowX = Math.max(0, document.documentElement.scrollWidth - vw);
   for (const el of document.querySelectorAll("body *")) {
     if (!shown(el)) continue;
@@ -250,6 +250,45 @@ export const AUDIT = (opts = {}) => {
   for (const b of vis(document.querySelectorAll('button:disabled, input[type="submit"]:disabled, [role="button"][aria-disabled="true"], button[aria-disabled="true"]'))) {
     if (b.title || b.getAttribute("aria-describedby") || b.closest("[title]")) continue;
     res.disabledNoReason.push(`${desc(b)} (no title/aria-describedby: check for nearby hint)`);
+  }
+  // Nav group headings start on the icons' left edge, not at the edge of the hover/selected fill.
+  const textLeft = (el) => {
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+    while ((n = tw.nextNode())) { if (!n.textContent.trim() || !shown(n.parentElement)) continue; const rg = document.createRange(); rg.selectNodeContents(n); const q = [...rg.getClientRects()].find((x) => x.width > 0); if (q) return q.left; }
+    return null;
+  };
+  for (const nav of vis(document.querySelectorAll('nav, aside, [role="navigation"]'))) {
+    const items = vis(nav.querySelectorAll('a[href], button, [role="menuitem"], [role="treeitem"]'));
+    if (items.length < 2) continue;
+    const heads = vis(nav.querySelectorAll('h2, h3, h4, h5, h6, [role="heading"], [class*="heading" i], [class*="group-label" i], [class*="grouplabel" i], [class*="section-title" i], [class*="grouptitle" i], [class*="group-title" i]'))
+      .filter((h) => !h.closest('a, button, [role="menuitem"], [role="treeitem"]') && !h.querySelector("a, button, input") && (h.innerText || "").trim().length > 0 && (h.innerText || "").trim().length <= 40);
+    for (const h of heads) {
+      const item = items.find((i) => !h.contains(i) && h.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (!item || item.getBoundingClientRect().top < h.getBoundingClientRect().bottom - 2) continue;
+      const hx = textLeft(h), tx = textLeft(item); if (hx == null || tx == null) continue;
+      const icon = vis(item.querySelectorAll('svg, img, [class*="icon" i]')).find((e) => e.getBoundingClientRect().left < tx);
+      const ax = icon ? icon.getBoundingClientRect().left : tx, bx = item.getBoundingClientRect().left;
+      const dx = Math.round(hx - ax);
+      if (Math.abs(dx) > 2) res.navMisaligned.push(`${desc(h)} starts ${dx > 0 ? "+" : ""}${dx}px from the item ${icon ? "icons" : "text"}${Math.abs(hx - bx) <= 2 && Math.abs(bx - ax) > 2 ? " (aligned to the hover/selected fill instead)" : ""}`);
+    }
+  }
+  // Sortable columns expose the sort state.
+  for (const t of vis(document.querySelectorAll('table, [role="grid"], [role="table"], [role="treegrid"]'))) {
+    const hs = vis(t.querySelectorAll('th, [role="columnheader"]'));
+    const sortable = hs.filter((h) => h.querySelector('button, [role="button"]') || getComputedStyle(h).cursor === "pointer" || /sort/i.test(`${typeof h.className === "string" ? h.className : ""} ${h.getAttribute("aria-label") || ""}`));
+    if (sortable.length && !hs.some((h) => h.hasAttribute("aria-sort"))) res.sortNoState.push(`${desc(t).slice(0, 60)} ${sortable.length} sortable headers, none has aria-sort (fine only if nothing is sorted)`);
+  }
+  // Postel's law: phone/card/postcode fields that reject spaces or dashes instead of normalising them.
+  for (const f of vis(document.querySelectorAll("input"))) {
+    const ac = (f.getAttribute("autocomplete") || "").toLowerCase();
+    const hint = [f.name, f.id, f.getAttribute("aria-label"), f.placeholder, ...[...(f.labels || [])].map((l) => l.textContent)].join(" ");
+    const kind = f.type === "tel" || /\btel/.test(ac) || /(phone|mobile|\btel\b)/i.test(hint) ? "phone" : /cc-number/.test(ac) || /card.?(number|no)/i.test(hint) ? "card" : /postal-code/.test(ac) || /(post.?code|zip)/i.test(hint) ? "postcode" : null;
+    if (!kind) continue;
+    const pat = f.getAttribute("pattern"), ml = f.getAttribute("maxlength");
+    const sample = { phone: ["0412345678", "0412 345 678"], card: ["4111111111111111", "4111 1111 1111 1111"], postcode: ["SW1A1AA", "SW1A 1AA"] }[kind];
+    let strict = false; try { const re = new RegExp(`^(?:${pat})$`, "v"); strict = !!pat && re.test(sample[0]) && !re.test(sample[1]); } catch {}
+    if (strict) res.strictFormat.push(`${desc(f)} ${kind} pattern "${pat.slice(0, 30)}" rejects spaces/dashes`);
+    else if (ml && kind !== "postcode" && +ml <= (kind === "card" ? 16 : 14)) res.strictFormat.push(`${desc(f)} ${kind} maxlength=${ml} blocks formatted entry`);
   }
   for (const k of Object.keys(res)) if (Array.isArray(res[k])) res[k] = [...new Set(res[k])];
   return res;

@@ -42,6 +42,10 @@ makes the keyboard feel laggy.
 | **Reveal on scroll** | Sections entering the viewport | IntersectionObserver with a negative bottom margin (around `-100px`) so it fires once the item is really visible; run once, never on every scroll back. |
 | **Stage the focus** | A dialog or step needs full attention | Dim and optionally blur everything else with a scrim (see `ux-laws.md`, figure–ground). |
 | **Stagger** | A group appears together | 30–80 ms between items, total ≤ ~300 ms. Never block input while it plays. |
+| **Shake on error** | Wrong password, invalid code, rejected action | A short horizontal shake of the field or dialog (3–4 swings, ±4–8 px, ≤ 400 ms), exaggerated enough to read as "no". Always with the error text and `aria-invalid`; under reduced motion show only the text and a colour change. |
+| **Travel on an arc** | An element moves to another place (add to cart, file to folder) | Animate x and y on separate easings (or an offset path) so the path curves; straight lines look mechanical. Under reduced motion, crossfade in place and pulse the destination. |
+| **Secondary flourish** | A small action deserves a touch of delight (like, favourite, complete) | A secondary effect around the main change, such as a small burst or particles, ≤ 400 ms, that never delays the state change. Use sparingly, only on infrequent actions; skip under reduced motion. |
+| **Satisfying ending** | The end of a flow (order placed, setup finished, inbox zero) | A clear success moment: check-mark draw, short celebration, then the next step. People judge a flow by its peak and its end. Skip the celebration under reduced motion and keep the message. |
 
 ## 3. Easing and duration
 

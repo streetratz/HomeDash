@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Developer tooling**: `ui-craft` skill 1.2.2 adds rules for nav heading
+  alignment, slide-over detail panels, accepting formatted input, sortable
+  headers, inline edit, loading skeletons and four motion patterns, plus three
+  new sweep checks, and fixes the static scan so it counts correctly without
+  ripgrep and leaves token files out of the raw-colour count. No change to the
+  app.
+
 ## [3.4.10] - 2026-12-25
 
 ### Fixed
