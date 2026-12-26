@@ -1,0 +1,34 @@
+# Changelog
+
+## 1.3.0
+
+- Loading pass in the sweep: API requests are held for `latencyMs` (default 1500) and
+  each route is measured mid-load and settled. New detectors: `spinnerInContent`,
+  `skeletonMismatch`, `flash`, `stillLoading`, `loadShift` (`loading.json`).
+- The probe's layout-shift check runs with the same latency.
+- Checklist and UX-law rules for loading states now point at these detectors.
+- Pitfall: mock data loads instantly, so always run one sweep with latency.
+
+## 1.2.2
+
+- `static-scan.sh`: POSIX `[[:space:]]` classes so counts are right without ripgrep,
+  and the optional token-file glob is excluded from raw-colour counts.
+
+## 1.2.1
+
+- Skeletons for content regions, spinners only inside controls, and a show delay
+  plus minimum display time so loading indicators don't flash.
+
+## 1.2.0
+
+- Nav heading alignment, slide-over detail (P14), Postel's law, serial position,
+  isolation effect, sortable headers, inline edit, kanban keyboard alternative and
+  four motion patterns. Sweep checks: `navMisaligned`, `sortNoState`, `strictFormat`.
+
+## 1.1.0
+
+- Sticky identity column for wide tables on phones, with the `stickyColumns` probe.
+
+## 1.0.0
+
+- First release, combining the earlier UI review, taste and motion skills.

@@ -329,3 +329,122 @@ export async function KEYPASS(page, steps = 40) {
   out.noRing = [...new Set(out.noRing)]; out.hidden = [...new Set(out.hidden)];
   return out;
 }
+
+// --- Loading states. Mock data loads instantly, so spinners, skeletons and flashes are never
+// seen. delayApi() holds API requests for latencyMs; LOADING_INIT records every spinner and
+// skeleton from the first frame; LOADING_MID and LOADING_SETTLED run the loading detectors.
+export async function delayApi(page, latencyMs, apiMatch) {
+  const counter = { delayed: 0 };
+  if (!latencyMs) return counter;
+  const hold = async (route) => { counter.delayed++; await new Promise((r) => setTimeout(r, latencyMs)); await route.continue().catch(() => {}); };
+  if (typeof apiMatch === "string" || apiMatch instanceof RegExp) await page.route(apiMatch, hold);
+  else {
+    const isApi = typeof apiMatch === "function" ? apiMatch : (req) => ["fetch", "xhr"].includes(req.resourceType());
+    await page.route("**/*", (route) => (isApi(route.request()) ? hold(route) : route.continue().catch(() => {})));
+  }
+  return counter;
+}
+
+export const LOADING_INIT = () => {
+  const SPIN = '[role="progressbar"]:not([aria-valuenow]), .fui-Spinner, [class*="spinner" i], [class*="loader" i]';
+  const SKEL = '.fui-Skeleton, [class*="skeleton" i], [class*="shimmer" i], [data-skeleton]';
+  const T = (window.__uicLoad = { items: [], shifts: [], SPIN, SKEL });
+  const seen = new Map();
+  try {
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) {
+        if (e.hadRecentInput) continue;
+        T.shifts.push({ at: Math.round(e.startTime), value: e.value, sources: (e.sources || []).map((s) => {
+          const n = s.node; const d = n && n.nodeType === 1 ? `${n.tagName.toLowerCase()}${typeof n.className === "string" && n.className ? "." + n.className.trim().split(/\s+/)[0] : ""}` : "text";
+          return `${d} dy=${Math.round(s.currentRect.y - s.previousRect.y)} dh=${Math.round(s.currentRect.height - s.previousRect.height)}`;
+        }) });
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  } catch {}
+  const visible = (el) => { const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; for (let n = el; n; n = n.parentElement) { const s = getComputedStyle(n); if (s.display === "none" || s.visibility === "hidden" || +s.opacity === 0) return false; } return true; };
+  const label = (el) => `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/)[0] : ""}`;
+  const tick = () => {
+    const now = performance.now();
+    for (const [kind, sel] of [["spinner", SPIN], ["skeleton", SKEL]]) {
+      for (const el of document.querySelectorAll(sel)) {
+        if (el.parentElement?.closest(sel) || !visible(el)) continue;
+        let rec = seen.get(el);
+        if (!rec) { rec = { kind, el: label(el), first: Math.round(now), last: Math.round(now) }; seen.set(el, rec); T.items.push(rec); }
+        rec.last = Math.round(now);
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  if (document.documentElement) requestAnimationFrame(tick); else document.addEventListener("readystatechange", () => requestAnimationFrame(tick), { once: true });
+};
+
+// Mid-load: spinners outside controls; remember each skeleton's box and what was already beside it.
+export const LOADING_MID = () => {
+  const T = window.__uicLoad; if (!T) return { error: "LOADING_INIT not installed" };
+  const CONTROL = 'button, [role="button"], input, select, textarea, [role="combobox"], [role="searchbox"], [role="menuitem"], [role="tab"], [role="option"], a[href], label';
+  const visible = (el) => { const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2 && getComputedStyle(el).visibility !== "hidden"; };
+  const label = (el) => `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}${typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/)[0] : ""}`;
+  const region = (el) => { const r = el.closest('main, [role="main"], section, article, [role="region"], aside, nav, [role="dialog"], form, table, ul, ol'); return r ? label(r) : "body"; };
+  const spinnerInContent = [];
+  for (const el of document.querySelectorAll(T.SPIN)) {
+    if (el.parentElement?.closest(T.SPIN) || !visible(el) || el.closest(CONTROL)) continue;
+    const r = el.getBoundingClientRect();
+    spinnerInContent.push(`${label(el)} ${Math.round(r.width)}x${Math.round(r.height)} in ${region(el)}`);
+  }
+  const skeletons = [];
+  let n = 0;
+  for (const el of document.querySelectorAll(T.SKEL)) {
+    if (el.parentElement?.closest(T.SKEL) || !visible(el) || !el.parentElement) continue;
+    const p = el.parentElement, id = String(++n), r = el.getBoundingClientRect();
+    p.setAttribute("data-uic-skel-parent", (p.getAttribute("data-uic-skel-parent") || "") + " " + id);
+    for (const k of p.children) k.setAttribute("data-uic-old", "1");
+    skeletons.push({ id, el: label(el), w: Math.round(r.width), h: Math.round(r.height) });
+  }
+  return { at: Math.round(performance.now()), spinnerInContent, skeletons };
+};
+
+// Settled: compare each skeleton with the content that replaced it, time every indicator, sum shifts.
+export const LOADING_SETTLED = ({ mid, tolerance = 0.1, minDelayMs = 200, minShowMs = 300 }) => {
+  const T = window.__uicLoad; if (!T) return { error: "LOADING_INIT not installed" };
+  const now = performance.now();
+  const shown = (el) => { const r = el.getBoundingClientRect(); return r.width >= 2 && r.height >= 2; };
+  const skeletonMismatch = [], skeletonUnmatched = [];
+  for (const s of mid?.skeletons || []) {
+    const p = document.querySelector(`[data-uic-skel-parent~="${s.id}"]`);
+    if (!p) { skeletonUnmatched.push(`${s.el} ${s.w}x${s.h} (container re-rendered; compare the loading and settled screenshots)`); continue; }
+    const fresh = [...p.children].filter((k) => !k.hasAttribute("data-uic-old") && shown(k));
+    if (!fresh.length) { skeletonUnmatched.push(`${s.el} ${s.w}x${s.h} (no new content beside it; compare screenshots)`); continue; }
+    const rs = fresh.map((k) => k.getBoundingClientRect());
+    const w = Math.max(...rs.map((r) => r.right)) - Math.min(...rs.map((r) => r.left));
+    const h = Math.max(...rs.map((r) => r.bottom)) - Math.min(...rs.map((r) => r.top));
+    const dw = Math.abs(w - s.w) / Math.max(w, 1), dh = Math.abs(h - s.h) / Math.max(h, 1);
+    if (dw > tolerance || dh > tolerance) skeletonMismatch.push(`${s.el} skeleton ${s.w}x${s.h} → content ${Math.round(w)}x${Math.round(h)} (${Math.round(Math.max(dw, dh) * 100)}% off)`);
+  }
+  const reqs = performance.getEntriesByType("resource").filter((e) => ["fetch", "xmlhttprequest"].includes(e.initiatorType)).map((e) => ({ start: e.startTime, end: e.responseEnd }));
+  const flash = [], stillLoading = [], timeline = [];
+  for (const it of T.items) {
+    const ended = now - it.last > 250;
+    const inflight = reqs.filter((q) => q.start <= it.first && q.end >= it.first).map((q) => q.start);
+    const waitStart = inflight.length ? Math.min(...inflight) : 0;
+    const after = Math.round(it.first - waitStart), shownFor = it.last - it.first;
+    timeline.push({ ...it, afterWaitStart: after, shownFor, ended });
+    if (!ended) { stillLoading.push(`${it.kind} ${it.el} still visible after the page settled`); continue; }
+    if (after < minDelayMs) flash.push(`${it.kind} ${it.el} shown ${after}ms after the ${inflight.length ? "request" : "navigation"} started (no show delay)`);
+    if (shownFor < minShowMs) flash.push(`${it.kind} ${it.el} visible for only ${shownFor}ms`);
+  }
+  const cls = T.shifts.reduce((a, s) => a + s.value, 0);
+  const loadShift = cls > 0.05 ? [`CLS ${cls.toFixed(3)} from loading to loaded: ${[...new Set(T.shifts.flatMap((s) => s.sources))].slice(0, 4).join("; ")}`] : [];
+  return { requests: reqs.length, indicators: T.items.length, cls: +cls.toFixed(3), skeletonMismatch, skeletonUnmatched, flash, stillLoading, loadShift, timeline };
+};
+
+// One loading pass on an open page (LOADING_INIT and delayApi must already be installed).
+export async function loadingPass(page, url, { atMs = 600, shot, settleMs = 400 } = {}) {
+  await page.goto(url, { waitUntil: "commit" });
+  await page.waitForFunction((ms) => performance.now() >= ms, atMs, { polling: 50 }).catch(() => {});
+  const mid = await page.evaluate(LOADING_MID);
+  if (shot) await page.screenshot({ path: shot });
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(settleMs + 300);
+  const settled = await page.evaluate(LOADING_SETTLED, { mid });
+  return { midAt: mid.at, spinnerInContent: mid.spinnerInContent, skeletons: (mid.skeletons || []).length, ...settled };
+}

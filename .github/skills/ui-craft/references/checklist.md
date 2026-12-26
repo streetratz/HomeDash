@@ -117,9 +117,10 @@ the rule, the reason and the fix.
 
 ## 11. States (Medium)
 
-- [look] Empty (explains why + next action), loading (skeleton at final size for content regions; spinner only inside a control), error with retry, offline/permission-denied and partial states designed for every data view.
+- [auto] Empty (explains why + next action), loading (skeleton at final size for content regions, `skeletonMismatch`; spinner only inside a control, `spinnerInContent`), error with retry, offline/permission-denied and partial states designed for every data view.
 - [look] Optimistic or pending feedback within ~100 ms of any action.
-- [code] Loading indicators don't flash: show a skeleton or spinner only after ~200–300 ms, and once shown keep it for at least ~300–500 ms.
+- [auto] Loading indicators don't flash: show a skeleton or spinner only after ~200–300 ms, and once shown keep it for at least ~300–500 ms (`flash`); none left showing once loaded (`stillLoading`).
+- [auto] Nothing moves when content replaces its placeholder: CLS ≤ 0.05 from loading to loaded (`loadShift`). Run the sweep with API latency; mock data loads instantly and hides all of these.
 - [look] Toasts don't cover primary actions or the bottom nav; they are announced.
 
 ## 12. Performance (Medium)

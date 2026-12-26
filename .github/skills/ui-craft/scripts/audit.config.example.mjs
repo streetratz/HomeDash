@@ -6,6 +6,13 @@
 export default {
   baseUrl: "http://127.0.0.1:4173",
 
+  // Loading states: mock data loads instantly, so hold API requests to see spinners, skeletons
+  // and flashes. 0 turns it off. apiMatch defaults to fetch/xhr; or a glob, RegExp or (request) => bool.
+  latencyMs: 1500,
+  // apiMatch: "**/api/**",
+  // loadingAtMs: 600,                       // when the mid-load snapshot is taken
+  // loadingViewports: ["m390", "d1440"],
+
   // Optional: sign in / seed once. Return { storageState } (Playwright), { cookies },
   // and any { vars } your routes need (e.g. seeded entity ids).
   async setup({ browser, baseUrl }) {
