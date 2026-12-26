@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Turn sweep.json (+ probe.json) into summary.md: every number in the report must come from here.
+// Turn sweep.json (+ loading.json, probe.json) into summary.md: every number in the report must come from here.
 // Usage: node summarize.mjs <evidence-dir>
 import fs from "node:fs";
 import path from "node:path";
@@ -7,6 +7,7 @@ import path from "node:path";
 const dir = path.resolve(process.argv[2] || ".");
 const sweep = JSON.parse(fs.readFileSync(path.join(dir, "sweep.json"), "utf8"));
 const probe = fs.existsSync(path.join(dir, "probe.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "probe.json"), "utf8")) : null;
+const loading = fs.existsSync(path.join(dir, "loading.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "loading.json"), "utf8")) : null;
 const L = [];
 const ok = sweep.filter((r) => !r.failed);
 L.push(`# Sweep summary`, ``, `States: ${sweep.length} (failed to run: ${sweep.length - ok.length}). Viewports: ${[...new Set(sweep.map((r) => r.vp))].join(", ")}.`, ``);
@@ -72,6 +73,28 @@ L.push(`## Page heights (touch viewports, tallest 10)`);
 for (const r of ok.filter((r) => r.touch && r.scheme === "light").sort((a, b) => b.docHeight - a.docHeight).slice(0, 10)) L.push(`- ${r.vp} ${r.name}: ${r.docHeight}px`);
 L.push(``);
 
+if (loading) {
+  const lat = [...new Set(loading.map((r) => r.latencyMs))].join("/");
+  L.push(`# Loading states (API requests held ${lat}ms; detectors mid-load and settled)`, ``);
+  const bad = loading.filter((r) => r.failed);
+  if (bad.length) { L.push(`## Loading states that failed to run`); for (const r of bad) L.push(`- ${r.vp} ${r.name}: ${r.failed}`); L.push(``); }
+  const none = loading.filter((r) => !r.failed && !r.delayed);
+  if (none.length) L.push(`No API request was delayed on: ${none.map((r) => `${r.vp}:${r.name}`).join(", ")} (data in the HTML, or set apiMatch).`, ``);
+  for (const [key, title] of [
+    ["spinnerInContent", "Spinners in content regions (skeleton at final size instead; spinners only inside controls)"],
+    ["skeletonMismatch", "Skeletons more than 10% off the loaded content's size"],
+    ["skeletonUnmatched", "Skeletons not matched automatically (compare loading and settled shots)"],
+    ["flash", "Loading indicators with no show delay (< 200ms) or shown too briefly (< 300ms)"],
+    ["stillLoading", "Indicators still visible after the page settled"],
+    ["loadShift", "Layout shift from loading to loaded (CLS > 0.05)"],
+  ]) {
+    const hits = loading.filter((r) => (r[key] || []).length);
+    L.push(`## ${title} — ${hits.length} states`);
+    for (const r of hits) for (const x of r[key].slice(0, 6)) L.push(`- ${r.vp} ${r.name}: ${x}`);
+    L.push(``);
+  }
+}
+
 if (probe) {
   L.push(`# Probes`, ``, `## Space budget`);
   for (const s of probe.spaceBudget) L.push(s.failed ? `- ${s.vp} ${s.name}: FAILED ${s.failed}` : `- ${s.vp} ${s.name}: first content at ${s.firstContentTop}px of ${s.viewportH}; bottom bars ${s.bottomBars}px; chrome ${s.chromePct}%`);
@@ -84,7 +107,8 @@ if (probe) {
   for (const s of probe.scrollRestore || []) L.push(s.failed ? `- ${s.vp} ${s.name}: FAILED ${s.failed}` : `- ${s.vp} ${s.name}: scrollY ${s.before} → ${s.after} after Back (lost ${s.lost}px)${s.sameUrl ? "" : `; Back landed on ${s.backTo}`}`);
   L.push(``, `## Sticky identity column (tables scrolled fully sideways)`);
   for (const s of probe.stickyColumns || []) L.push(s.failed ? `- ${s.vp} ${s.name}${s.table != null ? ` table ${s.table}` : ""}: FAILED ${s.failed}` : s.note ? `- ${s.vp} ${s.name}: ${s.note}` : `- ${s.vp} ${s.name} table ${s.table} (${s.scroller}) "${s.identity}": left ${s.before} → ${s.after}${s.moved || s.covered || !s.visible ? " ✗" : " ✓"}${s.moved ? ` moved ${s.moved}px` : ""}${s.covered ? `; covered by ${s.covered}` : ""}${s.visible ? "" : "; out of view"}${s.controlCols ? `; ${s.controlCols} control column(s) before it` : ""}`);
-  L.push(``, `## Layout shift (CLS > 0)`);
+  const lat = [...new Set(probe.shift.map((s) => s.latencyMs || 0))].join("/");
+  L.push(``, `## Layout shift (CLS > 0; API latency ${lat}ms)`);
   for (const s of probe.shift.filter((s) => s.cls > 0).sort((a, b) => b.cls - a.cls)) L.push(`- ${s.vp} ${s.name}: ${s.cls} — ${s.sources.slice(0, 3).join("; ")}`);
 }
 fs.writeFileSync(path.join(dir, "summary.md"), L.join("\n") + "\n");

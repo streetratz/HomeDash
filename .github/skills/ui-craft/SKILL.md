@@ -1,6 +1,6 @@
 ---
 name: ui-craft
-version: 1.2.2
+version: 1.3.0
 description: Use for any web UI work, whether building, reviewing, auditing, restructuring, theming or animating, so it is crisp and intentional, not generic "AI slop". Routes by task. Covers taste (hierarchy, type, spacing, colour, anti-slop tells), UX laws with measurable checks (Hick, Fitts, figure–ground, choice overload, forms and errors, scroll restoration, selected states, destructive actions, empty states), motion craft and review (transitions, micro-interactions, springs, gestures), and an evidence-first audit that renders every route and overlay at six widths and measures overflow, space budget, targets, contrast, focus and layout stability. Adapters for Fluent UI v9, Tailwind/Radix/shadcn, MUI and plain CSS. Use for "build this page", "polish this", "make it look premium", "the design feels off", "audit the UI", "mobile/tablet is bad", "review this PR's UI", "this animation feels off", "restructure settings", "add themes", or before shipping a frontend.
 ---
 
@@ -100,6 +100,13 @@ dark at 390 and 1440; every route plus every interaction. It records, per state:
   example a bottom tab bar), suspected focus trap; the pass stops when focus enters
   an iframe (audit the frame separately)
 
+Loading pass: for each route, API requests are held for `latencyMs` (default 1500)
+and the page is measured mid-load (about 600 ms) and settled. It records spinners in
+content regions, skeletons that don't match the loaded size, indicators that flash
+(no ~200 ms delay, or shown < 300 ms), indicators left showing, and the
+loading → loaded layout shift (`loading.json`, `shots/loading-*`). Set `apiMatch` if
+the app's data requests aren't fetch/XHR; a route where nothing was delayed is listed.
+
 Detectors only fire on states you render. If a defect needs data or a state (four
 active filters, a long list, a failed job, a form with errors, an empty list), add
 that state as an interaction. The UX-law detectors are heuristics: confirm each hit
@@ -123,7 +130,8 @@ Run `scripts/probe.mjs` for:
   primary actions across sibling pages (for example every Settings page, every tab
   of an entity). Any movement is a finding; large panel-height differences (`dh`,
   with per-page heights) explain why actions and the page bottom jump.
-- **Layout shift.** CLS and the elements that shifted, per route.
+- **Layout shift.** CLS and the elements that shifted, per route, with API requests
+  held for `latencyMs` so the loading → loaded change is included.
 - **Density.** Total page height for realistic list sizes (for example 25 rows) on
   a phone.
 - **Scroll restoration.** Scroll a list, open an item, go Back: is the position
@@ -251,6 +259,8 @@ reference before judging components.
 - `:first-child` sticky rules pin the checkbox, not the name, in selectable tables.
   A PR reviewer caught this after the sweep passed, because the sweep never scrolled
   the table sideways.
+- Mock or fixture data loads instantly, so loading states are never audited. Always
+  run one sweep with added latency.
 - Keep the evidence folder; a re-run after the fixes proves they worked.
 - Stop any test servers you started, and delete temporary scripts outside the
   evidence folder.

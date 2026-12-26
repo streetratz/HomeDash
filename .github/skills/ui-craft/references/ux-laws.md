@@ -108,6 +108,13 @@ hit by mistake, or a form error that doesn't say how to fix it).
   - Long work with known length: determinate progress (see §3, Show progress).
   - Don't flash: delay any loading indicator by ~200–300 ms, and once shown keep it
     for at least ~300–500 ms. A skeleton that blinks for 100 ms feels slower than none.
+- **Check (loading).** The sweep's loading pass holds API requests for `latencyMs`
+  (default 1500) and measures each route mid-load and settled:
+  [auto:`spinnerInContent`] spinners outside a control; [auto:`skeletonMismatch`]
+  skeletons more than 10 % off the loaded content's size; [auto:`flash`] indicators
+  shown < 200 ms after the request started or visible < 300 ms; [auto:`stillLoading`];
+  [auto:`loadShift`] CLS > 0.05 from loading to loaded. Results are in `loading.json`,
+  with mid-load screenshots in `shots/loading-*`.
 
 ### Serial position: put what matters at the ends
 - **Rule.** In a tab bar, nav list or menu, the most important items go first and

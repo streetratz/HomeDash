@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Developer tooling**: `ui-craft` skill 1.3.0 adds a loading pass to UI audits:
+  API requests are slowed so spinners, skeletons, loading flashes and the
+  loading-to-loaded shift are checked. No change to the app.
+
+### Changed
+
 - **Developer tooling**: `ui-craft` skill 1.2.2 adds rules for nav heading
   alignment, slide-over detail panels, accepting formatted input, sortable
   headers, inline edit, loading skeletons and four motion patterns, plus three

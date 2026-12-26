@@ -11,11 +11,13 @@
 //                  one entry per table variant (plain, selectable, with row actions...). identity defaults to
 //                  th[scope=row], then the first body cell that is not just a checkbox/button/handle.
 // Each list may also be a function (vars) => list.
+// latencyMs (config, default 1500; --latency 0 turns it off) holds API requests (apiMatch, default fetch/xhr)
+// during the shift probe, so its CLS includes the loading → loaded change, not just a cached render.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
-import { DEFAULT_VIEWPORTS, loadPlaywright, parseArgs } from "./lib.mjs";
+import { DEFAULT_VIEWPORTS, delayApi, loadPlaywright, parseArgs } from "./lib.mjs";
 
 const args = parseArgs(process.argv.slice(2));
 if (!args.config || !args.out) { console.error("usage: node probe.mjs --config <file> --out <dir> [--from <dir>]"); process.exit(2); }
@@ -33,7 +35,8 @@ const viewports = cfg.viewports || DEFAULT_VIEWPORTS;
 const pick = (names) => viewports.filter((v) => names.includes(v.name));
 const out = { spaceBudget: [], stability: [], shift: [], scrollRestore: [], stickyColumns: [] };
 
-async function open(vp, url) {
+const latencyMs = Number(args.latency ?? cfg.latencyMs ?? 1500);
+async function open(vp, url, { latency = 0 } = {}) {
   const ctx = await browser.newContext({
     viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.touch, isMobile: !!vp.touch && vp.width < 700, deviceScaleFactor: 1,
     ...(session.storageState ? { storageState: session.storageState } : {}),
@@ -54,9 +57,10 @@ async function open(vp, url) {
       }).observe({ type: "layout-shift", buffered: true });
     } catch {}
   });
+  const counter = await delayApi(page, latency, cfg.apiMatch);
   await page.goto(cfg.baseUrl + url, { waitUntil: "networkidle" });
   await page.waitForTimeout(cfg.settleMs ?? 600);
-  return { ctx, page };
+  return { ctx, page, delayed: counter.delayed };
 }
 
 // 1. Space budget: chrome above first content, bottom bars, % of first screen.
@@ -118,10 +122,10 @@ for (const vp of pick(probes.stabilityViewports || ["m390", "d1440"])) {
 const shiftRoutes = list(probes.shift).length ? list(probes.shift) : list(cfg.routes);
 for (const vp of pick(probes.shiftViewports || ["m390", "d1440"])) {
   for (const [name, url] of shiftRoutes) {
-    const { ctx, page } = await open(vp, url);
+    const { ctx, page, delayed } = await open(vp, url, { latency: latencyMs });
     const shifts = await page.evaluate(() => window.__shifts || []);
     const cls = shifts.reduce((a, s) => a + s.value, 0);
-    out.shift.push({ vp: vp.name, name, cls: +cls.toFixed(3), sources: [...new Set(shifts.flatMap((s) => s.sources))].slice(0, 6), docHeight: await page.evaluate(() => document.documentElement.scrollHeight) });
+    out.shift.push({ vp: vp.name, name, latencyMs, delayed, cls: +cls.toFixed(3), sources: [...new Set(shifts.flatMap((s) => s.sources))].slice(0, 6), docHeight: await page.evaluate(() => document.documentElement.scrollHeight) });
     await ctx.close();
   }
 }
