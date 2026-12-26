@@ -166,4 +166,3 @@ actions.
   editing; non-modal (list stays usable, no scrim) suits browsing and comparing.
 - Docked as in P6; the open item is in the URL as in P7. On phones it becomes a
   full-screen sheet with the same anatomy.
-
