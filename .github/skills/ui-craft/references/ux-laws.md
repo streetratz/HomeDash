@@ -43,6 +43,8 @@ hit by mistake, or a form error that doesn't say how to fix it).
 - **Check.** [look] Steppers, timelines, segmented controls and grouped
   form fields.
 - **Fix.** Join stepper dots with a track line. Put related options on one surface.
+  Common region works the same way: in a review or summary page, give each related
+  section (shipping, payment, contact) its own card with its own "Change" action.
   Give a segmented control a shared container.
 
 ### Banner blindness: don't make important things look like ads
@@ -101,6 +103,26 @@ hit by mistake, or a form error that doesn't say how to fix it).
 - **Fix.** Optimistic updates, skeletons at the final size, and progress for long
   work (see §3, Show progress).
 
+### Serial position: put what matters at the ends
+- **Rule.** In a tab bar, nav list or menu, the most important items go first and
+  last; the least used go in the middle or in "More".
+- **Why.** People remember and find the first and last items in a sequence best.
+  The middle blurs together.
+- **Check.** [look] Compare item order with how often each item is used. Is the key
+  action (for example Home or the primary create button) at an end?
+- **Fix.** Reorder by importance; on a bottom tab bar keep the two most-used
+  destinations at the ends or put the primary action in the centre as a distinct button.
+
+### Isolation effect: make one thing stand out
+- **Rule.** When one option should be chosen or noticed (a recommended plan, the next
+  step, an unread item), it alone gets a distinct treatment: fill, border, label
+  ("Recommended") or size. Everything else stays alike.
+- **Why.** The item that differs from its neighbours is the one people notice and
+  remember. Highlight two or three and none of them stands out.
+- **Check.** [look] Pricing tables, option cards and lists: is exactly one item
+  emphasised, and is the emphasis more than colour alone?
+- **Fix.** One highlighted card with a label; remove competing highlights.
+
 ## 3. Interaction rules
 
 ### Keep the main action in the same place
@@ -137,6 +159,19 @@ hit by mistake, or a form error that doesn't say how to fix it).
 - **Fix.** "Enter a date after 1 Jan 2026", not "Invalid date". Keep the input, and
   move focus to the first error on submit.
 
+### Postel's law: accept any reasonable format
+- **Rule.** Be liberal in what you accept. Phone numbers, card numbers, postcodes,
+  dates and IDs accept spaces, dashes, brackets, country codes and pasted text; the
+  app normalises them and shows what it fixed. Reject only what can't be repaired.
+- **Why.** People type the way they read the value. Rejecting "0412 345 678" because
+  of the spaces makes the person do the computer's job.
+- **Check.** [auto:`strictFormat`] flags phone, card and postcode fields whose
+  `pattern` accepts digits only, and phone or card fields whose `maxlength` blocks a
+  formatted value. [look] Paste a formatted value into each such field.
+- **Fix.** Strip spaces and separators before validating, add a default country code,
+  reformat on blur ("Formatted as +61 412 345 678"), and size `maxlength` for the
+  formatted value or drop it.
+
 ### Preserve scroll position
 - **Rule.** Going back from a detail view returns to the same place in the list.
 - **Why.** Back should feel like undo. Losing your place in a long list means
@@ -155,7 +190,9 @@ hit by mistake, or a form error that doesn't say how to fix it).
 - **Check.** [look] Each wizard, checkout and onboarding flow. [code] Progress
   exposed with `aria-valuenow`/`aria-valuemax`, or text.
 - **Fix.** A stepper with connected steps (see Uniform connectedness) and a text
-  "Step n of N".
+  "Step n of N". Name the last step so the end feels close: "Almost done", a
+  "Finish last step" button, or a progress bar that starts partly filled when an
+  early step is already done.
 
 ### Selected states are unmistakable
 - **Rule.** The current tab, page, filter or selected item differs by more than colour

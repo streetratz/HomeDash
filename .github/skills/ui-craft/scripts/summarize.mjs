@@ -31,6 +31,8 @@ const checks = [
   ["noAutocomplete", "Personal-data fields without autocomplete"], ["longLines", "Lines over ~80 characters"],
   ["labelBeside", "Labels beside inputs on phones"], ["noSelectedState", "Selected/current state not exposed"],
   ["destructiveNearPrimary", "Destructive action next to a confirm action"], ["disabledNoReason", "Disabled controls with no reason"],
+  ["navMisaligned", "Nav group headings not aligned with item icons"], ["sortNoState", "Sortable columns without aria-sort"],
+  ["strictFormat", "Fields that reject spaces/dashes instead of normalising (Postel)"],
 ];
 for (const [key, title] of checks) {
   const where = new Map();
