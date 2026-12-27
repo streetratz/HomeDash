@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.4.13] - 2026-12-27
+
 **Breaking change for existing Microsoft work or school connections:** Calendar
 and To Do stop syncing at the next token renewal. Reconnecting cannot restore
 those accounts. Disconnect them in Settings → Integrations → Accounts. For a
