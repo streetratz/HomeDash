@@ -158,6 +158,16 @@ describe('fetchMicrosoftCalendarEvents', () => {
     expect(result?.description).toBe('https://teams.microsoft.com/meet/fixture\nRead notes https://example.org/doc?a=1&b=2');
   });
 
+  it('reads visible invitation text without styles, scripts or non-web destinations', async () => {
+    const event = makeGraphEvent({
+      body: { contentType: 'html', content: '<style>hidden</style><p title="A > B">Room &#65;<br><a href="mailto:test@example.org">Email</a></p><script>ignored</script>' },
+    });
+    globalThis.fetch = vi.fn().mockResolvedValue(mockGraphResponse([event]));
+    const { fetchMicrosoftCalendarEvents } = await import('../../src/services/microsoft-calendar-service.js');
+    const [result] = await fetchMicrosoftCalendarEvents('token', '2024-06-01', '2024-07-01');
+    expect(result?.description).toBe('Room A\nEmail');
+  });
+
   it('follows @odata.nextLink for pagination', async () => {
     const page1Event = makeGraphEvent({ id: 'evt-page1' });
     const page2Event = makeGraphEvent({ id: 'evt-page2', subject: 'Page 2 Event' });

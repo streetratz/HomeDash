@@ -3,6 +3,7 @@
  */
 
 import type { CalendarEvent } from './calendar-types.js';
+import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
 import { z } from 'zod';
 
 export type { CalendarEvent } from './calendar-types.js';
@@ -34,17 +35,39 @@ interface GraphCalendarViewResponse {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
+function invitationBody(html: string): string {
+  const pending: (DefaultTreeAdapterMap['childNode'] | string)[] =
+    parseFragment(html).childNodes.reverse();
+  let text = '';
+  while (pending.length && text.length < 10000) {
+    const node = pending.pop()!;
+    if (typeof node === 'string') {
+      text += node;
+    } else if ('value' in node) {
+      text += node.value.replaceAll('\u00a0', ' ');
+    } else if ('tagName' in node) {
+      if (['script', 'style', 'head', 'template', 'title'].includes(node.tagName)) continue;
+      if (['br', 'p', 'div', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(node.tagName)) {
+        pending.push('\n');
+      }
+      if (node.tagName === 'a') {
+        const href = node.attrs.find(attr => attr.name === 'href')?.value.trim();
+        const label = node.childNodes.length === 1 ? node.childNodes[0] : undefined;
+        if (href && /^https?:\/\/\S+$/i.test(href) &&
+            !(label && 'value' in label && label.value.trim() === href)) {
+          pending.push(` ${href} `);
+        }
+      }
+      for (let i = node.childNodes.length - 1; i >= 0; i--) pending.push(node.childNodes[i]!);
+    }
+  }
+  return text;
+}
+
 function invitationText(event: GraphEvent): string | null {
   let text = event.body?.content ?? '';
   if (event.body?.contentType?.toLowerCase() === 'html') {
-    // Keep anchor destinations even when the visible label is just "Join".
-    text = text.replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-      .replace(/<a\b[^>]*?\shref\s*=\s*["'](https?:\/\/[^"'<>\s]+)["'][^>]*>([\s\S]*?)<\/a>/gi,
-        (_match, href: string, label: string) => label.trim() === href ? href : `${label} ${href} `)
-      .replace(/<br\b[^>]*>|<\/(?:p|div|li|tr|h[1-6])>/gi, '\n')
-      .replace(/<[^>]*>/g, '')
-      .replace(/&nbsp;/gi, ' ').replace(/&quot;/gi, '"').replace(/&#39;/g, "'")
-      .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&amp;/gi, '&');
+    text = invitationBody(text);
   }
   text = text.trim().slice(0, 10000);
   const join = event.onlineMeeting?.joinUrl;

@@ -13,3 +13,4 @@
 | 09 | First sync | Passed | [Log](09-phase-first-sync.md) |
 | 10 | Birthday icons and collections | Passed | [Log](10-phase-birthday-icons.md) |
 | 11 | Widget save | Passed | [Log](11-phase-widget-save.md) |
+| 12 | Invitation parsing | Passed | [Log](12-phase-invitations.md) |
