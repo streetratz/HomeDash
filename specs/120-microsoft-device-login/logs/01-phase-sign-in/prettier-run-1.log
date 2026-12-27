@@ -1,0 +1,4 @@
+backend/src/services/microsoft-device.ts 41ms
+frontend/src/components/settings/MicrosoftConnect.tsx 11ms
+frontend/src/state/microsoftDevice.ts 3ms
+frontend/tests/e2e/microsoftDevice.spec.ts 7ms

@@ -1,0 +1,11 @@
+# Command: pnpm --filter frontend test:e2e todoGroups.spec.ts --screenshot on
+# Phase:   06 — Background
+# Run:     1
+# Time:    2026-12-28 07:31
+# Exit:    1
+---
+$ playwright test todoGroups.spec.ts --screenshot on
+error: unknown option '--screenshot'
+<repo>/frontend:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] frontend@0.1.0 test:e2e: `playwright test todoGroups.spec.ts --screenshot on`
+Exit status 1

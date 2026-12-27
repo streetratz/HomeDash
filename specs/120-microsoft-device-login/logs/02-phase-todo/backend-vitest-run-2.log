@@ -1,0 +1,18 @@
+# Command: pnpm --filter backend test todoSyncMicrosoft todoItems
+# Phase:   02 — Todo list controls
+# Run:     2
+# Time:    2026-12-28 06:55
+# Exit:    0
+---
+$ vitest run todoSyncMicrosoft todoItems
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 <repo>/backend
+
+ ✓ tests/integration/todoSyncMicrosoft.test.ts  (17 tests) 796ms
+ ✓ tests/integration/todoItems.test.ts  (17 tests) 338ms
+
+ Test Files  2 passed (2)
+      Tests  34 passed (34)
+   Start at  06:55:50
+   Duration  2.43s (transform 374ms, setup 281ms, collect 862ms, tests 1.13s, environment 0ms, prepare 44ms)

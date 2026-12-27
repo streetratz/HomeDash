@@ -1,0 +1,17 @@
+# Command: pnpm lint
+# Phase:   07 — Calendars
+# Run:     1
+# Time:    2026-12-28 07:41
+# Exit:    1
+---
+$ eslint . --max-warnings=0
+
+<repo>/backend/tests/integration/microsoft-calendar.test.ts
+  247:55  error  Async arrow function has no 'await' expression  @typescript-eslint/require-await
+
+<repo>/frontend/src/components/calendar/EventActions.tsx
+  68:43  error  'form.get(key) ?? ''' may use Object's default stringification format ('[object Object]') when stringified  @typescript-eslint/no-base-to-string
+
+✖ 2 problems (2 errors, 0 warnings)
+
+[ELIFECYCLE] Command failed with exit code 1.

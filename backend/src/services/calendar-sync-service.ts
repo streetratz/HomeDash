@@ -76,7 +76,7 @@ export async function syncSource(
     // 4. Fetch events from provider
     let fetched: CalendarEvent[];
     if (source.type === 'microsoft') {
-      fetched = await fetchMicrosoftCalendarEvents(accessToken!, startDate, endDate);
+      fetched = await fetchMicrosoftCalendarEvents(accessToken!, startDate, endDate, source.providerCalendarId);
     } else if (source.type === 'google') {
       fetched = await fetchGoogleCalendarEvents(accessToken!, startDate, endDate);
     } else if (source.type === 'ical') {

@@ -5,7 +5,15 @@
  * provider availability, and service-level token exchange with mocked fetch.
  */
 
-import { describe, it, expect, beforeAll, afterAll, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi, beforeEach } from 'vitest';
+import { getDb } from '../../src/db/drizzle.js';
+import { calendarSources, oauthAccounts } from '../../src/db/schema/index.js';
+import { microsoftScopes, refreshAccessToken } from '../../src/services/oauth-service.js';
+import { pollDevice } from '../../src/services/microsoft-device.js';
+import { eq } from 'drizzle-orm';
+import Database from 'better-sqlite3';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   createTestApp,
   extractCookies,
@@ -43,6 +51,147 @@ async function loginAdmin(
 }
 
 // ─── Route-level auth/CSRF checks ───────────────────────────────────────────
+
+describe('Microsoft device authorization', () => {
+  let app: TestApp;
+  let admin: Awaited<ReturnType<typeof loginAdmin>>;
+  const base = '/api/admin/microsoft/device/';
+  const send = (path: string, body: object, login = admin) =>
+    app.request.post(base + path).set('Cookie', login.sessionCookie).set(csrfHeader(login.csrfToken)).send(body);
+  const remote = vi.fn<Parameters<typeof fetch>, ReturnType<typeof fetch>>();
+  const start = async (reconnectId?: string) => {
+    remote.mockResolvedValueOnce(Response.json({
+      device_code: 'server-only', user_code: 'SHORT123', interval: 5, expires_in: 900,
+      verification_uri: 'https://www.microsoft.com/link',
+    }));
+    const res = await send('start', { reconnectId });
+    expect(res.status).toBe(200);
+    expect(res.text).not.toContain('server-only');
+    expect(res.body.userCode).toBe('SHORT123');
+    expect(res.body.verificationUri).toBe('https://www.microsoft.com/link');
+    return res.body.id as string;
+  };
+  beforeAll(async () => {
+    vi.stubEnv('MICROSOFT_CLIENT_ID', 'fixture');
+    app = await createTestApp();
+    await setupAdmin(app);
+    admin = await loginAdmin(app);
+  });
+  beforeEach(() => {
+    vi.stubGlobal('fetch', remote.mockReset());
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  afterAll(async () => {
+    getDb().delete(oauthAccounts).where(eq(oauthAccounts.providerAccountId, 'one')).run();
+    await app.close();
+    vi.unstubAllEnvs();
+  });
+  const advance = (seconds: number) => vi.setSystemTime(Date.now() + seconds * 1000);
+
+  it('keeps legacy credentials with unknown scopes on migration', () => {
+    const db = new Database(':memory:');
+    try {
+      const sql = (name: string) => readFileSync(path.join(__dirname, '../../drizzle', name), 'utf8');
+      db.pragma('foreign_keys = OFF');
+      const original = sql('0003_elite_alice.sql').split('--> statement-breakpoint')
+        .find(statement => statement.includes('CREATE TABLE `oauth_accounts`'))!;
+      db.exec(original);
+      db.exec(`INSERT INTO oauth_accounts
+        (id,user_id,provider,provider_account_id,access_token_enc,refresh_token_enc,created_at,updated_at)
+        VALUES ('old','owner','microsoft','provider','enc-a','enc-r','then','then')`);
+      db.exec(sql('0040_thin_jazinda.sql'));
+      expect(db.prepare('SELECT id, refresh_token_enc, granted_scopes, device_grant FROM oauth_accounts').get())
+        .toEqual({ id: 'old', refresh_token_enc: 'enc-r', granted_scopes: null, device_grant: 0 });
+    } finally {
+      db.close();
+    }
+  });
+
+  it('rejects an untrusted verification destination before displaying the code', async () => {
+    remote.mockResolvedValueOnce(Response.json({
+      device_code: 'server-only', user_code: 'SHORT123', interval: 5, expires_in: 900,
+      verification_uri: 'https://www.microsoft.com.example.org/link',
+    }));
+    const response = await send('start', {});
+    expect(response.status).toBe(400);
+    expect(response.text).not.toContain('SHORT123');
+  });
+
+  it('requires authentication, CSRF and the initiating session', async () => {
+    const credentials = { username: 'reader', password: 'test-reader-password' };
+    await app.request.post('/api/admin/users').set('Cookie', admin.sessionCookie)
+      .set(csrfHeader(admin.csrfToken)).send({ ...credentials, displayName: 'Reader', role: 'standard' }).expect(201);
+    const reader = await app.request.post('/api/auth/login').send(credentials).expect(200);
+    for (const path of ['start', 'poll']) {
+      expect((await send(path, {}, {
+        sessionCookie: extractCookies(reader.headers),
+        csrfToken: extractCsrfToken(reader.body as Record<string, unknown>),
+      })).status).toBe(403);
+      expect((await app.request.post(base + path).send({})).status).toBe(401);
+      expect((await app.request.post(base + path).set('Cookie', admin.sessionCookie).send({})).status).toBe(403);
+    }
+    const id = await start();
+    const other = await loginAdmin(app);
+    expect((await send('poll', { id }, other)).body.status).toBe('expired');
+    expect(await pollDevice('other', 'different-user', id, false)).toEqual({ status: 'expired' });
+    expect((await send('poll', { id, cancel: true })).body.status).toBe('cancelled');
+    expect((await send('poll', { id })).body.status).toBe('expired');
+    expect(remote).toHaveBeenCalledTimes(1);
+  });
+
+  it('paces polls, backs off, and clears denied and expired grants', async () => {
+    const id = await start();
+    expect((await send('poll', { id })).body.status).toBe('pending');
+    expect(remote).toHaveBeenCalledTimes(1);
+    for (const [error, wait, retryMs] of [['authorization_pending', 5, 5000], ['slow_down', 5, 10000]] as const) {
+      advance(wait);
+      remote.mockResolvedValueOnce(Response.json({ error }, { status: 400 }));
+      expect((await send('poll', { id })).body).toEqual({ status: 'pending', retryMs });
+    }
+    advance(10);
+    remote.mockResolvedValueOnce(Response.json({ error: 'authorization_declined' }, { status: 400 }));
+    expect((await send('poll', { id })).body.status).toBe('declined');
+    const second = await start();
+    advance(901);
+    expect((await send('poll', { id: second })).body.status).toBe('expired');
+    expect(remote).toHaveBeenCalledTimes(5);
+  });
+
+  it('persists the grant, reconnects in place and refreshes without a client secret', async () => {
+    const approve = async (identity: string, reconnectId?: string) => {
+      const id = await start(reconnectId);
+      advance(5);
+      remote.mockResolvedValueOnce(Response.json({
+        access_token: 'private-access', refresh_token: 'private-refresh', expires_in: 3600, scope: 'Tasks.ReadWrite Calendars.ReadWrite',
+      })).mockResolvedValueOnce(Response.json({ id: identity }));
+      return (await send('poll', { id })).body as unknown;
+    };
+    expect(await approve('one')).toEqual({ status: 'connected' });
+    const personal = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
+    expect(remote.mock.calls[0]?.[0]).toBe(`${personal}/devicecode`);
+    expect(remote.mock.calls[1]?.[0]).toBe(`${personal}/token`);
+    const params = remote.mock.calls[0]?.[1]?.body as URLSearchParams;
+    expect(params.get('scope')).toBe(microsoftScopes);
+    const account = getDb().select().from(oauthAccounts).get()!;
+    expect(account.accessTokenEnc).not.toContain('private-access');
+    expect(account.grantedScopes).toBe('Tasks.ReadWrite Calendars.ReadWrite');
+    const sources = getDb().select().from(calendarSources).all();
+    expect(sources.some(s => s.oauthAccountId === account.id)).toBe(true);
+    expect(await approve('other', account.id)).toEqual({ status: 'failed' });
+    expect(await approve('one', account.id)).toEqual({ status: 'connected' });
+    expect(getDb().select().from(calendarSources).all()).toEqual(sources);
+    remote.mockResolvedValueOnce(Response.json({ access_token: 'renewed', expires_in: 3600 }));
+    expect(await refreshAccessToken(account.id, true)).toBe('renewed');
+    expect(remote.mock.calls.at(-1)?.[0]).toBe(`${personal}/token`);
+    const refresh = remote.mock.calls.at(-1)?.[1]?.body as URLSearchParams;
+    expect(refresh.has('client_secret')).toBe(false);
+    expect(refresh.get('refresh_token')).toBe('private-refresh');
+  });
+});
 
 describe('OAuth route auth guards', () => {
   let testApp: TestApp;

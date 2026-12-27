@@ -3,6 +3,7 @@
  */
 
 import { eq, and } from 'drizzle-orm';
+import { z } from 'zod';
 import { getDb } from '../db/drizzle.js';
 import { oauthAccounts, calendarSources } from '../db/schema/index.js';
 import { encryptToken, decryptToken } from '../lib/token-encryption.js';
@@ -26,6 +27,7 @@ export interface OAuthAccount {
 }
 
 export interface OAuthAccountView {
+  grantedScopes: string | null;
   id: string;
   provider: 'microsoft' | 'google' | 'spotify';
   email: string | null;
@@ -37,13 +39,25 @@ export interface OAuthAccountView {
 
 // ─── Microsoft token exchange ───────────────────────────────────────────────
 
+export const microsoftAuthority = 'https://login.microsoftonline.com/consumers/oauth2/v2.0';
+export const microsoftScopes = 'Calendars.ReadWrite Tasks.ReadWrite User.Read offline_access openid profile email';
+export const microsoftToken = z.object({
+  access_token: z.string().min(1),
+  refresh_token: z.string().min(1).optional(),
+  expires_in: z.number().positive(),
+  scope: z.string().optional(),
+});
+const refreshResponse = microsoftToken.partial({ expires_in: true });
+
 export async function exchangeMicrosoftCode(code: string, userId: string): Promise<OAuthAccount> {
   const env = getEnv();
   if (!env.MICROSOFT_CLIENT_ID || !env.MICROSOFT_CLIENT_SECRET) {
     throw Errors.badRequest('Microsoft OAuth is not configured');
   }
 
-  const tokenRes = await fetch('https://login.microsoftonline.com/common/oauth2/v2.0/token', {
+  const tokenRes = await fetch(`${microsoftAuthority}/token`, {
+    signal: AbortSignal.timeout(10000),
+    redirect: 'error',
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -52,23 +66,20 @@ export async function exchangeMicrosoftCode(code: string, userId: string): Promi
       code,
       redirect_uri: env.MICROSOFT_REDIRECT_URI ?? '',
       grant_type: 'authorization_code',
-      scope: 'Calendars.Read Tasks.ReadWrite offline_access openid profile email',
+      scope: microsoftScopes,
     }),
   });
 
   if (!tokenRes.ok) {
-    const text = await tokenRes.text();
-    throw Errors.badRequest(`Microsoft token exchange failed: ${text}`);
+    throw Errors.badRequest('Microsoft token exchange failed');
   }
 
-  const tokenData = (await tokenRes.json()) as {
-    access_token: string;
-    refresh_token?: string;
-    expires_in?: number;
-  };
+  const tokenData = microsoftToken.parse(await tokenRes.json());
 
   // Fetch user profile
   const profileRes = await fetch('https://graph.microsoft.com/v1.0/me', {
+    signal: AbortSignal.timeout(10000),
+    redirect: 'error',
     headers: { Authorization: `Bearer ${tokenData.access_token}` },
   });
 
@@ -90,6 +101,7 @@ export async function exchangeMicrosoftCode(code: string, userId: string): Promi
   return upsertAccount({
     userId,
     provider: 'microsoft',
+    grantedScopes: tokenData.scope ?? '',
     providerAccountId,
     accessToken: tokenData.access_token,
     refreshToken: tokenData.refresh_token ?? '',
@@ -184,10 +196,12 @@ export async function refreshAccessToken(accountId: string, forceRefresh = false
   };
 
   if (account.provider === 'microsoft') {
-    tokenUrl = 'https://login.microsoftonline.com/common/oauth2/v2.0/token';
+    tokenUrl = `${microsoftAuthority}/token`;
     params['client_id'] = env.MICROSOFT_CLIENT_ID ?? '';
-    params['client_secret'] = env.MICROSOFT_CLIENT_SECRET ?? '';
-    params['scope'] = 'Calendars.Read Tasks.ReadWrite offline_access openid profile email';
+    if (env.MICROSOFT_CLIENT_SECRET && !account.deviceGrant) {
+      params['client_secret'] = env.MICROSOFT_CLIENT_SECRET;
+    }
+    // Omitting scope renews the original grant, including legacy read-only accounts.
   } else if (account.provider === 'spotify') {
     tokenUrl = 'https://accounts.spotify.com/api/token';
     params['client_id'] = env.SPOTIFY_CLIENT_ID ?? '';
@@ -198,22 +212,29 @@ export async function refreshAccessToken(accountId: string, forceRefresh = false
     params['client_secret'] = env.GOOGLE_CLIENT_SECRET ?? '';
   }
 
-  let tokenData: { access_token: string; refresh_token?: string; expires_in?: number };
+  let tokenData: z.infer<typeof refreshResponse>;
   try {
     const tokenRes = await fetch(tokenUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams(params),
+      signal: AbortSignal.timeout(10000),
+      redirect: 'error',
     });
 
     if (!tokenRes.ok) {
-      const text = await tokenRes.text();
-      throw new Error(text);
+      throw new Error(
+        account.provider === 'microsoft' ? 'Microsoft refresh failed' : await tokenRes.text(),
+      );
     }
 
-    tokenData = (await tokenRes.json()) as typeof tokenData;
+    const data = await tokenRes.json();
+    tokenData = refreshResponse.parse(data);
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Token refresh failed';
+    const message =
+      account.provider === 'microsoft'
+        ? 'Microsoft refresh failed. Reconnect in Settings.'
+        : err instanceof Error ? err.message : 'Token refresh failed';
     const now = new Date().toISOString();
     db.update(oauthAccounts)
       .set({ status: 'error', lastError: message, updatedAt: now })
@@ -230,6 +251,7 @@ export async function refreshAccessToken(accountId: string, forceRefresh = false
   db.update(oauthAccounts)
     .set({
       accessTokenEnc: encryptToken(tokenData.access_token),
+      ...(account.provider === 'microsoft' && tokenData.scope ? { grantedScopes: tokenData.scope } : {}),
       ...(tokenData.refresh_token
         ? { refreshTokenEnc: encryptToken(tokenData.refresh_token) }
         : {}),
@@ -252,6 +274,7 @@ export function getAccountsForUser(userId: string): OAuthAccountView[] {
     .select({
       id: oauthAccounts.id,
       provider: oauthAccounts.provider,
+      grantedScopes: oauthAccounts.grantedScopes,
       email: oauthAccounts.email,
       displayName: oauthAccounts.displayName,
       status: oauthAccounts.status,
@@ -304,6 +327,9 @@ export function getAvailableProviders(): {
 // ─── Internal helpers ───────────────────────────────────────────────────────
 
 interface UpsertInput {
+  deviceGrant?: boolean;
+  grantedScopes?: string;
+  reconnectId?: string | undefined;
   userId: string;
   provider: 'microsoft' | 'google' | 'spotify';
   providerAccountId: string;
@@ -316,7 +342,7 @@ interface UpsertInput {
   skipCalendarSource?: boolean;
 }
 
-function upsertAccount(input: UpsertInput): OAuthAccount {
+export function upsertAccount(input: UpsertInput): OAuthAccount {
   const db = getDb();
   const now = new Date().toISOString();
   const id = crypto.randomUUID();
@@ -328,7 +354,7 @@ function upsertAccount(input: UpsertInput): OAuthAccount {
     : undefined;
 
   const existing = db
-    .select({ id: oauthAccounts.id })
+    .select({ id: oauthAccounts.id, userId: oauthAccounts.userId })
     .from(oauthAccounts)
     .where(
       and(
@@ -338,6 +364,10 @@ function upsertAccount(input: UpsertInput): OAuthAccount {
     )
     .get();
 
+  if ((existing && existing.userId !== input.userId) ||
+      (input.reconnectId && existing?.id !== input.reconnectId)) {
+    throw Errors.forbidden('Use the original Microsoft account to reconnect.');
+  }
   let accountId: string;
 
   if (existing) {
@@ -346,6 +376,8 @@ function upsertAccount(input: UpsertInput): OAuthAccount {
       .set({
         accessTokenEnc,
         refreshTokenEnc,
+        grantedScopes: input.grantedScopes ?? null,
+        deviceGrant: input.deviceGrant ?? false,
         ...(tokenExpiresAt ? { tokenExpiresAt } : {}),
         email: input.email,
         displayName: input.displayName,
@@ -365,6 +397,8 @@ function upsertAccount(input: UpsertInput): OAuthAccount {
         providerAccountId: input.providerAccountId,
         accessTokenEnc,
         refreshTokenEnc,
+        grantedScopes: input.grantedScopes ?? null,
+        deviceGrant: input.deviceGrant ?? false,
         ...(tokenExpiresAt ? { tokenExpiresAt } : {}),
         email: input.email,
         displayName: input.displayName,

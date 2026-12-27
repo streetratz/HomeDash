@@ -1,0 +1,12 @@
+$ pnpm -r run typecheck
+Scope: 2 of 3 workspace projects
+backend typecheck$ tsc --noEmit && tsc --project tsconfig.test.json --noEmit
+frontend typecheck$ tsc --noEmit
+backend typecheck: src/api/auth-oauth.ts(84,65): error TS2345: Argument of type 'boolean | undefined' is not assignable to parameter of type 'boolean'.
+backend typecheck:   Type 'undefined' is not assignable to type 'boolean'.
+backend typecheck: src/services/oauth-service.ts(229,5): error TS2322: Type 'unknown' is not assignable to type '{ access_token: string; refresh_token?: string; expires_in?: number; scope?: string; }'.
+backend typecheck: Failed
+<repo>/backend:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] backend@0.1.0 typecheck: `tsc --noEmit && tsc --project tsconfig.test.json --noEmit`
+Exit status 2
+[ELIFECYCLE] Command failed with exit code 2.

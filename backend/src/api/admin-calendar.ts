@@ -29,6 +29,8 @@ import {
   appWidgetInstances,
 } from '../db/schema/index.js';
 import { syncSource } from '../services/calendar-sync-service.js';
+import { calendarChanges, microsoftCalendars } from '../services/microsoft-calendar-selection.js';
+import { createMicrosoftEvent, newMicrosoftEvent } from '../services/microsoft-calendar-create.js';
 import { parseCalendarWindow, readCalendarEvents } from '../services/calendarEventReader.js';
 import { resolveCollectionWidget } from '../services/collectionService.js';
 import { MAX_ICS_JSON_BODY_BYTES, parseIcalBody } from '../services/ical-service.js';
@@ -164,7 +166,8 @@ function fetchCalendarEvents(query: Record<string, string | undefined>, userId: 
   const sourceFilter = and(eq(calendarSources.userId, userId), inArray(calendarSources.id, sourceIds));
 
   const ownedSources = db
-    .select({ id: calendarSources.id, color: calendarSources.color, name: calendarSources.name })
+    .select({ id: calendarSources.id, color: calendarSources.color, name: calendarSources.name,
+      type: calendarSources.type, enabled: calendarSources.enabled })
     .from(calendarSources)
     .where(sourceFilter)
     .all();
@@ -176,7 +179,7 @@ function fetchCalendarEvents(query: Record<string, string | undefined>, userId: 
     }
   }
 
-  const sourceMap = new Map(ownedSources.map((s) => [s.id, s]));
+  const sourceMap = new Map(ownedSources.filter(s => s.type !== 'microsoft' || s.enabled).map((s) => [s.id, s]));
   const validSourceIds = [...sourceMap.keys()];
   if (validSourceIds.length === 0) return [];
 
@@ -220,6 +223,25 @@ function fetchCalendarEvents(query: Record<string, string | undefined>, userId: 
 // ─── Route registration ────────────────────────────────────────────────────────
 
 export function registerCalendarRoutes(app: FastifyInstance): void {
+  app.post<{ Params: { id: string } }>('/api/admin/calendar/sources/:id/events',
+    { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
+      await createMicrosoftEvent(request.user!.id, validate(UuidSchema, request.params.id),
+        validate(newMicrosoftEvent, request.body));
+      return reply.status(201).send({ created: true });
+    });
+  const path = '/api/admin/calendar/microsoft/:accountId';
+  app.get<{ Params: { accountId: string } }>(path, { preHandler: [requireAdmin] }, async (request, reply) => {
+    const id = validate(UuidSchema, request.params.accountId);
+    const { choices } = await microsoftCalendars(request.user!.id, id);
+    return reply.header('Cache-Control', 'no-store').send(choices);
+  });
+  app.put<{ Params: { accountId: string } }>(path, { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
+    const id = validate(UuidSchema, request.params.accountId);
+    const { failed } = await microsoftCalendars(request.user!.id, id, validate(calendarChanges, request.body));
+    if (failed) return reply.send({ failed });
+    return reply.status(204).send();
+  });
+
   // ── T018: GET /api/user/calendar/sources ─────────────────────────────────
   app.get('/api/user/calendar/sources', { preHandler: [requireAuthHook] }, async (request, reply) => {
     const db = getDb();

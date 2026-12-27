@@ -28,6 +28,7 @@ export interface CalendarSource {
 }
 
 export interface CalendarEvent {
+  sourceName?: string;
   id: string;
   sourceId: string;
   providerEventId: string;
@@ -45,6 +46,7 @@ export interface CalendarEvent {
 }
 
 export interface OAuthAccount {
+  grantedScopes?: string | null;
   id: string;
   provider: 'microsoft' | 'google' | 'spotify';
   email: string | null;
@@ -356,8 +358,9 @@ export function useDeleteCalendarSource() {
 export function useSyncCalendarSource() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => apiClient.post(`/api/admin/calendar/sources/${id}/sync`, {}),
+    mutationFn: (id: string) => apiClient.post<{ error: string | null }>(`/api/admin/calendar/sources/${id}/sync`, {}),
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: calendarKeys.sources });
       void qc.invalidateQueries({ queryKey: ['calendar-events'] });
     },
   });

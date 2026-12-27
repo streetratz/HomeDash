@@ -1,0 +1,346 @@
+# Command: pnpm lint
+# Time: Mon Dec 28 08:07:58 AEDT 2026
+$ eslint . --max-warnings=0
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx
+  226:20  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:226:20
+  224 |   const isSingleWidget = (placeholder?.widgets.length ?? 0) === 1;
+  225 |
+> 226 |   const original = sessionSnapshotRef.current;
+      |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||                                                                                                                                                                                                                    react-hooks/refs
+  226:20  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:226:20
+  224 |   const isSingleWidget = (placeholder?.widgets.length ?? 0) === 1;
+  225 |
+> 226 |   const original = sessionSnapshotRef.current;
+      |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||                                                                                                                                                                                                                    react-hooks/refs
+  226:20  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:226:20
+  224 |   const isSingleWidget = (placeholder?.widgets.length ?? 0) === 1;
+  225 |
+> 226 |   const original = sessionSnapshotRef.current;
+      |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||                                                                                                                                                                                                                    react-hooks/refs
+  226:20  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:226:20
+  224 |   const isSingleWidget = (placeholder?.widgets.length ?? 0) === 1;
+  225 |
+> 226 |   const original = sessionSnapshotRef.current;
+      |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||                                                                                                                                                                                                                    react-hooks/refs
+  226:20  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:226:20
+  224 |   const isSingleWidget = (placeholder?.widgets.length ?? 0) === 1;
+  225 |
+> 226 |   const original = sessionSnapshotRef.current;
+      |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||                                                                                                                                                                                                                    react-hooks/refs
+  226:20  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:226:20
+  224 |   const isSingleWidget = (placeholder?.widgets.length ?? 0) === 1;
+  225 |
+> 226 |   const original = sessionSnapshotRef.current;
+      |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||                                                                                                                                                                                                                    react-hooks/refs
+  226:20  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:226:20
+  224 |   const isSingleWidget = (placeholder?.widgets.length ?? 0) === 1;
+  225 |
+> 226 |   const original = sessionSnapshotRef.current;
+      |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||                                                                                                                                                                                                                    react-hooks/refs
+  226:20  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:226:20
+  224 |   const isSingleWidget = (placeholder?.widgets.length ?? 0) === 1;
+  225 |
+> 226 |   const original = sessionSnapshotRef.current;
+      |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||                                                                                                                                                                                                                    react-hooks/refs
+  227:37  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:227:37
+  225 |
+  226 |   const original = sessionSnapshotRef.current;
+> 227 |   const dirty = open && original && original.stableKey === openKey && (
+      |                                     ^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||                                                                                                                                                                           react-hooks/refs
+  228:16  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:228:16
+  226 |   const original = sessionSnapshotRef.current;
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+> 228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+      |                ^^^^^^^^^^^^^^ Cannot access ref value during render
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||                                                                                     react-hooks/refs
+  228:16  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:228:16
+  226 |   const original = sessionSnapshotRef.current;
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+> 228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+      |                ^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||                                                                               react-hooks/refs
+  228:57  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:228:57
+  226 |   const original = sessionSnapshotRef.current;
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+> 228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+      |                                                         ^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||                                      react-hooks/refs
+  229:21  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:229:21
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+> 229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+      |                     ^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||                                                         react-hooks/refs
+  229:21  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:229:21
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+> 229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+      |                     ^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||                                                    react-hooks/refs
+  229:62  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:229:62
+  227 |   const dirty = open && original && original.stableKey === openKey && (
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+> 229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+      |                                                              ^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||                   react-hooks/refs
+  230:21  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:230:21
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+> 230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+      |                     ^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||                                                                   react-hooks/refs
+  230:21  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:230:21
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+> 230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+      |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||                                                           react-hooks/refs
+  230:68  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:230:68
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+> 230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+      |                                                                    ^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||                     react-hooks/refs
+  230:68  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:230:68
+  228 |     title !== (original.title ?? '') || borderColor !== original.borderColor ||
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+> 230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+      |                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||            react-hooks/refs
+  231:21  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:231:21
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+> 231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+      |                     ^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||
+  234 |     JSON.stringify(placeholder?.widgets) !== JSON.stringify(original.widgets)                                                                     react-hooks/refs
+  231:21  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:231:21
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+> 231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+      |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||
+  234 |     JSON.stringify(placeholder?.widgets) !== JSON.stringify(original.widgets)                                                         react-hooks/refs
+  231:74  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:231:74
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+> 231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+      |                                                                          ^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||
+  234 |     JSON.stringify(placeholder?.widgets) !== JSON.stringify(original.widgets)               react-hooks/refs
+  231:74  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:231:74
+  229 |     borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+> 231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+      |                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||
+  234 |     JSON.stringify(placeholder?.widgets) !== JSON.stringify(original.widgets)  react-hooks/refs
+  232:26  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:232:26
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+> 232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+      |                          ^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||
+  234 |     JSON.stringify(placeholder?.widgets) !== JSON.stringify(original.widgets)
+  235 |   );                                                                                                                                       react-hooks/refs
+  232:26  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:232:26
+  230 |     showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+> 232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+      |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||
+  234 |     JSON.stringify(placeholder?.widgets) !== JSON.stringify(original.widgets)
+  235 |   );                                                                                                                            react-hooks/refs
+  233:26  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:233:26
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+> 233 |     backgroundColor !== (original.backgroundColor ?? null) ||
+      |                          ^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  234 |     JSON.stringify(placeholder?.widgets) !== JSON.stringify(original.widgets)
+  235 |   );
+  236 |                                                                                                                                                                                                                                          react-hooks/refs
+  233:26  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:233:26
+  231 |     titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+> 233 |     backgroundColor !== (original.backgroundColor ?? null) ||
+      |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ Cannot access ref value during render
+  234 |     JSON.stringify(placeholder?.widgets) !== JSON.stringify(original.widgets)
+  235 |   );
+  236 |                                                                                                                                                                                                                                  react-hooks/refs
+  234:61  error  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+<repo>/frontend/src/components/PlaceholderConfigDialog.tsx:234:61
+  232 |     backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+  233 |     backgroundColor !== (original.backgroundColor ?? null) ||
+> 234 |     JSON.stringify(placeholder?.widgets) !== JSON.stringify(original.widgets)
+      |                                                             ^^^^^^^^^^^^^^^^ Passing a ref to a function may read its value during render
+  235 |   );
+  236 |
+  237 |   function restore() {                                                                                                                                                                                                                                                                                react-hooks/refs
+
+✖ 28 problems (28 errors, 0 warnings)
+
+[ELIFECYCLE] Command failed with exit code 1.
+# Exit: 1

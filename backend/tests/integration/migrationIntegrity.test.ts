@@ -90,7 +90,8 @@ describe('migration relationship integrity', () => {
       CREATE INDEX widget_conn_by_connection
         ON widget_connections (connection_type, connection_id);
       CREATE TABLE calendar_sources (
-        id TEXT PRIMARY KEY NOT NULL
+        id TEXT PRIMARY KEY NOT NULL,
+        oauth_account_id TEXT
       );
       CREATE TABLE integration_configs (
         provider TEXT NOT NULL,

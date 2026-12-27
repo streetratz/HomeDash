@@ -408,6 +408,8 @@ export const oauthAccounts = sqliteTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     provider: text('provider', { enum: ['microsoft', 'google', 'spotify'] }).notNull(),
     providerAccountId: text('provider_account_id').notNull(),
+    grantedScopes: text('granted_scopes'),
+    deviceGrant: integer('device_grant', { mode: 'boolean' }).notNull().default(false),
     accessTokenEnc: text('access_token_enc').notNull(),
     refreshTokenEnc: text('refresh_token_enc').notNull(),
     tokenExpiresAt: text('token_expires_at'),
@@ -450,6 +452,7 @@ export const calendarSources = sqliteTable(
       enum: ['microsoft', 'google', 'ical', 'ical_file', 'birthday_local'],
     }).notNull(),
     name: text('name').notNull(),
+    providerCalendarId: text('provider_calendar_id'),
     url: text('url'),
     icsContent: text('ics_content'),
     fileName: text('file_name'),
@@ -464,6 +467,7 @@ export const calendarSources = sqliteTable(
   (t) => ({
     userIdIdx: index('calendar_sources_user_id_idx').on(t.userId),
     oauthAccountIdIdx: index('calendar_sources_oauth_account_id_idx').on(t.oauthAccountId),
+    providerCalendarIdx: uniqueIndex('calendar_sources_account_calendar_idx').on(t.oauthAccountId, t.providerCalendarId),
   }),
 );
 

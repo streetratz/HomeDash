@@ -1,0 +1,80 @@
+# Command: pnpm --filter backend test microsoft-calendar calendar-phase7 migration
+# Phase:   07 — Calendars
+# Run:     1
+# Time:    2026-12-28 07:36
+# Exit:    1
+---
+$ vitest run microsoft-calendar calendar-phase7 migration
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 <repo>/backend
+
+ ✓ tests/integration/calendar-phase7.test.ts  (17 tests) 653ms
+ ✓ tests/integration/microsoft-calendar.test.ts  (9 tests) 264ms
+ ❯ tests/integration/collectionMigration.test.ts  (4 tests | 1 failed) 223ms
+   ❯ tests/integration/collectionMigration.test.ts > additive collection migration > upgrades populated pre-feature main bytes without changing any original table after restart
+     → table calendar_sources has no column named provider_calendar_id
+ ✓ tests/integration/linksWidgetMigration.test.ts  (15 tests) 22ms
+ ❯ tests/integration/migrationIntegrity.test.ts  (10 tests) 11ms
+ ✓ tests/integration/sonosLocalOnlyMigration.test.ts  (5 tests) 21ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/migrationIntegrity.test.ts > migration relationship integrity
+DrizzleError: Failed to run the query '
+CREATE UNIQUE INDEX `calendar_sources_account_calendar_idx` ON `calendar_sources` (`oauth_account_id`,`provider_calendar_id`);'
+ ❯ BetterSQLiteSession.run ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/session.ts:271:10
+ ❯ SQLiteSyncDialect.migrate ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/dialect.ts:978:15
+ ❯ Module.migrate ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/better-sqlite3/migrator.ts:10:13
+ ❯ Module.runMigrations src/db/migrate.ts:47:5
+     45|   }
+     46|   try {
+     47|     migrate(getDb(), { migrationsFolder: MIGRATIONS_DIR });
+       |     ^
+     48|   } finally {
+     49|     if (requiresForeignKeysDisabled) {
+ ❯ tests/integration/migrationIntegrity.test.ts:133:5
+
+Caused by: SqliteError: no such column: oauth_account_id
+ ❯ Database.prepare ../node_modules/.pnpm/better-sqlite3@11.10.0/node_modules/better-sqlite3/lib/methods/wrappers.js:5:21
+ ❯ BetterSQLiteSession.prepareQuery ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/better-sqlite3/session.ts:60:28
+ ❯ BetterSQLiteSession.prepareOneTimeQuery ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/session.ts:250:15
+ ❯ BetterSQLiteSession.run ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/session.ts:269:16
+ ❯ SQLiteSyncDialect.migrate ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/dialect.ts:978:15
+ ❯ Module.migrate ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/better-sqlite3/migrator.ts:10:13
+ ❯ Module.runMigrations src/db/migrate.ts:47:5
+ ❯ tests/integration/migrationIntegrity.test.ts:133:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'SQLITE_ERROR' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/collectionMigration.test.ts > additive collection migration > upgrades populated pre-feature main bytes without changing any original table after restart
+SqliteError: table calendar_sources has no column named provider_calendar_id
+ ❯ Database.prepare ../node_modules/.pnpm/better-sqlite3@11.10.0/node_modules/better-sqlite3/lib/methods/wrappers.js:5:21
+ ❯ BetterSQLiteSession.prepareQuery ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/better-sqlite3/session.ts:60:28
+ ❯ BetterSQLiteSession.prepareOneTimeQuery ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/session.ts:250:15
+ ❯ QueryPromise._prepare ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/query-builders/insert.ts:380:78
+ ❯ QueryPromise.run ../node_modules/.pnpm/drizzle-orm@0.45.2_@opentelemetry+api@1.9.0_@types+better-sqlite3@7.6.13_better-sqlite3@11.10.0/node_modules/src/sqlite-core/query-builders/insert.ts:398:15
+ ❯ tests/integration/collectionMigration.test.ts:73:10
+     71|           updatedAt: now,
+     72|         })
+     73|         .run();
+       |          ^
+     74|       db.insert(calendarBirthdays)
+     75|         .values({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 'SQLITE_ERROR' }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  2 failed | 4 passed (6)
+      Tests  1 failed | 49 passed (60)
+   Start at  07:36:42
+   Duration  2.43s (transform 337ms, setup 267ms, collect 806ms, tests 1.19s, environment 0ms, prepare 45ms)
+
+<repo>/backend:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] backend@0.1.0 test: `vitest run microsoft-calendar calendar-phase7 migration`
+Exit status 1

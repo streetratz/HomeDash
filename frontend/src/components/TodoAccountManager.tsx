@@ -6,7 +6,10 @@
  */
 
 import { useState } from 'react';
-import { RefreshCw, Unplug, Plug } from 'lucide-react';
+import { RefreshCw, Unplug } from 'lucide-react';
+import { MicrosoftConnect } from './settings/MicrosoftConnect.js';
+import { SettingsErrorState } from './settings/SettingsDataState.js';
+import { Skeleton } from './ui/skeleton.js';
 import { toast } from 'sonner';
 import { Button } from './ui/button.js';
 import { Badge } from './ui/badge.js';
@@ -41,6 +44,16 @@ export function TodoAccountManager() {
 
   const [syncingId, setSyncingId] = useState<string | null>(null);
 
+  if (accountsQuery.isLoading || providersQuery.isLoading) {
+    return <Skeleton className="h-24 w-full" role="status" aria-label="Loading Todo accounts" />;
+  }
+  if (accountsQuery.isError || providersQuery.isError) {
+    return <SettingsErrorState message="Could not load Todo accounts." onRetry={() => {
+      void accountsQuery.refetch();
+      void providersQuery.refetch();
+    }} />;
+  }
+
   function handleDisconnect(id: string) {
     deleteMutation.mutate(id, {
       onSuccess: () => toast.success('Account disconnected'),
@@ -53,8 +66,12 @@ export function TodoAccountManager() {
     setSyncingId('microsoft');
     syncMutation.mutate(undefined, {
       onSuccess: (result) => {
-        const msg = `Synced ${result.listsCreated + result.listsUpdated} lists, ${result.itemsCreated + result.itemsUpdated} items`;
-        toast.success(msg);
+        const msg = `Synced ${result.listsSynced} lists, ${result.itemsSynced} items`;
+        if (result.errors.length) {
+          toast.error(`${msg}. Some data could not sync. Check the connection under Accounts.`);
+        } else {
+          toast.success(msg);
+        }
         setSyncingId(null);
       },
       onError: (err) => {
@@ -143,16 +160,7 @@ export function TodoAccountManager() {
       {/* Connect buttons */}
       <div className="flex flex-wrap gap-2">
         {providers?.microsoft && microsoftAccounts.length === 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              window.location.href = '/api/auth/oauth/microsoft';
-            }}
-          >
-            <Plug className="mr-1.5 h-3.5 w-3.5" />
-            Connect Microsoft To Do
-          </Button>
+          <MicrosoftConnect label="Connect Microsoft To Do" />
         )}
       </div>
     </div>

@@ -1,0 +1,28 @@
+# Command: pnpm --filter frontend test:e2e microsoftDevice.spec.ts
+# Phase:   07 — Calendars
+# Run:     1
+# Time:    2026-12-28 07:37
+# Exit:    0
+---
+$ playwright test microsoftDevice.spec.ts
+[2m[WebServer] [22m[2m$ node scripts/start-e2e-server.mjs[22m
+[2m[WebServer] [22m[2m$ tsc --noEmit && vite build[22m
+[2m[WebServer] [22mBrowserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+[2m[WebServer] [22m  npx update-browserslist-db@latest
+[2m[WebServer] [22m  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+[2m[WebServer] [22m[33m
+[2m[WebServer] [22m(!) Some chunks are larger than 500 kB after minification. Consider:
+[2m[WebServer] [22m- Using dynamic import() to code-split the application
+[2m[WebServer] [22m- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[2m[WebServer] [22m- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+
+Running 6 tests using 1 worker
+
+  ✓  1 [setup] › tests/e2e/auth.setup.ts:17:3 › Authenticated E2E setup › completes first-run and stores the admin session (875ms)
+  ✓  2 [chromium] › tests/e2e/microsoftDevice.spec.ts:3:1 › choose Microsoft calendars and edit local names without losing drafts on failure (862ms)
+  ✓  3 [chromium] › tests/e2e/microsoftDevice.spec.ts:34:1 › Todo waits for account data and reports actual sync counts (432ms)
+  ✓  4 [chromium] › tests/e2e/microsoftDevice.spec.ts:54:1 › Back cancels reconnect without unlinking the old account (614ms)
+  ✓  5 [chromium] › tests/e2e/microsoftDevice.spec.ts:96:3 › Microsoft device authorization from accounts (1.2s)
+  ✓  6 [chromium] › tests/e2e/microsoftDevice.spec.ts:96:3 › Microsoft device authorization from todo (1.2s)
+
+  6 passed (17.1s)

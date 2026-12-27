@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Pencil, Check } from 'lucide-react';
+import { Cake, Pencil, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { Input } from '../ui/input.js';
 import { Label } from '../ui/label.js';
@@ -18,6 +18,7 @@ import { useCollectionConfig } from '../../state/collectionHooks.js';
 
 interface CalendarConfigValues {
   sourceIds: string[];
+  birthdaySourceIds: string[];
   collectionStreamIds: string[];
   publicCollectionStreamIds: string[];
   viewMode: 'compact' | 'expanded';
@@ -31,6 +32,7 @@ function parseConfig(config: unknown): CalendarConfigValues {
   const raw = (config ?? {}) as Partial<CalendarConfigValues>;
   return {
     sourceIds: raw.sourceIds ?? [],
+    birthdaySourceIds: raw.birthdaySourceIds ?? [],
     collectionStreamIds: raw.collectionStreamIds ?? [],
     publicCollectionStreamIds: raw.publicCollectionStreamIds ?? [],
     viewMode: raw.viewMode === 'compact' ? 'compact' : 'expanded',
@@ -58,6 +60,8 @@ const TYPE_LABELS: Record<string, string> = {
   microsoft: 'Microsoft',
   google: 'Google',
   ical: 'iCal',
+  ical_file: 'iCal file',
+  birthday_local: 'Local birthdays',
 };
 
 export function CalendarConfigForm({ config, onChange }: WidgetConfigFormProps) {
@@ -87,7 +91,7 @@ export function CalendarConfigForm({ config, onChange }: WidgetConfigFormProps) 
     const next = checked
       ? [...c.sourceIds, sourceId]
       : c.sourceIds.filter((id) => id !== sourceId);
-    update({ sourceIds: next });
+    update({ sourceIds: next, birthdaySourceIds: c.birthdaySourceIds.filter(id => next.includes(id)) });
   }
 
   function startRename(source: CalendarSource) {
@@ -126,27 +130,6 @@ export function CalendarConfigForm({ config, onChange }: WidgetConfigFormProps) 
 
   return (
     <div className="flex flex-col gap-4">
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Household collection streams</legend>
-        <p className="text-xs text-muted-foreground">Public selections are separate. They are shown only on the designated public web/mobile dashboard, never published automatically.</p>
-        {collections.isError && <p role="alert" className="text-sm">Collections unavailable. <button type="button" className="min-h-11 underline" onClick={() => void collections.refetch()}>Retry</button></p>}
-        {collections.data?.streams.map(stream => (
-          <div key={stream.id} className="space-y-1 rounded-md border border-border p-2">
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="checkbox" checked={c.collectionStreamIds.includes(stream.id)} onChange={e => {
-                const ids = e.target.checked ? [...c.collectionStreamIds, stream.id] : c.collectionStreamIds.filter(id => id !== stream.id);
-                update({ collectionStreamIds: ids, publicCollectionStreamIds: c.publicCollectionStreamIds.filter(id => ids.includes(id)) });
-              }} />
-              <span className="min-w-0 break-words">{stream.name}{!stream.enabled ? ' (disabled)' : ''}</span>
-            </label>
-            <label className="flex min-h-11 items-center gap-2 text-xs">
-              <input type="checkbox" disabled={!c.collectionStreamIds.includes(stream.id)} checked={c.publicCollectionStreamIds.includes(stream.id)} onChange={e => update({ publicCollectionStreamIds: e.target.checked ? [...c.publicCollectionStreamIds, stream.id] : c.publicCollectionStreamIds.filter(id => id !== stream.id) })} />
-              Show {stream.name} on the public dashboard
-            </label>
-          </div>
-        ))}
-        {!collections.data?.streams.length && <Link to="/settings" className="text-sm text-primary underline">Set up household collections in Settings → Integrations → Calendars</Link>}
-      </fieldset>
       {/* Source selection */}
       <div className="flex flex-col gap-1.5">
         <Label>Calendar Sources</Label>
@@ -195,10 +178,26 @@ export function CalendarConfigForm({ config, onChange }: WidgetConfigFormProps) 
                   <>
                     <label
                       htmlFor={`calendar-source-${source.id}`}
-                      className="flex-1 cursor-pointer text-sm"
+                      className="min-w-0 flex-1 cursor-pointer text-sm [overflow-wrap:anywhere]"
                     >
-                      {source.name}
+                      {source.name}{source.type === 'microsoft' && !source.enabled ? ' (disabled)' : ''}
                     </label>
+                    {c.sourceIds.includes(source.id) && source.type !== 'birthday_local' && (
+                      <button
+                        type="button"
+                        aria-label={`Birthday calendar: ${source.name}`}
+                        title="Show all events from this calendar as birthdays"
+                        aria-pressed={c.birthdaySourceIds.includes(source.id)}
+                        className="flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                        onClick={() => update({
+                          birthdaySourceIds: c.birthdaySourceIds.includes(source.id)
+                            ? c.birthdaySourceIds.filter(id => id !== source.id)
+                            : [...c.birthdaySourceIds, source.id],
+                        })}
+                      >
+                        <Cake aria-hidden className="size-4" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => startRename(source)}
@@ -216,82 +215,88 @@ export function CalendarConfigForm({ config, onChange }: WidgetConfigFormProps) 
         ))}
       </div>
 
-      {/* View mode */}
-      <div className="flex flex-col gap-1.5">
-        <Label>View Mode</Label>
-        <div className="flex gap-2" role="group" aria-label="Calendar view mode">
-          <button
-            type="button"
-            className={`rounded-md border px-3 py-1.5 text-sm ${
-              c.viewMode === 'expanded'
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-border text-muted-foreground hover:border-primary/50'
-            }`}
-            onClick={() => update({ viewMode: 'expanded' })}
-            aria-pressed={c.viewMode === 'expanded'}
-          >
-            Expanded
-          </button>
-          <button
-            type="button"
-            className={`rounded-md border px-3 py-1.5 text-sm ${
-              c.viewMode === 'compact'
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-border text-muted-foreground hover:border-primary/50'
-            }`}
-            onClick={() => update({ viewMode: 'compact' })}
-            aria-pressed={c.viewMode === 'compact'}
-          >
-            Compact
-          </button>
+      <details className="rounded-md border border-border px-2">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
+          Household collections{' '}
+          <span className="inline-block text-xs font-normal text-muted-foreground">
+            {collections.isError ? 'Unavailable' : `${c.collectionStreamIds.length} selected · ${c.publicCollectionStreamIds.length} public`}
+          </span>
+        </summary>
+        <p className="pb-2 text-xs text-muted-foreground">
+          Public shares a selected stream on the designated public dashboard.
+        </p>
+        {collections.isError && <p role="alert" className="text-sm">Collections unavailable. <button type="button" className="min-h-11 underline" onClick={() => void collections.refetch()}>Retry</button></p>}
+        {collections.data?.streams.map(stream => {
+          const selected = c.collectionStreamIds.includes(stream.id);
+          return (
+            <div key={stream.id} className="flex items-center gap-2 border-t border-border">
+              <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm">
+                <input type="checkbox" checked={selected} onChange={e => {
+                  const ids = e.target.checked ? [...c.collectionStreamIds, stream.id] : c.collectionStreamIds.filter(id => id !== stream.id);
+                  update({ collectionStreamIds: ids, publicCollectionStreamIds: c.publicCollectionStreamIds.filter(id => ids.includes(id)) });
+                }} />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{stream.name}{!stream.enabled ? ' (disabled)' : ''}</span>
+              </label>
+              <label className="flex min-h-11 shrink-0 items-center gap-2 text-xs has-[:disabled]:text-muted-foreground">
+                <input type="checkbox" aria-label={`Show ${stream.name} on the public dashboard`} disabled={!selected}
+                  checked={c.publicCollectionStreamIds.includes(stream.id)}
+                  onChange={e => update({ publicCollectionStreamIds: e.target.checked ? [...c.publicCollectionStreamIds, stream.id] : c.publicCollectionStreamIds.filter(id => id !== stream.id) })} />
+                Public
+              </label>
+            </div>
+          );
+        })}
+        {collections.data?.streams.length === 0 && <Link to="/settings" className="inline-flex min-h-11 items-center text-sm text-primary underline">Set up household collections in Settings → Integrations → Calendars</Link>}
+      </details>
+
+      <details className="rounded-md border border-border px-2">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
+          Display options{' '}
+          <span className="inline-block text-xs font-normal text-muted-foreground">
+            {c.daysAhead} {c.daysAhead === 1 ? 'day' : 'days'} · up to {c.maxEvents} events
+          </span>
+        </summary>
+        <div className="grid grid-cols-2 gap-3 pb-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="calendar-days-ahead">Days ahead</Label>
+            <Input
+              id="calendar-days-ahead"
+              type="number"
+              min={1}
+              max={90}
+              value={c.daysAhead}
+              onChange={(e) => update({ daysAhead: Math.max(1, Math.min(90, Number(e.target.value) || 7)) })}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="calendar-max-events">Max events</Label>
+            <Input
+              id="calendar-max-events"
+              type="number"
+              min={5}
+              max={100}
+              value={c.maxEvents}
+              onChange={(e) => update({ maxEvents: Math.max(5, Math.min(100, Number(e.target.value) || 25)) })}
+            />
+          </div>
         </div>
-      </div>
-
-      {/* Days ahead */}
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="calendar-days-ahead">Days Ahead</Label>
-        <Input
-          id="calendar-days-ahead"
-          type="number"
-          min={1}
-          max={90}
-          value={c.daysAhead}
-          onChange={(e) => update({ daysAhead: Math.max(1, Math.min(90, Number(e.target.value) || 7)) })}
-        />
-      </div>
-
-      {/* Max events */}
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="calendar-max-events">Max Events</Label>
-        <Input
-          id="calendar-max-events"
-          type="number"
-          min={5}
-          max={100}
-          value={c.maxEvents}
-          onChange={(e) => update({ maxEvents: Math.max(5, Math.min(100, Number(e.target.value) || 25)) })}
-        />
-      </div>
-
-      {/* Show location */}
-      <div className="flex items-center justify-between">
-        <Label htmlFor="calendar-show-location">Show Location</Label>
-        <Switch
-          id="calendar-show-location"
-          checked={c.showLocation}
-          onCheckedChange={(checked) => update({ showLocation: checked })}
-        />
-      </div>
-
-      {/* Show private events */}
-      <div className="flex items-center justify-between">
-        <Label htmlFor="calendar-show-private">Show Private Events</Label>
-        <Switch
-          id="calendar-show-private"
-          checked={c.showPrivateEvents}
-          onCheckedChange={(checked) => update({ showPrivateEvents: checked })}
-        />
-      </div>
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          <Label htmlFor="calendar-show-location">Show event locations in agenda</Label>
+          <Switch
+            id="calendar-show-location"
+            checked={c.viewMode === 'expanded' && c.showLocation}
+            onCheckedChange={(checked) => update({ viewMode: 'expanded', showLocation: checked })}
+          />
+        </div>
+        <div className="flex min-h-11 items-center justify-between gap-2">
+          <Label htmlFor="calendar-show-private">Show private events</Label>
+          <Switch
+            id="calendar-show-private"
+            checked={c.showPrivateEvents}
+            onCheckedChange={(checked) => update({ showPrivateEvents: checked })}
+          />
+        </div>
+      </details>
     </div>
   );
 }

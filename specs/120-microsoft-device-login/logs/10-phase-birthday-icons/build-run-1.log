@@ -1,0 +1,9 @@
+# Command: pnpm --filter frontend build
+# Time: Mon Dec 28 07:57:08 AEDT 2026
+$ tsc --noEmit && vite build
+src/components/widgets/CalendarWidget.tsx(273,24): error TS2304: Cannot find name 'birthdayIds'.
+src/components/widgets/CalendarWidget.tsx(287,26): error TS2304: Cannot find name 'birthdayIds'.
+<repo>/frontend:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] frontend@0.1.0 build: `tsc --noEmit && vite build`
+Exit status 2
+# Exit: 2

@@ -6,7 +6,7 @@
  */
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { X, ChevronLeft, ChevronRight, MapPin, Calendar } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, MapPin, Calendar, Cake } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import type { CalendarEvent, CalendarSource } from '../../state/calendarHooks.js';
 import { useWidgetCalendarEvents } from '../../state/calendarHooks.js';
@@ -14,11 +14,13 @@ import { useClockFormat } from '../../state/bootstrap.js';
 import { toCalendarDateKey } from '../../lib/calendarDates.js';
 import { useCollectionDisplay } from '../../state/collectionHooks.js';
 import { CollectionGroup } from './CollectionGroup.js';
+import { AddCalendarEvent, EventDetails } from './EventActions.js';
 import { addCollectionDays } from '../../lib/collectionDates.js';
 import { useModalDialog } from '../../hooks/useModalDialog.js';
 import { useIsTopScrim } from '../../lib/scrimStack.js';
 
 export interface FullScreenCalendarProps {
+  birthdayIds?: ReadonlySet<string>;
   /** Calendar widget whose saved sources supply the events. */
   widgetId: string;
   hasProviderSources: boolean;
@@ -27,6 +29,7 @@ export interface FullScreenCalendarProps {
   onClose: () => void;
   collectionWidgetId?: string | undefined;
   householdToday?: string | undefined;
+  addSources?: CalendarSource[];
 }
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -93,6 +96,7 @@ function formatTimeRange(
 }
 
 export function FullScreenCalendar({
+  birthdayIds,
   widgetId,
   hasProviderSources,
   sources,
@@ -100,6 +104,7 @@ export function FullScreenCalendar({
   onClose,
   collectionWidgetId,
   householdToday,
+  addSources = [],
 }: FullScreenCalendarProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const navigated = useRef(false);
@@ -199,11 +204,12 @@ export function FullScreenCalendar({
   }, []);
 
   const goToToday = useCallback(() => {
-    navigated.current = true;
-    const [y, m] = todayKey.split('-').map(Number);
+    navigated.current = false;
+    const key = (collectionWidgetId && householdKey) || todayKey;
+    const [y, m] = key.split('-').map(Number);
     setCurrentMonth({ year: y!, month: m! - 1 });
-    setSelectedDate(todayKey);
-  }, [todayKey]);
+    setSelectedDate(key);
+  }, [collectionWidgetId, householdKey, todayKey]);
 
   // Grid cells
   const cells: (number | null)[] = [];
@@ -271,33 +277,10 @@ export function FullScreenCalendar({
               size="sm"
               className="min-h-11 flex-1 sm:flex-none"
               onClick={goToToday}
-              aria-label={collectionWidgetId ? 'Browser Today (provider events)' : undefined}
+              title={collectionWidgetId && householdKey ? 'Today in the household time zone' : undefined}
             >
-              {collectionWidgetId ? (
-                <>
-                  Browser Today<span className="hidden sm:inline">&nbsp;(provider events)</span>
-                </>
-              ) : (
-                'Today'
-              )}
+              Today
             </Button>
-            {collectionWidgetId && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="min-h-11 flex-1 sm:flex-none"
-                onClick={() => {
-                  const key = collectionQuery.data?.householdToday ?? householdToday;
-                  if (!key) return;
-                  const [y, m] = key.split('-').map(Number);
-                  navigated.current = false;
-                  setCurrentMonth({ year: y!, month: m! - 1 });
-                  setSelectedDate(key);
-                }}
-              >
-                Household Today
-              </Button>
-            )}
           </div>
           <Button
             aria-label="Close month view"
@@ -414,6 +397,7 @@ export function FullScreenCalendar({
                                 borderLeft: `2px solid ${color}`,
                               }}
                             >
+                              {birthdayIds?.has(evt.sourceId) && <Cake aria-label="Birthday" role="img" className="size-3 shrink-0" />}
                               <span className="truncate">{evt.title}</span>
                             </div>
                           );
@@ -433,7 +417,10 @@ export function FullScreenCalendar({
 
           {/* Day detail sidebar */}
           <div className="w-full sm:w-80 shrink-0 overflow-y-auto border-t sm:border-t-0 sm:border-l p-4">
-            <h3 className="mb-3 text-sm font-semibold">{selectedDateFormatted}</h3>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold">{selectedDateFormatted}</h3>
+              <AddCalendarEvent sources={addSources} date={selectedDate} />
+            </div>
             {collectionQuery.isLoading && collectionWidgetId && (
               <p role="status">Loading collections…</p>
             )}
@@ -477,16 +464,19 @@ export function FullScreenCalendar({
                   return (
                     <div
                       key={event.id}
-                      className="widget-panel flex items-start gap-2.5 rounded-lg border px-3 py-2.5 transition-colors hover:bg-card/75"
+                      className="widget-panel relative flex items-start gap-2.5 rounded-lg border px-3 py-2.5"
                     >
-                      {/* Colored dot */}
-                      <div
-                        className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: color, boxShadow: `0 0 8px ${color}60` }}
-                      />
+                      {birthdayIds?.has(event.sourceId) ? (
+                        <Cake aria-label="Birthday" role="img" className="mt-0.5 size-4 shrink-0" style={{ color }} />
+                      ) : (
+                        <div
+                          className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: color, boxShadow: `0 0 8px ${color}60` }}
+                        />
+                      )}
                       {/* Event info */}
                       <div className="flex-1 min-w-0">
-                        <p className="truncate text-sm font-medium text-foreground">
+                        <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">
                           {event.title}
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">
@@ -496,7 +486,7 @@ export function FullScreenCalendar({
                                 event.startAt,
                                 event.endAt,
                                 hour12,
-                                event.startTz ?? undefined,
+                                source?.type === 'microsoft' ? undefined : event.startTz ?? undefined,
                               )}
                         </p>
                         {event.location && (
@@ -506,6 +496,7 @@ export function FullScreenCalendar({
                           </p>
                         )}
                       </div>
+                      <EventDetails event={event} name={source?.name ?? event.sourceName} />
                       {/* Source badge — uses configured name from settings */}
                       {source?.name && (
                         <span className="mt-0.5 inline-flex max-w-[40%] shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">

@@ -1,0 +1,16 @@
+# Tasks
+- [x] T001 Add grant migration and session-bound device flow.
+- [x] T002 Integrate Settings, reconnect and setup documentation.
+- [x] T003 Exercise mocked flows and regression gates.
+- [x] T004 Owner verified personal sign-in; preview confirmed automatic renewal and subsequent calendar sync.
+- [x] T005 Distinguish lists, filter completed tasks independently and add tasks to Microsoft lists (#171, creation only). Remove duplicate disclosure marker.
+- [x] T006 Match Docker group disclosure and accent To Do headers.
+- [x] T007 Keep group actions on one row based on widget width.
+- [x] T008 Page expanded lists independently, open tasks first.
+- [x] T009 Blend To Do rows into the full widget background using Calendar's agenda tint.
+- [x] T010 Discover, select and locally name Microsoft calendars; consolidate Today.
+- [x] T011 Open calendar details and add Microsoft events from agenda and month views.
+- [x] T012 Structure event details and preserve clickable invitation links.
+- [x] T013 Import newly enabled Microsoft calendars immediately and report retryable failures.
+- [x] T014 Add per-widget birthday icons and compact household collection controls.
+- [x] T015 Keep widget actions visible, confirm unsaved edits and simplify agenda display options.

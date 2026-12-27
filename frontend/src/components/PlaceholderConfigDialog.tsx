@@ -7,6 +7,11 @@
  */
 
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { useBlocker, useSearchParams } from 'react-router-dom';
+import {
+  AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogCancel,
+} from './ui/alert-dialog.js';
 import { ChunkErrorBoundary } from './ChunkErrorBoundary.js';
 import {
   Dialog,
@@ -69,6 +74,40 @@ interface PlaceholderConfigDialogProps {
   onUpdateWidgetVisibility: (draftId: string, publicVisibility: PublicVisibility) => void;
 }
 
+function DiscardPrompt({ keep, discard }: { keep: () => void; discard: () => void }) {
+  return (
+    <AlertDialog open onOpenChange={(next) => { if (!next) keep(); }}>
+      <AlertDialogContent>
+        <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+        <AlertDialogDescription>Your changes to this widget container will be lost.</AlertDialogDescription>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="min-h-11">Keep editing</AlertDialogCancel>
+          <Button variant="destructive" className="min-h-11" onClick={discard}>Discard changes</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function TileNavigationGuard({ canLeave, restore, confirming, keep, discard }: {
+  canLeave: () => boolean; restore: () => void; confirming: boolean; keep: () => void; discard: () => void;
+}) {
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    !canLeave() && (currentLocation.pathname !== nextLocation.pathname ||
+      new URLSearchParams(currentLocation.search).get('tile') !== new URLSearchParams(nextLocation.search).get('tile')),
+  );
+  if (!confirming && blocker.state !== 'blocked') return null;
+  return <DiscardPrompt
+    keep={() => { blocker.reset?.(); keep(); }}
+    discard={() => {
+      if (blocker.state === 'blocked') {
+        restore();
+        blocker.proceed();
+      } else discard();
+    }}
+  />;
+}
+
 export function PlaceholderConfigDialog({
   placeholder,
   open,
@@ -102,10 +141,11 @@ export function PlaceholderConfigDialog({
   const [autoPickerPending, setAutoPickerPending] = useState(false);
   const [configWidgetId, setConfigWidgetId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const sessionSnapshotRef = useRef<PlaceholderDraft | null>(null);
-  const sessionWasDirtyRef = useRef(false);
-  const sessionKeyRef = useRef<string | null>(null);
-  const applyingRef = useRef(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [params] = useSearchParams();
+  const [original, setOriginal] = useState<PlaceholderDraft | null>(null);
+  const [wasDirty, setWasDirty] = useState(false);
+  const closingRef = useRef(false);
 
   // Sync form state each time the dialog opens, so a canceled edit never lingers on reopen.
   const [prevKey, setPrevKey] = useState<string | null>(null);
@@ -114,6 +154,9 @@ export function PlaceholderConfigDialog({
   const openKey = open && placeholder ? placeholder.stableKey : null;
   if (openKey !== prevKey) setPrevKey(openKey);
   if (placeholder && openKey !== null && openKey !== prevKey) {
+    setOriginal(structuredClone(placeholder));
+    setWasDirty(dashboardDirty);
+    setConfirmDiscard(false);
     setTitle(placeholder.title ?? '');
     setBorderColor(placeholder.borderColor);
     setBorderSize(placeholder.borderSize ?? 2);
@@ -147,31 +190,8 @@ export function PlaceholderConfigDialog({
   }, [autoPickerPending, open, openPicker, pickerOpen]);
 
   useEffect(() => {
-    if (!open) {
-      // Closed by the parent (not via Cancel/Save): start a fresh session next time.
-      sessionKeyRef.current = null;
-      sessionSnapshotRef.current = null;
-      return;
-    }
-    if (!placeholder || sessionKeyRef.current === placeholder.stableKey) return;
-
-    sessionKeyRef.current = placeholder.stableKey;
-    sessionWasDirtyRef.current = dashboardDirty;
-    sessionSnapshotRef.current = {
-      ...placeholder,
-      widgets: placeholder.widgets.map((widget) => ({ ...widget })),
-      ...(placeholder.layouts
-        ? {
-            layouts: Object.fromEntries(
-              Object.entries(placeholder.layouts).map(([breakpoint, layout]) => [
-                breakpoint,
-                layout ? { ...layout } : layout,
-              ]),
-            ),
-          }
-        : {}),
-    };
-  }, [dashboardDirty, open, placeholder]);
+    closingRef.current = false;
+  }, [openKey]);
 
   // Derive selected widget from live draft
   const configWidget = configWidgetId
@@ -182,17 +202,31 @@ export function PlaceholderConfigDialog({
   const ConfigForm = configWidgetDef?.ConfigFormComponent ?? null;
   const isSingleWidget = (placeholder?.widgets.length ?? 0) === 1;
 
+  const dirty = open && original && original.stableKey === openKey && (
+    title !== (original.title ?? '') || borderColor !== original.borderColor ||
+    borderSize !== (original.borderSize ?? 2) || opacity !== original.opacity ||
+    showBorder !== (original.showBorder ?? true) || showTitle !== (original.showTitle ?? false) ||
+    titleStyle !== (original.titleStyle ?? 'header') || childLayout !== (original.childLayout ?? 'stacked') ||
+    backgroundStyle !== (original.backgroundStyle ?? 'solid') ||
+    backgroundColor !== (original.backgroundColor ?? null) ||
+    JSON.stringify(placeholder?.widgets) !== JSON.stringify(original.widgets)
+  );
+
+  function restore() {
+    closingRef.current = true;
+    if (original) onRestorePlaceholder(original.stableKey, original, wasDirty);
+  }
+
+  function closeWithoutSaving() {
+    setConfirmDiscard(false);
+    restore();
+    onOpenChange(false);
+  }
+
   function handleDialogOpenChange(nextOpen: boolean) {
-    if (!nextOpen) {
-      const snapshot = sessionSnapshotRef.current;
-      if (!applyingRef.current && snapshot) {
-        onRestorePlaceholder(snapshot.stableKey, snapshot, sessionWasDirtyRef.current);
-      }
-      applyingRef.current = false;
-      sessionSnapshotRef.current = null;
-      sessionKeyRef.current = null;
-    }
-    onOpenChange(nextOpen);
+    if (nextOpen || saving) return;
+    if (dirty) setConfirmDiscard(true);
+    else closeWithoutSaving();
   }
 
   async function handleSave() {
@@ -219,8 +253,8 @@ export function PlaceholderConfigDialog({
         setSaving(false);
       }
     }
-    applyingRef.current = true;
-    handleDialogOpenChange(false);
+    closingRef.current = true;
+    onOpenChange(false);
   }
 
   function handleWidgetConfigChange(newConfig: unknown) {
@@ -240,9 +274,10 @@ export function PlaceholderConfigDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[600px]">
+        <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[600px]">
+          <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle>Configure Widget Container</DialogTitle>
+            <DialogTitle className="pr-8">Configure Widget Container</DialogTitle>
             <DialogDescription>
               {mode === 'live'
                 ? 'Save applies these changes now. Position and size stay as they are.'
@@ -250,7 +285,7 @@ export function PlaceholderConfigDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <Tabs defaultValue="widgets" className="py-2">
+          <Tabs defaultValue="widgets" className="pt-4">
             <TabsList className="w-full">
               <TabsTrigger value="widgets" className="flex-1">Widgets</TabsTrigger>
               <TabsTrigger value="styling" className="flex-1">Styling</TabsTrigger>
@@ -564,17 +599,26 @@ export function PlaceholderConfigDialog({
               </div>
             </TabsContent>
           </Tabs>
+          </div>
 
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => handleDialogOpenChange(false)}>
+          <DialogFooter className="shrink-0 flex-row items-center justify-end gap-2 border-t px-4 py-3 sm:space-x-0 sm:px-6">
+            {dirty && !saving && <span role="status" className="mr-auto text-xs font-medium">Unsaved changes</span>}
+            <Button className="min-h-11" variant="ghost" onClick={() => handleDialogOpenChange(false)}>
               Cancel
             </Button>
-            <Button onClick={() => void handleSave()} disabled={saving} aria-busy={saving}>
+            <Button className="min-h-11" onClick={() => void handleSave()} disabled={saving} aria-busy={saving}>
               {mode === 'live' ? (saving ? 'Saving…' : 'Save') : 'Apply to Draft'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {open && confirmDiscard && !params.has('tile') && (
+        <DiscardPrompt keep={() => setConfirmDiscard(false)} discard={closeWithoutSaving} />
+      )}
+      {dirty && params.has('tile') && (
+        <TileNavigationGuard canLeave={() => closingRef.current} restore={restore}
+          confirming={confirmDiscard} keep={() => setConfirmDiscard(false)} discard={closeWithoutSaving} />
+      )}
 
       {/* Widget picker dialog */}
       <WidgetPicker

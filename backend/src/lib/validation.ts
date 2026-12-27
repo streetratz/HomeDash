@@ -418,6 +418,7 @@ const CollectionSelectionSchema = z
 export const CalendarConfigSchema = z
   .object({
     sourceIds: z.array(z.string().uuid()).min(0).max(20).default([]),
+    birthdaySourceIds: z.array(z.string().uuid()).max(20).optional(),
     // Early registry defaults stored 'agenda', which always rendered as expanded.
     viewMode: z.preprocess(
       (v) => (v === 'agenda' ? 'expanded' : v),
@@ -431,6 +432,10 @@ export const CalendarConfigSchema = z
     publicCollectionStreamIds: CollectionSelectionSchema,
   })
   .strict()
+  .refine(
+    (config) => config.birthdaySourceIds?.every(id => config.sourceIds.includes(id)) ?? true,
+    { message: 'Birthday calendars must be selected', path: ['birthdaySourceIds'] },
+  )
   .refine(
     (config) =>
       config.publicCollectionStreamIds.every((id) => config.collectionStreamIds.includes(id)),

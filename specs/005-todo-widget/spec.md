@@ -96,7 +96,7 @@ An admin has multiple lists: "Home Lab" (local), "Work" (Microsoft), "Groceries"
 3. **Given** the config form is open, **When** the admin changes the sort order to "Due date," **Then** tasks are sorted by due date (nulls last) after save.
 4. **Given** "Group by list" is enabled, **When** the widget renders, **Then** tasks are grouped under colored headings showing the list name and provider icon.
 5. **Given** "Hide completed" is enabled, **When** the widget renders, **Then** completed tasks are not visible; disabling the toggle reveals them.
-6. **Given** "Max items" is set to 20, **When** the widget has more than 20 active tasks, **Then** only the top 20 (by sort order) are shown with a "+N more" indicator.
+6. **Given** "Max items" is set to 20, **When** the flat widget has more than 20 active tasks, **Then** only the top 20 (by sort order) are shown with a "+N more" indicator. In grouped view, page each list independently in batches of 20, open tasks first, retaining the configured sort within each status. Show remaining counts and "Show more" only inside expanded lists after filtering.
 
 ---
 
@@ -105,7 +105,7 @@ An admin has multiple lists: "Home Lab" (local), "Work" (Microsoft), "Groceries"
 1. **Microsoft token refresh failure**: If the OAuth refresh token is revoked or expired, the widget shows cached tasks with a warning banner "Microsoft account needs reconnection" and a link to re-authenticate via 004's OAuth flow.
 2. **CalDAV server unreachable**: If `caldav.icloud.com` is unreachable (network issue), the widget shows cached Apple Reminders tasks with a "Last synced: X ago" timestamp. Local todos continue working normally.
 3. **Concurrent edits**: If a task is completed on both the dashboard and the provider simultaneously, the most recent completion wins (last-write-wins). Conflict resolution is not required for v1.
-4. **Empty lists**: If all selected lists have no tasks, the widget shows a friendly empty state: "All caught up! 🎉" with the inline "Add task" input visible (for local lists only).
+4. **Empty lists**: Keep the Add action available for empty local and Microsoft lists.
 5. **Provider rate limiting**: If Microsoft Graph API returns 429 (rate limited), the sync service respects the `Retry-After` header and queues the next sync accordingly. The widget shows cached data in the meantime.
 6. **Large task lists**: If a provider list has 500+ tasks, the initial sync fetches only incomplete tasks plus recently completed (last 7 days). A "Load more" action is available in the widget.
 7. **CalDAV password rotation**: If the admin changes their Apple app-specific password, existing CalDAV connections fail. The widget shows a "Reconnect" action that re-opens the credential form.
@@ -151,7 +151,8 @@ An admin has multiple lists: "Home Lab" (local), "Work" (Microsoft), "Groceries"
 - **FR-023**: System MUST register a `todo` widget type in the widget registry (`frontend/src/components/widgets/registry.tsx`) with a `CheckSquare` Lucide icon.
 - **FR-024**: The `TodoWidget` display component MUST render a scrollable list of tasks with: checkbox (toggle complete/incomplete), task title (with strikethrough when complete), due date badge (color-coded: red if overdue, yellow if today, gray if future), priority badge (🔴 high, 🟡 medium, 🔵 low), and provider icon (local/Microsoft/Apple).
 - **FR-025**: The widget MUST support grouping tasks by list/source with a colored header showing list name and provider icon.
-- **FR-026**: The widget MUST provide an inline "Add task" input at the bottom for adding tasks to local lists. External provider lists are read-only for task creation.
+- **FR-026a**: Grouped lists use sticky accented headers with independent keyboard-accessible collapse, remembered per widget on this device. Keep open counts visible and preserve drafts when collapsed.
+- **FR-026**: Provide inline title entry for local and Microsoft lists. Create in Microsoft first and preserve the returned ID. Group headers must distinguish lists and expose Add and an independent completed-task filter, initially following the widget setting. Other providers remain read-only for creation.
 - **FR-027**: The widget MUST support inline toggle of complete/incomplete via checkbox click with optimistic UI update.
 - **FR-028**: The widget MUST support sorting by: due date, priority, created date, or manual drag order.
 - **FR-029**: The widget MUST support filtering: show/hide completed tasks.
@@ -187,7 +188,7 @@ An admin has multiple lists: "Home Lab" (local), "Work" (Microsoft), "Groceries"
 ## Assumptions
 
 - **004-calendar-widget is implemented first**: The `oauth_accounts` table, token encryption utilities (AES-256-GCM), Microsoft OAuth routes (`GET /api/auth/oauth/microsoft`, `GET /api/auth/oauth/microsoft/callback`), and environment variables (`MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_REDIRECT_URI`) all exist before 005 work begins.
-- **Microsoft OAuth scope extension**: The existing Microsoft OAuth consent from 004 requests `Calendars.ReadWrite`. For 005, the scope must be extended to include `Tasks.ReadWrite`. This may require users to re-consent. The OAuth flow should request both scopes together.
+- **Microsoft OAuth scope extension**: Use shared Microsoft device authorization (spec 120) for Tasks.ReadWrite and Calendars.ReadWrite. Reconnect in place to upgrade old grants.
 - **Apple app-specific passwords**: Users know how to generate app-specific passwords at `appleid.apple.com`. The UI provides a link and brief instructions but does not automate this process.
 - **CalDAV compatibility**: Apple's CalDAV endpoint at `caldav.icloud.com` supports standard CalDAV `PROPFIND`, `REPORT` (calendar-query), and `PUT` operations for VTODO components. No Apple-proprietary extensions are required.
 - **No real-time push**: External provider changes are detected via polling (background sync), not webhooks or push notifications. This is appropriate for a LAN dashboard with periodic refresh.

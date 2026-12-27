@@ -4,6 +4,8 @@
 
 import type { FastifyInstance } from 'fastify';
 import crypto from 'node:crypto';
+import { z } from 'zod';
+import { startDevice, pollDevice } from '../services/microsoft-device.js';
 import { requireAuthHook } from '../auth/requireRole.js';
 import { requireAdmin } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
@@ -13,6 +15,8 @@ import { errorSummary } from '../lib/logger.js';
 import { getEnv } from '../config/env.js';
 import {
   exchangeMicrosoftCode,
+  microsoftAuthority,
+  microsoftScopes,
   exchangeGoogleCode,
   getAccountsForUser,
   deleteAccount,
@@ -61,10 +65,30 @@ export function _clearPendingStates(): void {
 // ─── Route registration ─────────────────────────────────────────────────────
 
 export function registerAuthOAuthRoutes(app: FastifyInstance): void {
+  const deviceGuard = { preHandler: [requireAdmin, assertCsrf] };
+  app.post('/api/admin/microsoft/device/start', deviceGuard, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const { reconnectId } = validate(z.object({ reconnectId: UuidSchema.optional() }).strict(), request.body);
+    const userId = request.user!.id;
+    if (reconnectId && !getAccountsForUser(userId).some(a => a.id === reconnectId && a.provider === 'microsoft')) {
+      throw Errors.notFound('Microsoft account not found');
+    }
+    try {
+      return await startDevice(request.sessionId!, userId, reconnectId);
+    } catch {
+      throw Errors.badRequest('Cannot start Microsoft sign-in. Check the client ID, public client setting and network.');
+    }
+  });
+  app.post('/api/admin/microsoft/device/poll', deviceGuard, async (request, reply) => {
+    reply.header('Cache-Control', 'no-store');
+    const { id, cancel } = validate(z.object({ id: UuidSchema, cancel: z.boolean().default(false) }).strict(), request.body);
+    return pollDevice(request.sessionId!, request.user!.id, id, cancel ?? false);
+  });
+
   // ── T008: GET /api/auth/oauth/microsoft — redirect to Microsoft ──────────
-  app.get('/api/auth/oauth/microsoft', { preHandler: [requireAuthHook] }, async (request, reply) => {
+  app.get('/api/auth/oauth/microsoft', { preHandler: [requireAdmin] }, async (request, reply) => {
     const env = getEnv();
-    if (!env.MICROSOFT_CLIENT_ID) {
+    if (!env.MICROSOFT_CLIENT_ID || !env.MICROSOFT_CLIENT_SECRET || !env.MICROSOFT_REDIRECT_URI) {
       throw Errors.badRequest('Microsoft OAuth is not configured');
     }
 
@@ -75,12 +99,12 @@ export function registerAuthOAuthRoutes(app: FastifyInstance): void {
       client_id: env.MICROSOFT_CLIENT_ID,
       response_type: 'code',
       redirect_uri: redirectUri,
-      scope: 'Calendars.Read Tasks.ReadWrite offline_access openid profile email',
+      scope: microsoftScopes,
       response_mode: 'query',
       state,
     });
 
-    const authUrl = `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?${params.toString()}`;
+    const authUrl = `${microsoftAuthority}/authorize?${params.toString()}`;
     return reply.redirect(authUrl);
   });
 

@@ -1,0 +1,22 @@
+# Command: pnpm --filter backend test microsoft-calendar calendar-phase7 migration
+# Phase:   07 — Calendars
+# Run:     4
+# Time:    2026-12-28 07:42
+# Exit:    0
+---
+$ vitest run microsoft-calendar calendar-phase7 migration
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 <repo>/backend
+
+ ✓ tests/integration/calendar-phase7.test.ts  (17 tests) 633ms
+ ✓ tests/integration/microsoft-calendar.test.ts  (10 tests) 397ms
+ ✓ tests/integration/collectionMigration.test.ts  (4 tests) 225ms
+ ✓ tests/integration/linksWidgetMigration.test.ts  (15 tests) 24ms
+ ✓ tests/integration/migrationIntegrity.test.ts  (10 tests) 12ms
+ ✓ tests/integration/sonosLocalOnlyMigration.test.ts  (5 tests) 21ms
+
+ Test Files  6 passed (6)
+      Tests  61 passed (61)
+   Start at  07:42:52
+   Duration  2.49s (transform 356ms, setup 271ms, collect 766ms, tests 1.31s, environment 0ms, prepare 41ms)

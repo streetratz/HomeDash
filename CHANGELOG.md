@@ -7,7 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+**Breaking change for existing Microsoft work or school connections:** Calendar
+and To Do stop syncing at the next token renewal. Reconnecting cannot restore
+those accounts. Disconnect them in Settings → Integrations → Accounts. For a
+personal account, use Reconnect instead to preserve existing widget links.
+
+### Added
+
+- **Personal Microsoft accounts:** Connect Calendar and To Do with a device code
+  over the LAN. Set `MICROSOFT_CLIENT_ID` and enable public client flows on the
+  app registration. Work and school accounts are not supported. See
+  [setup and reconnect instructions](docs/getting-started.md#microsoft-calendar-and-to-do-entra-id--azure-ad).
+- **Calendar:** Select and locally rename Outlook calendars, create events,
+  open invitation links and mark birthday sources with cake icons.
+- **To Do:** Add Microsoft tasks, collapse lists, filter completed tasks and
+  load more items per list.
+
 ### Changed
+
+- Widget configuration keeps Save visible and asks before discarding edits.
+  Calendar display options replace Compact and Expanded with a location switch.
 
 - **Developer tooling**: `ui-craft` skill 1.3.0 adds a loading pass to UI audits:
   API requests are slowed so spinners, skeletons, loading flashes and the

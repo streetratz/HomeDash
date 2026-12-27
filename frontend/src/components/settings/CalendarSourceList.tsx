@@ -42,6 +42,7 @@ import {
 import { ICalSourceForm } from './ICalSourceForm.js';
 import { ICalFileSourceForm } from './ICalFileSourceForm.js';
 import { BirthdaySourceDialog } from './BirthdaySourceDialog.js';
+import { MicrosoftCalendars } from './MicrosoftCalendars.js';
 import { CollectionManager } from './CollectionManager.js';
 import { useAuthMe } from '../../state/bootstrap.js';
 import { SettingsErrorState, SettingsLoadingState } from './SettingsDataState.js';
@@ -123,7 +124,9 @@ export function CalendarSourceList() {
 
   function handleSync(id: string) {
     syncMutation.mutate(id, {
-      onSuccess: () => toast.success('Sync started'),
+      onSuccess: (result) => result.error
+        ? toast.error('Calendar sync failed. Check the source and try again.')
+        : toast.success('Calendar synced'),
       onError: (err) =>
         toast.error(`Sync failed: ${err instanceof Error ? err.message : 'Unknown error'}`),
     });
@@ -141,6 +144,9 @@ export function CalendarSourceList() {
     updateMutation.mutate(
       { id: source.id, enabled: !source.enabled },
       {
+        onSuccess: () => {
+          if (!source.enabled && source.type === 'microsoft') handleSync(source.id);
+        },
         onError: (err) =>
           toast.error(`Failed to update: ${err instanceof Error ? err.message : 'Unknown error'}`),
       },
@@ -218,6 +224,7 @@ export function CalendarSourceList() {
         </div>
       </div>
 
+      {isAdmin && <MicrosoftCalendars />}
       {sources.length === 0 && (
         <p className="text-sm text-muted-foreground">No calendar sources configured.</p>
       )}
@@ -290,7 +297,7 @@ export function CalendarSourceList() {
                   size="sm"
                   className="min-h-10 justify-center sm:min-h-9"
                   onClick={() => handleSync(source.id)}
-                  disabled={syncMutation.isPending}
+                  disabled={syncMutation.isPending || !source.enabled}
                   aria-label={`Sync ${source.name}`}
                 >
                   <RefreshCw className="mr-2 h-3.5 w-3.5" />
