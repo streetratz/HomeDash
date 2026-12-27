@@ -53,7 +53,7 @@ export function DashboardPage() {
     } finally {
       setCsrfToken(null);
       queryClient.clear();
-      navigate('/', { replace: true });
+      await navigate('/', { replace: true });
     }
   }
 
@@ -108,7 +108,7 @@ export function DashboardPage() {
     if (!state?.startDashboardEdit || !isAdmin || !activeDashboard || editMode.isEditing) return;
 
     handleEditFab();
-    navigate(location.pathname, { replace: true, state: null });
+    void navigate(location.pathname, { replace: true, state: null });
   }, [
     activeDashboard,
     editMode.isEditing,

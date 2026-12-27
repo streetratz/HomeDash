@@ -52,7 +52,7 @@ export function useActiveDashboard(options: { device?: 'web' | 'mobile' } = {}) 
 
   useEffect(() => {
     if (isReady && isFirstRun) {
-      navigate('/first-run', { replace: true });
+      void navigate('/first-run', { replace: true });
     }
   }, [isReady, isFirstRun, navigate]);
 

@@ -22,7 +22,7 @@ function Probe() {
   const action = useNavigationType();
   useEffect(() => {
     probe.api = api;
-    probe.goBack = () => navigate(-1);
+    probe.goBack = () => void navigate(-1);
     probe.current = { pathname: location.pathname, search: location.search, action };
   });
   return null;

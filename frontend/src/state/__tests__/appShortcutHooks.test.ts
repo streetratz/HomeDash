@@ -26,7 +26,7 @@ function wrapper({ children }: { children: React.ReactNode }) {
 
 describe('useShortcuts — request shape (#100)', () => {
   type ApiGet = typeof apiClientModule.apiClient.get;
-  let getSpy: MockInstance<Parameters<ApiGet>, ReturnType<ApiGet>>;
+  let getSpy: MockInstance<ApiGet>;
 
   beforeEach(() => {
     getSpy = vi

@@ -22,7 +22,7 @@ import type {
 
 type ActionHandler = (params: Record<string, unknown>) => Promise<void>;
 
-const actionParamsRecordSchema = z.record(z.unknown());
+const actionParamsRecordSchema = z.record(z.string(), z.unknown());
 
 function parseActionParams(actionType: ActionType, rawJson: string): Record<string, unknown> {
   const raw: unknown = JSON.parse(rawJson);

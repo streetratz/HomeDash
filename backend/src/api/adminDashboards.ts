@@ -110,7 +110,7 @@ const LayoutPlaceholderInputSchema = z.object({
   backgroundStyle: z.enum(['solid', 'aurora', 'aurora-australis']).optional(),
   backgroundColor: ThemeColorSchema.nullable().optional(),
   widgets: z.array(LayoutWidgetInputSchema).optional(),
-  layouts: z.record(z.enum(['md', 'sm', 'xs', 'xxs']), BreakpointLayoutSchema).optional(),
+  layouts: z.partialRecord(z.enum(['md', 'sm', 'xs', 'xxs']), BreakpointLayoutSchema).optional(),
 });
 
 const LayoutUpdateSchema = z

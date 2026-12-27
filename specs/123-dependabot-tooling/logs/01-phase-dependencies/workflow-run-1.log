@@ -1,0 +1,19 @@
+# Command: pnpm test:release-workflow
+# Phase:   01 — Dependency remediation
+# Run:     1
+# Time:    2026-12-27T23:46:28.075Z
+# Exit:    0
+---
+$ node --test scripts/release-workflow.test.mjs
+✔ Docker publishing is callable only by release promotion (0.461958ms)
+✔ preflight and promotion use the same main commit (0.096208ms)
+✔ the promoted commit updates both protected branches (0.052667ms)
+✔ Docker publishing depends directly on completed promotion (0.101708ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 47.9165

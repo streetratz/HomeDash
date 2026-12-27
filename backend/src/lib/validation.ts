@@ -36,7 +36,7 @@ export const WidgetTypeSchema = z.enum(WIDGET_TYPES);
 export function validate<T>(schema: ZodSchema<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) {
-    const details = result.error.errors.map((e) => ({
+    const details = result.error.issues.map((e) => ({
       path: e.path.join('.'),
       message: e.message,
     }));
@@ -47,8 +47,8 @@ export function validate<T>(schema: ZodSchema<T>, value: unknown): T {
 
 // ─── Common reusable schemas ─────────────────────────────────────────────────
 
-/** UUID v4 string */
-export const UuidSchema = z.string().uuid();
+/** Existing exports use GUID-shaped keys without fixed version or variant bits. */
+export const UuidSchema = z.guid();
 
 /** IANA timezone string — basic structural validation */
 export const TimezoneSchema = z
@@ -366,7 +366,7 @@ const ImportBreakpointLayoutSchema = z.object({
 });
 
 const ImportPlaceholderSchema = z.object({
-  stableKey: z.string().uuid(),
+  stableKey: UuidSchema,
   x: z.number().int().min(0),
   y: z.number().int().min(0),
   w: z.number().int().min(1).max(12),
@@ -986,7 +986,7 @@ export function normaliseWidgetConfig(type: string, configJson: string): string 
   if (!result.success) {
     throw Errors.badRequest(
       `Invalid config for widget type "${type}"`,
-      result.error.errors.map((e) => ({ path: e.path.join('.'), message: e.message })),
+      result.error.issues.map((e) => ({ path: e.path.join('.'), message: e.message })),
     );
   }
   return JSON.stringify(result.data);

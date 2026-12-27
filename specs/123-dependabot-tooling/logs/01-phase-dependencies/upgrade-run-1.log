@@ -1,0 +1,9 @@
+# Command: CONTAINER_RUNTIME=podman bash .github/skills/pre-pr-upgrade-gate/run.sh --base-ref origin/main
+# Phase:   01 — Dependency remediation
+# Run:     1
+# Time:    2026-12-27T23:57:02.188Z
+# Exit:    0
+---
+Building baseline image from origin/main...
+Building candidate image from current worktree...
+Upgrade gate passed: migrations 42 -> 42; 31 tables preserved; 0 FK violations.

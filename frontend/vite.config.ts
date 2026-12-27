@@ -78,6 +78,8 @@ export default defineConfig({
     },
   },
   build: {
+    // esbuild 0.28 cannot lower destructuring for Safari 14.0.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14.1'],
     outDir: 'dist',
     sourcemap: false,
     rollupOptions: {

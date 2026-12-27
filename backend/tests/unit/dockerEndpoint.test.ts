@@ -37,24 +37,24 @@ describe('parseDockerEndpoint — accepted forms', () => {
       kind: 'unix',
       socketPath: '/var/run/docker.sock',
     });
+  });
 
-    describe('normalizeLegacyPersistedDockerEndpoint', () => {
-      it('adds the Unix scheme only to an absolute persisted socket path', () => {
-        expect(normalizeLegacyPersistedDockerEndpoint(' /var/run/docker.sock ')).toBe(
-          'unix:///var/run/docker.sock',
-        );
-      });
-
-      it.each([
+  describe('normalizeLegacyPersistedDockerEndpoint', () => {
+    it('adds the Unix scheme only to an absolute persisted socket path', () => {
+      expect(normalizeLegacyPersistedDockerEndpoint(' /var/run/docker.sock ')).toBe(
         'unix:///var/run/docker.sock',
-        'tcp://192.168.1.13:2375',
-        'http://192.168.1.13:2375',
-        '192.168.1.13:2375',
-        'relative/docker.sock',
-        '/tmp/docker socket.sock',
-      ])('does not normalize %s', (value) => {
-        expect(normalizeLegacyPersistedDockerEndpoint(value)).toBeNull();
-      });
+      );
+    });
+
+    it.each([
+      'unix:///var/run/docker.sock',
+      'tcp://192.168.1.13:2375',
+      'http://192.168.1.13:2375',
+      '192.168.1.13:2375',
+      'relative/docker.sock',
+      '/tmp/docker socket.sock',
+    ])('does not normalize %s', (value) => {
+      expect(normalizeLegacyPersistedDockerEndpoint(value)).toBeNull();
     });
   });
 

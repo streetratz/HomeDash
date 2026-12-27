@@ -1,0 +1,338 @@
+# Command: pnpm build
+# Phase:   01 — Dependency remediation
+# Run:     1
+# Time:    2026-12-27T23:43:09.598Z
+# Exit:    0
+---
+$ pnpm -r run build
+Scope: 2 of 3 workspace projects
+backend build$ tsup src/server.ts --format cjs --dts --clean && tsup scripts/reset-admin.ts --format cjs --outDir dist/scripts --no-dts
+frontend build$ tsc --noEmit && vite build
+backend build: CLI Building entry: src/server.ts
+backend build: CLI Using tsconfig: tsconfig.json
+backend build: CLI tsup v8.5.1
+backend build: CLI Target: es2022
+backend build: CLI Cleaning output folder
+backend build: CJS Build start
+backend build: CJS dist/server.js 667.61 KB
+backend build: CJS ⚡️ Build success in 173ms
+backend build: DTS Build start
+backend build: DTS ⚡️ Build success in 3717ms
+backend build: DTS dist/server.d.ts 499.00 B
+backend build: CLI Building entry: scripts/reset-admin.ts
+backend build: CLI Using tsconfig: tsconfig.json
+backend build: CLI tsup v8.5.1
+backend build: CLI Target: es2022
+backend build: CJS Build start
+backend build: CJS dist/scripts/reset-admin.js 5.05 KB
+backend build: CJS ⚡️ Build success in 18ms
+backend build: Done
+frontend build: vite v6.4.6 building for production...
+frontend build: transforming...
+frontend build: ✓ 2438 modules transformed.
+frontend build: rendering chunks...
+frontend build: computing gzip size...
+frontend build: dist/index.html                                                     0.65 kB │ gzip:   0.35 kB
+frontend build: dist/assets/fira-code-symbols2-wght-normal-CE6EOz_n.woff2           4.12 kB
+frontend build: dist/assets/poppins-latin-ext-700-normal-cby-RkWa.woff2             5.43 kB
+frontend build: dist/assets/poppins-latin-ext-500-normal-CK-6C4Hw.woff2             5.48 kB
+frontend build: dist/assets/poppins-latin-ext-400-normal-by3JarPu.woff2             5.64 kB
+frontend build: dist/assets/space-grotesk-vietnamese-wght-normal-D0rl6rjA.woff2     6.71 kB
+frontend build: dist/assets/fira-sans-vietnamese-400-normal-DUVG35gE.woff           6.81 kB
+frontend build: dist/assets/fira-sans-vietnamese-700-normal-DFi88MGY.woff           6.84 kB
+frontend build: dist/assets/fira-sans-vietnamese-500-normal-UV7M6ot_.woff           6.86 kB
+frontend build: dist/assets/fira-sans-greek-ext-400-normal-ClCfNE6D.woff            6.97 kB
+frontend build: dist/assets/fira-sans-greek-ext-700-normal-C8J5qYMq.woff            7.08 kB
+frontend build: dist/assets/fira-sans-greek-ext-500-normal-Bem4H9fH.woff            7.12 kB
+frontend build: dist/assets/poppins-latin-ext-700-normal-DctTR6Tg.woff              7.33 kB
+frontend build: dist/assets/poppins-latin-ext-500-normal-CgAe2rWW.woff              7.37 kB
+frontend build: dist/assets/poppins-latin-ext-400-normal-DaBSavcJ.woff              7.46 kB
+frontend build: dist/assets/jetbrains-mono-vietnamese-wght-normal-Bt-aOZkq.woff2    7.50 kB
+frontend build: dist/assets/poppins-latin-500-normal-C8OXljZJ.woff2                 7.75 kB
+frontend build: dist/assets/poppins-latin-700-normal-Qrb0O0WB.woff2                 7.82 kB
+frontend build: dist/assets/poppins-latin-400-normal-cpxAROuN.woff2                 7.88 kB
+frontend build: dist/assets/fira-sans-greek-ext-400-normal-ByG7UNQ2.woff2           7.96 kB
+frontend build: dist/assets/fira-sans-greek-ext-500-normal-nq-cjB3m.woff2           8.13 kB
+frontend build: dist/assets/fira-sans-greek-ext-700-normal-C1m6bE4Q.woff2           8.34 kB
+frontend build: dist/assets/fira-sans-vietnamese-500-normal-ChEXCnJy.woff2          8.45 kB
+frontend build: dist/assets/fira-sans-vietnamese-400-normal-ljDTQFsx.woff2          8.50 kB
+frontend build: dist/assets/fira-code-greek-ext-wght-normal-wWus70Ix.woff2          8.61 kB
+frontend build: dist/assets/fira-sans-vietnamese-700-normal-j5oLGLJY.woff2          8.85 kB
+frontend build: dist/assets/fira-sans-cyrillic-400-normal-D9eUeF-O.woff             8.88 kB
+frontend build: dist/assets/fira-sans-cyrillic-700-normal-KyW5QH4H.woff             8.89 kB
+frontend build: dist/assets/fira-sans-cyrillic-500-normal-Daski1k2.woff             8.94 kB
+frontend build: dist/assets/jetbrains-mono-greek-wght-normal-Bw9x6K1M.woff2         9.00 kB
+frontend build: dist/assets/roboto-flex-vietnamese-wght-normal-AVFfiTln.woff2       9.77 kB
+frontend build: dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2            10.25 kB
+frontend build: dist/assets/poppins-latin-500-normal-DGXqpDMm.woff                 10.37 kB
+frontend build: dist/assets/roboto-flex-cyrillic-ext-wght-normal-CVcCQn0y.woff2    10.39 kB
+frontend build: dist/assets/poppins-latin-700-normal-BVuQR_eA.woff                 10.43 kB
+frontend build: dist/assets/poppins-latin-400-normal-BOb3E3N0.woff                 10.53 kB
+frontend build: dist/assets/fira-sans-cyrillic-400-normal-CKu2TFQr.woff2           10.79 kB
+frontend build: dist/assets/fira-sans-cyrillic-500-normal-CXfldnQ8.woff2           10.82 kB
+frontend build: dist/assets/fira-sans-greek-400-normal-DQ8sF22y.woff               10.90 kB
+frontend build: dist/assets/fira-sans-greek-700-normal-CJu31rC4.woff               10.96 kB
+frontend build: dist/assets/fira-sans-greek-500-normal-C9KT8sAy.woff               11.03 kB
+frontend build: dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2             11.23 kB
+frontend build: dist/assets/roboto-flex-greek-wght-normal-DeN4rzfy.woff2           11.44 kB
+frontend build: dist/assets/fira-sans-cyrillic-700-normal-Bl-HczEO.woff2           11.55 kB
+frontend build: dist/assets/fira-code-cyrillic-wght-normal-Y3u8pIsh.woff2          11.98 kB
+frontend build: dist/assets/jetbrains-mono-cyrillic-wght-normal-D73BlboJ.woff2     12.11 kB
+frontend build: dist/assets/fira-sans-greek-400-normal-BFCFncbp.woff2              12.78 kB
+frontend build: dist/assets/fira-sans-greek-500-normal-Cy-TUuxE.woff2              12.98 kB
+frontend build: dist/assets/fira-code-latin-ext-wght-normal-Dvfvaomy.woff2         13.27 kB
+frontend build: dist/assets/fira-code-greek-wght-normal-B2SviObF.woff2             13.78 kB
+frontend build: dist/assets/fira-sans-greek-700-normal-BVfcrbV7.woff2              13.82 kB
+frontend build: dist/assets/outfit-latin-ext-wght-normal-DdQaqQDo.woff2            14.81 kB
+frontend build: dist/assets/jetbrains-mono-latin-ext-wght-normal-DBQx-q_a.woff2    15.20 kB
+frontend build: dist/assets/fira-sans-cyrillic-ext-400-normal-Dd5dApAy.woff        15.20 kB
+frontend build: dist/assets/fira-sans-cyrillic-ext-700-normal-Gcpdxicj.woff        15.44 kB
+frontend build: dist/assets/fira-sans-cyrillic-ext-500-normal-Cixivk4R.woff        15.45 kB
+frontend build: dist/assets/roboto-flex-cyrillic-wght-normal-BJ-nQEdz.woff2        15.65 kB
+frontend build: dist/assets/fira-sans-cyrillic-ext-400-normal-Cycyekte.woff2       17.69 kB
+frontend build: dist/assets/fira-sans-cyrillic-ext-500-normal-Dkk5LlrU.woff2       17.88 kB
+frontend build: dist/assets/dm-sans-latin-ext-wght-normal-BOFOeGcA.woff2           18.23 kB
+frontend build: dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2              18.75 kB
+frontend build: dist/assets/space-grotesk-latin-ext-wght-normal-D9tNdqV9.woff2     18.94 kB
+frontend build: dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2                 19.00 kB
+frontend build: dist/assets/fira-sans-cyrillic-ext-700-normal-BfO9TR-w.woff2       19.47 kB
+frontend build: dist/assets/fira-sans-latin-400-normal-66xCkunx.woff               21.88 kB
+frontend build: dist/assets/fira-sans-latin-700-normal-DgqLm3Fi.woff               22.12 kB
+frontend build: dist/assets/fira-sans-latin-500-normal-Bkfzcwmr.woff               22.12 kB
+frontend build: dist/assets/fira-code-cyrillic-ext-wght-normal-DhYMMuQd.woff2      22.13 kB
+frontend build: dist/assets/space-grotesk-latin-wght-normal-BhU9QXUp.woff2         22.29 kB
+frontend build: dist/assets/roboto-flex-latin-ext-wght-normal-gysdOMcS.woff2       23.48 kB
+frontend build: dist/assets/fira-sans-latin-400-normal-a0AnQzuD.woff2              23.87 kB
+frontend build: dist/assets/fira-sans-latin-500-normal-Bvbxc8ch.woff2              24.06 kB
+frontend build: dist/assets/fira-sans-latin-700-normal-CRhwpWTq.woff2              25.01 kB
+frontend build: dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2          25.96 kB
+frontend build: dist/assets/outfit-latin-wght-normal-Bc-8i84L.woff2                32.29 kB
+frontend build: dist/assets/roboto-flex-latin-wght-normal-n-dP9qr2.woff2           34.32 kB
+frontend build: dist/assets/fira-code-latin-wght-normal-CHoedHDv.woff2             36.28 kB
+frontend build: dist/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2               36.93 kB
+frontend build: dist/assets/poppins-devanagari-500-normal-BIdkeU1p.woff2           39.08 kB
+frontend build: dist/assets/poppins-devanagari-700-normal-O-jipLrW.woff2           39.25 kB
+frontend build: dist/assets/poppins-devanagari-400-normal-CJDn6rn8.woff2           39.66 kB
+frontend build: dist/assets/jetbrains-mono-latin-wght-normal-B9CIFXIH.woff2        40.40 kB
+frontend build: dist/assets/fira-sans-latin-ext-400-normal-BCUwhuGB.woff           41.39 kB
+frontend build: dist/assets/fira-sans-latin-ext-700-normal-cfTxGFzJ.woff           42.03 kB
+frontend build: dist/assets/fira-sans-latin-ext-500-normal-CFRf4jcC.woff           42.06 kB
+frontend build: dist/assets/fira-sans-latin-ext-400-normal-BLG_mAEf.woff2          46.40 kB
+frontend build: dist/assets/fira-sans-latin-ext-500-normal-OO1QnNpY.woff2          47.00 kB
+frontend build: dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2                 48.26 kB
+frontend build: dist/assets/fira-sans-latin-ext-700-normal-g2Yrd4J5.woff2          50.37 kB
+frontend build: dist/assets/poppins-devanagari-700-normal-fHs-vx92.woff            52.25 kB
+frontend build: dist/assets/poppins-devanagari-500-normal-DMPDjHtT.woff            52.42 kB
+frontend build: dist/assets/poppins-devanagari-400-normal-CqVvlrh5.woff            52.98 kB
+frontend build: dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2             85.07 kB
+frontend build: dist/assets/index-NTKDRLbd.css                                      0.72 kB │ gzip:   0.35 kB
+frontend build: dist/assets/index-Dqr6y4op.css                                      0.73 kB │ gzip:   0.36 kB
+frontend build: dist/assets/index-DYVl74dH.css                                      1.10 kB │ gzip:   0.43 kB
+frontend build: dist/assets/400-DSpZquNv.css                                        1.16 kB │ gzip:   0.45 kB
+frontend build: dist/assets/500-BXkefx-V.css                                        1.16 kB │ gzip:   0.45 kB
+frontend build: dist/assets/700-CwZnzum0.css                                        1.16 kB │ gzip:   0.45 kB
+frontend build: dist/assets/index-CwmJlCc0.css                                      1.90 kB │ gzip:   0.59 kB
+frontend build: dist/assets/index-CHCa7mkw.css                                      2.00 kB │ gzip:   0.57 kB
+frontend build: dist/assets/index-CJjU_8H4.css                                      2.03 kB │ gzip:   0.60 kB
+frontend build: dist/assets/400-AaHvJgaU.css                                        2.42 kB │ gzip:   0.67 kB
+frontend build: dist/assets/500-D-7kwSSS.css                                        2.42 kB │ gzip:   0.68 kB
+frontend build: dist/assets/700-CbtLBIA2.css                                        2.42 kB │ gzip:   0.68 kB
+frontend build: dist/assets/useActiveDashboard-C9-ySRfk.css                         3.66 kB │ gzip:   0.96 kB
+frontend build: dist/assets/index-BFlYNOnv.css                                      4.60 kB │ gzip:   2.69 kB
+frontend build: dist/assets/WeatherWidget-DypJx-FJ.css                              5.40 kB │ gzip:   1.43 kB
+frontend build: dist/assets/ShellLayout-CyUkByvF.css                                7.73 kB │ gzip:   1.52 kB
+frontend build: dist/assets/index-CJD-CkMC.css                                    110.81 kB │ gzip:  18.70 kB
+frontend build: dist/assets/index-BdQq_4o_.js                                       0.06 kB │ gzip:   0.08 kB
+frontend build: dist/assets/index-CzFfX9j7.js                                       0.23 kB │ gzip:   0.17 kB
+frontend build: dist/assets/iconKeys-BR6GzpoS.js                                    0.25 kB │ gzip:   0.20 kB
+frontend build: dist/assets/minus-BecjIUkB.js                                       0.29 kB │ gzip:   0.24 kB
+frontend build: dist/assets/check-BANxvhp_.js                                       0.30 kB │ gzip:   0.25 kB
+frontend build: dist/assets/chevron-down-BuAWaZYo.js                                0.30 kB │ gzip:   0.25 kB
+frontend build: dist/assets/chevron-up-DvXdpXFU.js                                  0.30 kB │ gzip:   0.25 kB
+frontend build: dist/assets/chevron-right-BhDCFqmR.js                               0.31 kB │ gzip:   0.25 kB
+frontend build: dist/assets/dashboards-B8m58ulU.js                                  0.31 kB │ gzip:   0.25 kB
+frontend build: dist/assets/loader-circle-_r-cTBRj.js                               0.32 kB │ gzip:   0.26 kB
+frontend build: dist/assets/square-BOMchwqt.js                                      0.32 kB │ gzip:   0.25 kB
+frontend build: dist/assets/plus-Ctdgx8tD.js                                        0.32 kB │ gzip:   0.25 kB
+frontend build: dist/assets/publicWidgets-D_uuhMkW.js                               0.34 kB │ gzip:   0.28 kB
+frontend build: dist/assets/search-OXR-7W3d.js                                      0.35 kB │ gzip:   0.27 kB
+frontend build: dist/assets/chevrons-up-down-B_dDIjNd.js                            0.35 kB │ gzip:   0.27 kB
+frontend build: dist/assets/circle-check-BOCQBA8L.js                                0.35 kB │ gzip:   0.28 kB
+frontend build: dist/assets/uuid-D2NIVrL3.js                                        0.36 kB │ gzip:   0.25 kB
+frontend build: dist/assets/play-CSdVQWzL.js                                        0.37 kB │ gzip:   0.29 kB
+frontend build: dist/assets/user-D6spSUgs.js                                        0.37 kB │ gzip:   0.29 kB
+frontend build: dist/assets/lock-DnyrpD0Z.js                                        0.38 kB │ gzip:   0.29 kB
+frontend build: dist/assets/pause-Cf4X3zZv.js                                       0.38 kB │ gzip:   0.27 kB
+frontend build: dist/assets/circle-x-DMQkn_6h.js                                    0.38 kB │ gzip:   0.28 kB
+frontend build: dist/assets/moon-B9TvePbC.js                                        0.39 kB │ gzip:   0.31 kB
+frontend build: dist/assets/music-BgTzdIul.js                                       0.40 kB │ gzip:   0.29 kB
+frontend build: dist/assets/folder-BSzvUKaF.js                                      0.40 kB │ gzip:   0.30 kB
+frontend build: dist/assets/upload-Gf8XdTf2.js                                      0.41 kB │ gzip:   0.30 kB
+frontend build: dist/assets/log-in-D7A_eMrt.js                                      0.41 kB │ gzip:   0.29 kB
+frontend build: dist/assets/download-DtnjectS.js                                    0.41 kB │ gzip:   0.30 kB
+frontend build: dist/assets/link-2-f3O35Nr3.js                                      0.41 kB │ gzip:   0.31 kB
+frontend build: dist/assets/wind-B6em3NgB.js                                        0.42 kB │ gzip:   0.30 kB
+frontend build: dist/assets/circle-question-mark-DU_nzHy7.js                        0.42 kB │ gzip:   0.31 kB
+frontend build: dist/assets/external-link-C4VaJmd5.js                               0.43 kB │ gzip:   0.30 kB
+frontend build: dist/assets/settings-2-CDqIBUc1.js                                  0.43 kB │ gzip:   0.30 kB
+frontend build: dist/assets/selectPreferredSonosGroup-BlDVYBG0.js                   0.43 kB │ gzip:   0.28 kB
+frontend build: dist/assets/monitor-CFUnjOHH.js                                     0.43 kB │ gzip:   0.31 kB
+frontend build: dist/assets/git-commit-horizontal-7iwjjeJ8.js                       0.43 kB │ gzip:   0.30 kB
+frontend build: dist/assets/eye-Bk-Yb7FX.js                                         0.43 kB │ gzip:   0.31 kB
+frontend build: dist/assets/heart-DpgHI2OF.js                                       0.43 kB │ gzip:   0.32 kB
+frontend build: dist/assets/map-pin-Dl3ANpgV.js                                     0.44 kB │ gzip:   0.33 kB
+frontend build: dist/assets/external-link-BjIe_ReW.js                               0.44 kB │ gzip:   0.32 kB
+frontend build: dist/assets/shield-B6BTb9jP.js                                      0.44 kB │ gzip:   0.33 kB
+frontend build: dist/assets/textarea-BrFPJVqf.js                                    0.44 kB │ gzip:   0.33 kB
+frontend build: dist/assets/pencil-CkMCwt2t.js                                      0.45 kB │ gzip:   0.33 kB
+frontend build: dist/assets/useStocks-DVYuXcZz.js                                   0.46 kB │ gzip:   0.30 kB
+frontend build: dist/assets/house-jhoGWvXx.js                                       0.46 kB │ gzip:   0.32 kB
+frontend build: dist/assets/inbox-QJ1aIRKV.js                                       0.46 kB │ gzip:   0.33 kB
+frontend build: dist/assets/list-todo-DrlVF5C2.js                                   0.48 kB │ gzip:   0.32 kB
+frontend build: dist/assets/users-CVtXKh6N.js                                       0.48 kB │ gzip:   0.32 kB
+frontend build: dist/assets/user-plus-C-FHlV-A.js                                   0.48 kB │ gzip:   0.34 kB
+frontend build: dist/assets/shield-check-Ct03KKZP.js                                0.49 kB │ gzip:   0.36 kB
+frontend build: dist/assets/refresh-cw-C0OEUHQj.js                                  0.49 kB │ gzip:   0.33 kB
+frontend build: dist/assets/refresh-ccw-BLH1mlmx.js                                 0.49 kB │ gzip:   0.33 kB
+frontend build: dist/assets/index-Cr0g1-4W.js                                       0.49 kB │ gzip:   0.37 kB
+frontend build: dist/assets/useCollapsedGroups-CLn7n65R.js                          0.50 kB │ gzip:   0.34 kB
+frontend build: dist/assets/tag-IHDd2rCq.js                                         0.50 kB │ gzip:   0.35 kB
+frontend build: dist/assets/trash-2-CCEFh0uB.js                                     0.50 kB │ gzip:   0.32 kB
+frontend build: dist/assets/server-BDDwttRV.js                                      0.51 kB │ gzip:   0.32 kB
+frontend build: dist/assets/key-round-DeK5CCgw.js                                   0.53 kB │ gzip:   0.36 kB
+frontend build: dist/assets/input-DsD-3Gqp.js                                       0.55 kB │ gzip:   0.36 kB
+frontend build: dist/assets/droplets-BFzcHmnz.js                                    0.55 kB │ gzip:   0.39 kB
+frontend build: dist/assets/expand-BtAnx8vS.js                                      0.56 kB │ gzip:   0.33 kB
+frontend build: dist/assets/cloud-sun-DnK3UHMa.js                                   0.57 kB │ gzip:   0.36 kB
+frontend build: dist/assets/earth-DnniWzfJ.js                                       0.57 kB │ gzip:   0.38 kB
+frontend build: dist/assets/clipboard-list-C1r7A-mB.js                              0.59 kB │ gzip:   0.37 kB
+frontend build: dist/assets/eye-off-CZC82TsK.js                                     0.60 kB │ gzip:   0.38 kB
+frontend build: dist/assets/FieldRow-BJ9ZqZOz.js                                    0.61 kB │ gzip:   0.38 kB
+frontend build: dist/assets/unplug-Cxvn1l5M.js                                      0.61 kB │ gzip:   0.37 kB
+frontend build: dist/assets/useOverlayParam-C8rHTxjV.js                             0.62 kB │ gzip:   0.40 kB
+frontend build: dist/assets/label-zefCLIHF.js                                       0.62 kB │ gzip:   0.41 kB
+frontend build: dist/assets/wifi-off-Bs0F3Nhu.js                                    0.63 kB │ gzip:   0.38 kB
+frontend build: dist/assets/image-off-BqQZMIxi.js                                   0.64 kB │ gzip:   0.40 kB
+frontend build: dist/assets/sun-Bz6soefB.js                                         0.64 kB │ gzip:   0.36 kB
+frontend build: dist/assets/cake-BeikTCFk.js                                        0.66 kB │ gzip:   0.37 kB
+frontend build: dist/assets/trending-down-CEFcfEm3.js                               0.66 kB │ gzip:   0.34 kB
+frontend build: dist/assets/useWeather-fgs39eDa.js                                  0.67 kB │ gzip:   0.45 kB
+frontend build: dist/assets/sparkles-BwV8yxWZ.js                                    0.67 kB │ gzip:   0.39 kB
+frontend build: dist/assets/video-DNXVwUK_.js                                       0.67 kB │ gzip:   0.37 kB
+frontend build: dist/assets/rotate-cw-4StJ5aPm.js                                   0.75 kB │ gzip:   0.38 kB
+frontend build: dist/assets/skeleton-CIeh6lTh.js                                    0.76 kB │ gzip:   0.44 kB
+frontend build: dist/assets/ThemeToggle-qR1C7LK1.js                                 0.78 kB │ gzip:   0.44 kB
+frontend build: dist/assets/IframeConfigForm-dzzkyMTF.js                            0.90 kB │ gzip:   0.53 kB
+frontend build: dist/assets/file-text-BP9Gqdat.js                                   0.94 kB │ gzip:   0.45 kB
+frontend build: dist/assets/plug-DycepeHi.js                                        0.96 kB │ gzip:   0.45 kB
+frontend build: dist/assets/badge-BLN5NZZG.js                                       0.98 kB │ gzip:   0.45 kB
+frontend build: dist/assets/format-0NjBeOce.js                                      1.01 kB │ gzip:   0.52 kB
+frontend build: dist/assets/SettingsDataState-_qbsSyrr.js                           1.01 kB │ gzip:   0.52 kB
+frontend build: dist/assets/card-BVuCo5z9.js                                        1.08 kB │ gzip:   0.42 kB
+frontend build: dist/assets/themeColor-mGNvd_10.js                                  1.14 kB │ gzip:   0.74 kB
+frontend build: dist/assets/WidgetSkeleton-Ddyqo2Sh.js                              1.23 kB │ gzip:   0.43 kB
+frontend build: dist/assets/file-up-DaB0wPDr.js                                     1.31 kB │ gzip:   0.55 kB
+frontend build: dist/assets/smartphone-C_ZHM-U_.js                                  1.32 kB │ gzip:   0.53 kB
+frontend build: dist/assets/index-8UcvK3rU.js                                       1.34 kB │ gzip:   0.67 kB
+frontend build: dist/assets/useModalDialog-BZIWCRct.js                              1.42 kB │ gzip:   0.70 kB
+frontend build: dist/assets/MarkdownWidget-BGAWWicy.js                              1.45 kB │ gzip:   0.81 kB
+frontend build: dist/assets/unifiHooks-CpysZw-p.js                                  1.51 kB │ gzip:   0.53 kB
+frontend build: dist/assets/useDocker-BK0ldRnG.js                                   1.52 kB │ gzip:   0.80 kB
+frontend build: dist/assets/MarkdownConfigForm-DjGBkyx6.js                          1.53 kB │ gzip:   0.78 kB
+frontend build: dist/assets/wifi-DoyAb8L5.js                                        1.58 kB │ gzip:   0.58 kB
+frontend build: dist/assets/todoHooks-BWU0-lF6.js                                   1.68 kB │ gzip:   0.67 kB
+frontend build: dist/assets/WidgetState-BnCFUtk3.js                                 1.79 kB │ gzip:   0.89 kB
+frontend build: dist/assets/ClockWidget-WX1WF2TG.js                                 1.85 kB │ gzip:   0.84 kB
+frontend build: dist/assets/IframeWidget-MOY6h01Z.js                                1.90 kB │ gzip:   0.99 kB
+frontend build: dist/assets/square-check-big-CrbjaAXQ.js                            1.94 kB │ gzip:   0.69 kB
+frontend build: dist/assets/adminDashboards-mBhNCH4d.js                             2.00 kB │ gzip:   0.76 kB
+frontend build: dist/assets/LocationSearch-BAW890ye.js                              2.06 kB │ gzip:   1.06 kB
+frontend build: dist/assets/WeatherConfigForm-BdmPF8i8.js                           2.14 kB │ gzip:   0.85 kB
+frontend build: dist/assets/volume-x-BHq9uxZ5.js                                    2.20 kB │ gzip:   0.69 kB
+frontend build: dist/assets/FirstRunPage-C4c-wB1d.js                                2.38 kB │ gzip:   1.05 kB
+frontend build: dist/assets/dialog-DXI4BC3e.js                                      2.38 kB │ gzip:   0.96 kB
+frontend build: dist/assets/usePhotoFrame-D0XjvhIP.js                               2.40 kB │ gzip:   1.18 kB
+frontend build: dist/assets/cloud-BP79G9d2.js                                       2.49 kB │ gzip:   0.63 kB
+frontend build: dist/assets/switch-DL-0hjxr.js                                      2.55 kB │ gzip:   1.27 kB
+frontend build: dist/assets/SystemStatusConfigForm-BEeEmcgp.js                      2.72 kB │ gzip:   1.07 kB
+frontend build: dist/assets/SonosWidgetConfig-Bz-BTpVI.js                           2.72 kB │ gzip:   1.10 kB
+frontend build: dist/assets/SystemStatusWidget-CE2ou2pN.js                          2.74 kB │ gzip:   1.34 kB
+frontend build: dist/assets/ClockConfigForm-Dyx2SnNZ.js                             2.75 kB │ gzip:   1.08 kB
+frontend build: dist/assets/thermometer-Bq99NQoE.js                                 2.89 kB │ gzip:   0.86 kB
+frontend build: dist/assets/users-BRETVRGC.js                                       2.94 kB │ gzip:   0.75 kB
+frontend build: dist/assets/color-picker-BM1LjVBJ.js                                3.06 kB │ gzip:   1.31 kB
+frontend build: dist/assets/TimezoneSelector-DDt9REU3.js                            3.11 kB │ gzip:   1.42 kB
+frontend build: dist/assets/useSpotify-DPC1BXx2.js                                  3.12 kB │ gzip:   1.24 kB
+frontend build: dist/assets/PhotoFrameWidget-BqU8GoXq.js                            3.20 kB │ gzip:   1.59 kB
+frontend build: dist/assets/collectionHooks-BAgFckfk.js                             3.27 kB │ gzip:   1.59 kB
+frontend build: dist/assets/SpotifyConfigForm-DAqqKyT5.js                           3.31 kB │ gzip:   1.25 kB
+frontend build: dist/assets/CollectionGroup-DsG7NVJg.js                             3.34 kB │ gzip:   1.64 kB
+frontend build: dist/assets/save-DV4TTQpP.js                                        3.37 kB │ gzip:   0.87 kB
+frontend build: dist/assets/tabs-dXsffEve.js                                        3.42 kB │ gzip:   1.44 kB
+frontend build: dist/assets/index--JRYSdNw.js                                       3.56 kB │ gzip:   1.62 kB
+frontend build: dist/assets/user-cog-BYLZ7MxQ.js                                    3.65 kB │ gzip:   1.08 kB
+frontend build: dist/assets/LoginPage-CqRYnLGH.js                                   3.75 kB │ gzip:   1.68 kB
+frontend build: dist/assets/PhotoFrameConfigForm-iQoycAT-.js                        3.81 kB │ gzip:   1.44 kB
+frontend build: dist/assets/useConnections-D8oDtryM.js                              3.91 kB │ gzip:   0.78 kB
+frontend build: dist/assets/calendarHooks-D_o_BkFz.js                               4.20 kB │ gzip:   0.99 kB
+frontend build: dist/assets/TodoConfigForm-CdZEHCQA.js                              4.41 kB │ gzip:   1.79 kB
+frontend build: dist/assets/WidgetsTab-keQbJL9E.js                                  4.61 kB │ gzip:   1.91 kB
+frontend build: dist/assets/unlink-UUU0DS4x.js                                      4.81 kB │ gzip:   1.22 kB
+frontend build: dist/assets/alert-dialog-Bw5N-trK.js                                4.94 kB │ gzip:   1.83 kB
+frontend build: dist/assets/KioskPage-BEl8zx2e.js                                   5.03 kB │ gzip:   2.35 kB
+frontend build: dist/assets/TileConfigDialog-CBLu-5NA.js                            5.27 kB │ gzip:   2.38 kB
+frontend build: dist/assets/popover-MPJXsm5l.js                                     5.34 kB │ gzip:   1.94 kB
+frontend build: dist/assets/PiholeConfigForm-CdIKh7Tn.js                            5.34 kB │ gzip:   2.13 kB
+frontend build: dist/assets/scrimStack-B01YkVVu.js                                  5.61 kB │ gzip:   2.19 kB
+frontend build: dist/assets/AppShortcutsWidget-tR_j79yv.js                          5.99 kB │ gzip:   2.55 kB
+frontend build: dist/assets/DockerConfigForm-BTesPUUq.js                            6.22 kB │ gzip:   2.27 kB
+frontend build: dist/assets/AboutTab-DE3CLiVy.js                                    6.39 kB │ gzip:   2.40 kB
+frontend build: dist/assets/linkBackgrounds-Cg-46UZO.js                             6.65 kB │ gzip:   3.07 kB
+frontend build: dist/assets/UnifiConfigForm-DfAP2JkF.js                             6.81 kB │ gzip:   2.24 kB
+frontend build: dist/assets/TodoAccountManager-CezmfdnT.js                          6.97 kB │ gzip:   2.81 kB
+frontend build: dist/assets/WeatherWidget-DwFx4gCR.js                               6.99 kB │ gzip:   2.54 kB
+frontend build: dist/assets/GeneralTab-CDWkehlW.js                                  7.34 kB │ gzip:   2.65 kB
+frontend build: dist/assets/StocksWidget-CyWaEQ-Q.js                                7.62 kB │ gzip:   2.99 kB
+frontend build: dist/assets/BackupRestoreSection-CXzvjR8D.js                        7.72 kB │ gzip:   2.81 kB
+frontend build: dist/assets/CalendarConfigForm-CDWdIwhV.js                          8.26 kB │ gzip:   2.75 kB
+frontend build: dist/assets/ScreensaverOverlay-sSK6cQas.js                          8.49 kB │ gzip:   3.26 kB
+frontend build: dist/assets/DockerWidget-DoSVTSp7.js                                8.57 kB │ gzip:   3.21 kB
+frontend build: dist/assets/slider-BrQAcNow.js                                      8.70 kB │ gzip:   3.56 kB
+frontend build: dist/assets/UnifiWidget-B-s4gXfM.js                                 8.70 kB │ gzip:   2.58 kB
+frontend build: dist/assets/GroupsTab-6sWWVb2h.js                                  10.25 kB │ gzip:   3.38 kB
+frontend build: dist/assets/TodoWidget-D6-QArVP.js                                 10.33 kB │ gzip:   4.07 kB
+frontend build: dist/assets/useSonos-YybyeI0l.js                                   10.54 kB │ gzip:   2.20 kB
+frontend build: dist/assets/UsersTab-Bo_4k_rt.js                                   11.43 kB │ gzip:   3.30 kB
+frontend build: dist/assets/PiholeWidget-Qqc-sVMW.js                               11.94 kB │ gzip:   3.80 kB
+frontend build: dist/assets/AppShortcutsConfigForm-AFmYNZBs.js                     12.39 kB │ gzip:   3.96 kB
+frontend build: dist/assets/DashboardPage-BaOU90YZ.js                              13.34 kB │ gzip:   5.18 kB
+frontend build: dist/assets/SettingsPage-Bdxr6Syo.js                               14.42 kB │ gzip:   5.47 kB
+frontend build: dist/assets/StocksConfigForm-C1k746Xs.js                           15.61 kB │ gzip:   5.18 kB
+frontend build: dist/assets/SpotifyWidget-C075vtdV.js                              18.64 kB │ gzip:   5.11 kB
+frontend build: dist/assets/DashboardsTab-BlBggb6N.js                              19.82 kB │ gzip:   6.30 kB
+frontend build: dist/assets/ScheduledJobsTab-kmXwPKbc.js                           20.16 kB │ gzip:   5.19 kB
+frontend build: dist/assets/select-pZKCdXeF.js                                     21.61 kB │ gzip:   7.55 kB
+frontend build: dist/assets/PhoneEditList-CzJsdswg.js                              21.90 kB │ gzip:   7.40 kB
+frontend build: dist/assets/PlaceholderConfigDialog-DVQglm34.js                    23.62 kB │ gzip:   7.37 kB
+frontend build: dist/assets/useActiveDashboard-CZt5-1Dr.js                         23.72 kB │ gzip:   8.02 kB
+frontend build: dist/assets/zap-DilcHHzC.js                                        26.22 kB │ gzip:   6.65 kB
+frontend build: dist/assets/CalendarWidget-B9eLVN5S.js                             28.93 kB │ gzip:   9.97 kB
+frontend build: dist/assets/AppearanceTab-Ch4OELnK.js                              29.54 kB │ gzip:   7.57 kB
+frontend build: dist/assets/bootstrap-yLoIux3o.js                                  35.29 kB │ gzip:  11.52 kB
+frontend build: dist/assets/ShellLayout-DNFuvPSR.js                                43.47 kB │ gzip:  12.23 kB
+frontend build: dist/assets/index-D2Wn_wnf.js                                      49.09 kB │ gzip:  15.39 kB
+frontend build: dist/assets/_virtual_changelog-WzqEyq3B.js                         52.12 kB │ gzip:  20.70 kB
+frontend build: dist/assets/query-NSSJ1L7j.js                                      55.58 kB │ gzip:  16.97 kB
+frontend build: dist/assets/index-Ct1SBp8W.js                                      57.30 kB │ gzip:  20.53 kB
+frontend build: dist/assets/SonosWidget-CqfJ0DAn.js                                79.09 kB │ gzip:  18.91 kB
+frontend build: dist/assets/grid-BMyPnj3X.js                                       85.69 kB │ gzip:  25.51 kB
+frontend build: dist/assets/IntegrationsTab-BIk0VgUx.js                            99.06 kB │ gzip:  24.18 kB
+frontend build: dist/assets/index-CAPyYFT_.js                                     156.98 kB │ gzip:  47.57 kB
+frontend build: dist/assets/vendor-DrFZBaVU.js                                    230.65 kB │ gzip:  75.78 kB
+frontend build: dist/assets/lucideAll-DYsOB_DV.js                                 716.06 kB │ gzip: 129.60 kB
+frontend build: ✓ built in 3.08s
+frontend build: (!) Some chunks are larger than 500 kB after minification. Consider:
+frontend build: - Using dynamic import() to code-split the application
+frontend build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+frontend build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+frontend build: Done

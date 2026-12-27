@@ -13,7 +13,7 @@ const svc = (name: string, url = 'http://nas.lan/health') => ({
 });
 
 describe('status check cache (#52)', () => {
-  let fetchMock: ReturnType<typeof vi.fn<[], Promise<Response>>>;
+  let fetchMock: ReturnType<typeof vi.fn<() => Promise<Response>>>;
 
   beforeEach(() => {
     clearStatusCheckCache();

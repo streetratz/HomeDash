@@ -8,11 +8,10 @@ import { DockerConnectionPicker } from '../DockerConnectionPicker.js';
 
 const mocks = vi.hoisted(() => ({
   replace: vi.fn<
-    [
+    (
       body: { widgetInstanceId: string; connectionIds: string[] },
       options: { onSettled: () => void },
-    ],
-    void
+    ) => void
   >(),
   useDockerConnections: vi.fn(),
   useDockerHosts: vi.fn(),

@@ -245,7 +245,7 @@ export function invalidateCollectionEpoch(): void {
   runtimeEpoch = randomUUID();
 }
 
-function parse<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, input: unknown): T {
+function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (!result.success)
     throw Errors.validationError(
