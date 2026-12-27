@@ -187,6 +187,16 @@ on `PATH` or `ssh://` endpoints fail with a configuration error.
 
 Spotify OAuth, Docker hosts and Pi-hole API keys are configured through **Settings → Integrations**. Docker over `ssh://` uses the `HOMEDASH_SSH_*` paths above. Microsoft requires an app registration as described below.
 
+### Package registries
+
+GitHub and container builds default to public npm. Keep developer registry
+overrides in your user-level npm configuration, not in the repository.
+For an image build, use the `NPM_REGISTRY` build argument; for the local
+upgrade check, set the `NPM_REGISTRY` environment variable. Use a registry
+URL without embedded credentials. These settings are not needed at runtime.
+Review lockfile changes before committing: registry packages should use
+integrity hashes rather than machine-specific archive URLs.
+
 ### Microsoft Calendar and To Do (Entra ID / Azure AD)
 
 HomeDash sign-in stays local. After signing in, an administrator links a **personal Microsoft account** with an Outlook mailbox and access to To Do. One delegated connection serves selected Outlook calendars and Microsoft To Do. Work and school accounts cannot sign in or renew access through this integration.
