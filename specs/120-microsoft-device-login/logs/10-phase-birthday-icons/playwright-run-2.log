@@ -1,0 +1,31 @@
+# Command: pnpm --filter frontend test:e2e microsoftDevice.spec.ts calendarAgendaResponsive.spec.ts
+# Time: Mon Dec 28 07:58:21 AEDT 2026
+$ playwright test microsoftDevice.spec.ts calendarAgendaResponsive.spec.ts
+[2m[WebServer] [22m[2m$ node scripts/start-e2e-server.mjs[22m
+[2m[WebServer] [22m[2m$ tsc --noEmit && vite build[22m
+[2m[WebServer] [22mBrowserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+[2m[WebServer] [22m  npx update-browserslist-db@latest
+[2m[WebServer] [22m  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+[2m[WebServer] [22m[33m
+[2m[WebServer] [22m(!) Some chunks are larger than 500 kB after minification. Consider:
+[2m[WebServer] [22m- Using dynamic import() to code-split the application
+[2m[WebServer] [22m- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[2m[WebServer] [22m- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+
+Running 12 tests using 1 worker
+
+  ✓   1 [setup] › tests/e2e/auth.setup.ts:17:3 › Authenticated E2E setup › completes first-run and stores the admin session (924ms)
+  ✓   2 [chromium] › tests/e2e/calendarAgendaResponsive.spec.ts:104:5 › calendar agenda at phone-small (360x740) › highlights Today without boxes and keeps the timeline aligned in light and dark (1.6s)
+  ✓   3 [chromium] › tests/e2e/calendarAgendaResponsive.spec.ts:104:5 › calendar agenda at phone (390x844) › highlights Today without boxes and keeps the timeline aligned in light and dark (1.0s)
+  ✓   4 [chromium] › tests/e2e/calendarAgendaResponsive.spec.ts:104:5 › calendar agenda at tablet (768x1024) › highlights Today without boxes and keeps the timeline aligned in light and dark (1.2s)
+  ✓   5 [chromium] › tests/e2e/calendarAgendaResponsive.spec.ts:104:5 › calendar agenda at laptop (1280x800) › highlights Today without boxes and keeps the timeline aligned in light and dark (1.2s)
+  ✓   6 [chromium] › tests/e2e/calendarAgendaResponsive.spec.ts:104:5 › calendar agenda at desktop (1920x1080) › highlights Today without boxes and keeps the timeline aligned in light and dark (1.2s)
+  ✓   7 [chromium] › tests/e2e/microsoftDevice.spec.ts:3:1 › event details and add use the chosen writable calendar (2.4s)
+  ✓   8 [chromium] › tests/e2e/microsoftDevice.spec.ts:195:1 › choose Microsoft calendars and edit local names without losing drafts on failure (877ms)
+  ✓   9 [chromium] › tests/e2e/microsoftDevice.spec.ts:233:1 › Todo waits for account data and reports actual sync counts (501ms)
+  ✓  10 [chromium] › tests/e2e/microsoftDevice.spec.ts:253:1 › Back cancels reconnect without unlinking the old account (663ms)
+  ✓  11 [chromium] › tests/e2e/microsoftDevice.spec.ts:295:3 › Microsoft device authorization from accounts (1.2s)
+  ✓  12 [chromium] › tests/e2e/microsoftDevice.spec.ts:295:3 › Microsoft device authorization from todo (1.2s)
+
+  12 passed (27.1s)
+# Exit: 0

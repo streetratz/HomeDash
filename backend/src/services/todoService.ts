@@ -5,7 +5,8 @@
 
 import { eq, and, max } from 'drizzle-orm';
 import { getDb } from '../db/drizzle.js';
-import { todoLists, todoItems } from '../db/schema/index.js';
+import { todoLists, todoItems, oauthAccounts } from '../db/schema/index.js';
+import { createMicrosoftTask } from './microsoftTodoService.js';
 import { Errors } from '../lib/errors.js';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -128,12 +129,34 @@ export function getItemsForList(listId: string, includeCompleted = true): TodoIt
   return db.select().from(todoItems).where(conditions).orderBy(todoItems.orderIndex).all();
 }
 
-export function createItem(listId: string, input: CreateItemInput): TodoItem {
+export async function createItem(userId: string, listId: string, input: CreateItemInput): Promise<TodoItem> {
   const db = getDb();
 
-  // Verify list exists
-  const list = db.select().from(todoLists).where(eq(todoLists.id, listId)).get();
+  const list = db.select().from(todoLists)
+    .where(and(eq(todoLists.id, listId), eq(todoLists.userId, userId))).get();
   if (!list) throw Errors.notFound('Todo list not found');
+  let remote: { id: string; title: string } | undefined;
+  if (list.providerType === 'microsoft') {
+    if (!list.oauthAccountId || !list.providerListId) {
+      throw Errors.conflict('Reconnect Microsoft in Settings before adding tasks.');
+    }
+    const grant = db.select({ scopes: oauthAccounts.grantedScopes }).from(oauthAccounts)
+      .where(and(eq(oauthAccounts.id, list.oauthAccountId), eq(oauthAccounts.userId, userId),
+        eq(oauthAccounts.provider, 'microsoft'))).get();
+    if (!grant?.scopes?.toLowerCase().split(' ').includes('tasks.readwrite')) {
+      throw Errors.forbidden('Reconnect Microsoft in Settings to allow task creation.');
+    }
+    if (!input.title.trim() || input.notes !== undefined || input.dueDate !== undefined || input.priority !== undefined) {
+      throw Errors.badRequest('Provide only a task title for Microsoft To Do.');
+    }
+    remote = await createMicrosoftTask(list.oauthAccountId, list.providerListId, input.title.trim());
+    // A concurrent sync may already have imported the new task.
+    const synced = db.select().from(todoItems)
+      .where(and(eq(todoItems.listId, listId), eq(todoItems.providerItemId, remote.id))).get();
+    if (synced) return synced;
+  } else if (list.providerType !== 'local') {
+    throw Errors.badRequest('This provider does not support adding tasks.');
+  }
 
   // Calculate next orderIndex
   const maxResult = db
@@ -150,7 +173,8 @@ export function createItem(listId: string, input: CreateItemInput): TodoItem {
     .values({
       id,
       listId,
-      title: input.title,
+      title: remote?.title ?? input.title,
+      providerItemId: remote?.id ?? null,
       notes: input.notes ?? null,
       dueDate: input.dueDate ?? null,
       priority: input.priority ?? 0,

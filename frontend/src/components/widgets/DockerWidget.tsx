@@ -9,7 +9,8 @@
  * - With several hosts, each host is a collapsible group with counts in its header (#27)
  */
 
-import { useCallback, useId, useState } from 'react';
+import { useId } from 'react';
+import { useCollapsedGroups } from '../../hooks/useCollapsedGroups.js';
 import { ChevronDown, Container, Play, RotateCcw, Server, Square } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../ui/button.js';
@@ -220,44 +221,6 @@ function DockerWidgetError({
   );
 }
 
-const COLLAPSED_STORAGE_PREFIX = 'homedash.docker.collapsed.';
-
-function readCollapsed(widgetInstanceId: string): string[] {
-  try {
-    const parsed: unknown = JSON.parse(
-      window.localStorage.getItem(COLLAPSED_STORAGE_PREFIX + widgetInstanceId) ?? '[]',
-    );
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Collapsed host groups, remembered per widget on this device (#27). */
-function useCollapsedHosts(widgetInstanceId: string) {
-  const [collapsed, setCollapsed] = useState(() => new Set(readCollapsed(widgetInstanceId)));
-
-  const toggle = useCallback(
-    (connectionId: string) => {
-      setCollapsed((previous) => {
-        const next = new Set(previous);
-        if (!next.delete(connectionId)) next.add(connectionId);
-        try {
-          const key = COLLAPSED_STORAGE_PREFIX + widgetInstanceId;
-          if (next.size === 0) window.localStorage.removeItem(key);
-          else window.localStorage.setItem(key, JSON.stringify([...next]));
-        } catch {
-          // Storage can be unavailable (private mode); the state still applies for this visit.
-        }
-        return next;
-      });
-    },
-    [widgetInstanceId],
-  );
-
-  return { collapsed, toggle };
-}
-
 function DockerHostSection({
   host,
   widgetInstanceId,
@@ -402,7 +365,7 @@ export function DockerWidget({ widget }: WidgetDisplayProps) {
   const isAdmin = user?.role === 'admin';
   const showControls = (config.allowControls ?? false) && isAdmin;
   const hostsQuery = useDockerHosts(widget.id, !!widget.id);
-  const { collapsed, toggle } = useCollapsedHosts(widget.id);
+  const { collapsed, toggle } = useCollapsedGroups('docker', widget.id);
 
   if (hostsQuery.error && !hostsQuery.data) {
     return (

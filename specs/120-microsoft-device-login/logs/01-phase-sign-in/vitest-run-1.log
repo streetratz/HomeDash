@@ -1,0 +1,71 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 <repo>/backend
+
+ ❯ tests/integration/oauth-flow.test.ts  (18 tests | 2 failed) 1188ms
+   ❯ tests/integration/oauth-flow.test.ts > GET /api/user/oauth/accounts > returns empty array initially
+     → expected [ { …(8) } ] to deeply equal []
+   ❯ tests/integration/oauth-flow.test.ts > OAuth service with mocked fetch > exchangeMicrosoftCode creates an account visible in listing
+     → expected null to be 'test@example.com' // Object.is equality
+ ✓ tests/integration/route-authz-inventory.test.ts  (10 tests) 10ms
+ ✓ tests/integration/spotify-token-refresh.test.ts  (3 tests) 121ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/oauth-flow.test.ts > GET /api/user/oauth/accounts > returns empty array initially
+AssertionError: expected [ { …(8) } ] to deeply equal []
+
+- Expected
++ Received
+
+- Array []
++ Array [
++   Object {
++     "createdAt": "2026-12-27T19:10:15.132Z",
++     "displayName": null,
++     "email": null,
++     "grantedScopes": "Tasks.ReadWrite Calendars.ReadWrite",
++     "id": "3980e264-0811-462d-9a80-c0571fc47504",
++     "lastError": null,
++     "provider": "microsoft",
++     "status": "active",
++   },
++ ]
+
+ ❯ tests/integration/oauth-flow.test.ts:223:22
+    221|
+    222|     expect(res.status).toBe(200);
+    223|     expect(res.body).toEqual([]);
+       |                      ^
+    224|   });
+    225| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/integration/oauth-flow.test.ts > OAuth service with mocked fetch > exchangeMicrosoftCode creates an account visible in listing
+AssertionError: expected null to be 'test@example.com' // Object.is equality
+
+- Expected:
+"test@example.com"
+
++ Received:
+null
+
+ ❯ tests/integration/oauth-flow.test.ts:380:29
+    378|     const found = accounts.find((a) => a['provider'] === 'microsoft');
+    379|     expect(found).toBeDefined();
+    380|     expect(found!['email']).toBe('test@example.com');
+       |                             ^
+    381|
+    382|     // Verify tokens are NOT exposed
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  1 failed | 2 passed (3)
+      Tests  2 failed | 29 passed (31)
+   Start at  06:10:08
+   Duration  2.34s (transform 289ms, setup 240ms, collect 630ms, tests 1.32s, environment 0ms, prepare 41ms)
+
+undefined
+<repo>/backend:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run tests/integration/oauth-flow.test.ts tests/integration/route-authz-inventory.test.ts tests/integration/spotify-token-refresh.test.ts

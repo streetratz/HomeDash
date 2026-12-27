@@ -57,7 +57,7 @@ export function TodoTaskItem({ item, listColor, onToggleComplete, onDelete }: To
   return (
     <div
       className={cn(
-        'group flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-muted/50',
+        'group relative isolate flex items-center gap-2 px-2 text-foreground before:absolute before:inset-x-0 before:inset-y-px before:-z-10 before:rounded-md before:bg-foreground/[0.06] before:transition-colors hover:before:bg-foreground/10',
         listColor && 'border-l-2',
       )}
       style={listColor ? { borderLeftColor: listColor } : undefined}
@@ -74,7 +74,7 @@ export function TodoTaskItem({ item, listColor, onToggleComplete, onDelete }: To
             'flex h-5 w-5 items-center justify-center rounded border-2 transition-colors',
             isComplete
               ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-muted-foreground/40',
+              : 'border-foreground bg-background',
           )}
         >
           {isComplete && (
@@ -90,7 +90,7 @@ export function TodoTaskItem({ item, listColor, onToggleComplete, onDelete }: To
         <span
           className={cn(
             'truncate text-sm',
-            isComplete && 'text-muted-foreground line-through',
+            isComplete && 'text-foreground/90 line-through',
           )}
         >
           {item.title}

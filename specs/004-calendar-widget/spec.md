@@ -9,7 +9,11 @@
 
 ### User Story 1 — Admin Connects a Microsoft Live/Outlook Calendar via OAuth (Priority: P1)
 
-An admin wants to see their Microsoft 365 / Outlook.com calendar events on the HomeDash dashboard. They navigate to a new "Connected Accounts" section in the admin settings panel and click "Connect Microsoft Account." The system redirects them to Microsoft's OAuth2 consent screen. After granting calendar read permissions, they are redirected back to HomeDash. The system stores the OAuth tokens securely and the Microsoft account appears in the connected accounts list with the user's email and display name. The admin can later disconnect the account.
+An admin connects a personal Outlook.com account from Settings using a device code and may reconnect without removing linked sources. Under Calendars they can discover Microsoft calendars, select which to sync, and name them locally. Preserve existing default source and widget IDs. New calendars require explicit widget selection. The month view has one Today action using household time for collection calendars, otherwise browser time.
+
+The widget editor keeps Save or Apply visible and confirms before discarding unsaved edits. Collapsed Display options summarize the agenda range and event limit. A single location switch replaces the mode selector; existing compact layouts continue hiding locations until explicitly changed.
+
+Newly enabled calendars sync after selection is saved. Failed imports remain enabled for retry. Each widget can mark selected sources as birthday calendars to show cake icons in agenda and month views without changing provider data. Local birthday sources use cakes automatically. Household collections appear below sources in a collapsed summary with separate selection and public counts. Publishing remains explicit.
 
 **Why this priority**: Microsoft calendar is the most-requested provider. OAuth infrastructure built here is reused for Google (US2), making this the foundational story.
 
@@ -17,11 +21,11 @@ An admin wants to see their Microsoft 365 / Outlook.com calendar events on the H
 
 **Acceptance Scenarios**:
 
-1. **Given** an admin is on the Connected Accounts settings page, **When** they click "Connect Microsoft Account," **Then** the browser redirects to `login.microsoftonline.com` with correct `client_id`, `redirect_uri`, `scope=Calendars.Read offline_access`, and `state` parameter.
-2. **Given** the admin has authorized the app on Microsoft's consent screen, **When** Microsoft redirects back to `/api/auth/oauth/microsoft/callback` with an authorization code, **Then** the backend exchanges the code for access + refresh tokens, stores them encrypted in `oauth_accounts`, and redirects the admin back to the settings page.
-3. **Given** the OAuth callback succeeds, **When** the admin views the Connected Accounts list, **Then** the Microsoft account is listed with the user's email and display name.
+1. **Given** Microsoft is configured, **When** the admin connects, **Then** show a short code and Microsoft verification link.
+2. **Given** consent, **When** the initiating session polls, **Then** store encrypted tokens and granted scopes.
+3. **Given** approval, **Then** list the account in Settings.
 4. **Given** a Microsoft account is connected, **When** the admin clicks "Disconnect," **Then** the account and its tokens are deleted from `oauth_accounts`, associated `calendar_sources` are disabled, and cached `calendar_events` for those sources are purged.
-5. **Given** the OAuth callback receives an invalid `state` parameter, **When** processing the callback, **Then** the system rejects the request with a 403 error and does not store any tokens.
+5. **Given** a poll from another session, **Then** reject it without changing credentials.
 
 ---
 
@@ -96,11 +100,11 @@ An admin has a calendar that doesn't require OAuth — for example, a public hol
 
 **OAuth2 Infrastructure**
 
-- **FR-001**: System MUST support OAuth2 Authorization Code flow with PKCE for Microsoft and Google calendar providers.
+- **FR-001**: Use Microsoft device authorization and Google authorization code flow.
 - **FR-002**: System MUST store OAuth credentials (access tokens, refresh tokens) encrypted at rest using AES-256-GCM with the existing `SESSION_SECRET` as the encryption key.
-- **FR-003**: System MUST provide new environment variables: `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `MICROSOFT_REDIRECT_URI`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` — all optional (features degrade gracefully when not configured).
-- **FR-004**: System MUST provide OAuth initiation routes: `GET /api/auth/oauth/microsoft` and `GET /api/auth/oauth/google` that redirect authenticated admins to the provider's authorization endpoint with correct scopes, state parameter, and PKCE challenge.
-- **FR-005**: System MUST provide OAuth callback routes: `GET /api/auth/oauth/microsoft/callback` and `GET /api/auth/oauth/google/callback` that exchange the authorization code for tokens, validate the state parameter against the session, store the account in `oauth_accounts`, and redirect to the frontend settings page.
+- **FR-003**: Microsoft device flow requires only MICROSOFT_CLIENT_ID. Legacy redirect configuration remains optional. Google configuration is unchanged.
+- **FR-004**: Microsoft device start, poll and cancel require admin and CSRF. Google retains its redirect route.
+- **FR-005**: Redirect callbacks validate state; device authorization validates the initiating session and attempt instead.
 - **FR-006**: System MUST implement a token refresh service that automatically refreshes expired access tokens using the stored refresh token before making provider API calls. If refresh fails, the account status is set to `error` and `lastError` is populated.
 - **FR-007**: System MUST prevent duplicate OAuth accounts — if a user reconnects the same provider account (same `providerAccountId`), the existing record is updated rather than creating a new one.
 
@@ -167,7 +171,7 @@ An admin has a calendar that doesn't require OAuth — for example, a public hol
 
 - **NFR-001 (Security — Token Encryption)**: OAuth access tokens and refresh tokens MUST be encrypted at rest using AES-256-GCM. The encryption key MUST be derived from `SESSION_SECRET`. Tokens MUST never appear in logs, error messages, or API responses.
 - **NFR-002 (Security — Auth & CSRF)**: All mutation endpoints (account connection, source CRUD, manual sync) MUST require `requireAdmin` + `assertCsrf`, consistent with existing admin routes. Read endpoints MUST require `requireAuth` at minimum.
-- **NFR-003 (Security — OAuth State)**: OAuth initiation MUST generate a cryptographically random `state` parameter stored in the session. Callbacks MUST validate `state` to prevent CSRF attacks on the OAuth flow.
+- **NFR-003 (Security — OAuth State)**: Bind device attempts to the admin session and require CSRF; redirect flows validate random state.
 - **NFR-004 (Performance — Cached Sync)**: Calendar events MUST be fetched and cached server-side on a configurable interval. The frontend widget MUST read from the local cache, NOT directly from external APIs. This ensures fast widget rendering regardless of provider latency.
 - **NFR-005 (Performance — Sync Efficiency)**: Sync services SHOULD use incremental sync where supported (Microsoft `deltaLink`, Google `syncToken`) to minimize data transfer.
 - **NFR-006 (Privacy — Data Locality)**: All calendar event data MUST be stored only on the HomeDash server. Event data MUST NOT be forwarded to any third-party service beyond the calendar provider APIs.
@@ -190,7 +194,7 @@ An admin has a calendar that doesn't require OAuth — for example, a public hol
 
 - Microsoft and Google OAuth app credentials (client ID + secret) are obtained manually by the HomeDash administrator from the respective developer portals. HomeDash provides documentation for this setup.
 - The `SESSION_SECRET` environment variable (already required, min 32 chars) is sufficient as a key source for AES-256-GCM token encryption — no additional encryption key env var is needed.
-- Microsoft Graph API scope `Calendars.Read` and `offline_access` provide sufficient access for read-only calendar event retrieval with refresh token support.
+- Microsoft delegated consent is shared with To Do per spec 120.
 - Google Calendar API scope `https://www.googleapis.com/auth/calendar.readonly` provides sufficient read-only access.
 - The HomeDash server has outbound HTTPS access to `login.microsoftonline.com`, `graph.microsoft.com`, `accounts.google.com`, and `www.googleapis.com`. LAN-only setups that block outbound HTTPS will not be able to use OAuth features (iCal from internal URLs still works).
 - better-sqlite3 synchronous operations are acceptable for token encryption/decryption, which involves small payloads and fast crypto operations.
@@ -199,7 +203,7 @@ An admin has a calendar that doesn't require OAuth — for example, a public hol
 
 ## Out of Scope
 
-- **Calendar write operations**: Creating, editing, or deleting events on the provider (read-only integration).
+- **Calendar write operations**: Editing and deleting provider events remain out of scope. Admins can create single events on their enabled Microsoft calendars with delegated write consent. Agenda and day cards open details using only the viewer-authorized event data.
 - **CalDAV protocol full support**: Only read-only .ics file fetching; no PROPFIND/REPORT or WebDAV operations.
 - **Event deduplication across sources**: If the same event appears in multiple connected calendars, both instances are displayed.
 - **Push notifications / webhooks**: No Microsoft Graph subscriptions or Google push notifications — sync is poll-based only.
@@ -207,7 +211,7 @@ An admin has a calendar that doesn't require OAuth — for example, a public hol
 - **Shared/team calendars**: Only the user's primary calendar is synced per OAuth account. Selecting specific calendar IDs from multi-calendar accounts is future work.
 - **Event reminders / notifications**: No desktop or browser notifications for upcoming events.
 - **Calendar event detail view**: No click-to-expand showing full event description, attendees, or attachments.
-- **Two-way sync or conflict resolution**: This is strictly a read-only cache.
+- **Two-way sync or conflict resolution**: Microsoft creation writes to Graph first; the cache is not an independent event store.
 
 ## Success Criteria *(mandatory)*
 
@@ -229,7 +233,7 @@ An admin has a calendar that doesn't require OAuth — for example, a public hol
 
 - **Token Security**: OAuth tokens MUST be encrypted before writing to SQLite and decrypted only in-memory when needed for API calls. The encryption key is derived from `SESSION_SECRET` — if `SESSION_SECRET` changes, existing tokens become unrecoverable (admin must reconnect accounts). This is acceptable and documented.
 - **OAuth State Validation**: The `state` parameter in OAuth flows MUST be a cryptographically random value stored in the HTTP session. Callbacks MUST reject mismatched state values to prevent CSRF-based account hijacking.
-- **Scope Minimization**: OAuth scopes MUST be limited to read-only calendar access. No write scopes, no email access, no profile scopes beyond basic identity.
+- **Scope Minimization**: Google remains read-only. Microsoft requests Calendars.ReadWrite, Tasks.ReadWrite, User.Read, offline_access, openid, profile and email for shared consent. No mail access.
 - **iCal URL Validation**: iCal URLs MUST be validated as HTTPS URLs (HTTP allowed only for `localhost` / RFC 1918 addresses for LAN-internal CalDAV servers). The fetch service MUST enforce a response size limit (default: 5 MB) and a timeout (default: 30 seconds) to prevent abuse.
 - **No Token Leakage**: Encrypted tokens MUST NOT appear in log output, error messages, or API responses. API responses for connected accounts show email and status only — never tokens.
 - **Sync Isolation**: Sync failures for one source MUST NOT affect other sources. Each source syncs independently.

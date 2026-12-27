@@ -1,0 +1,7 @@
+# Command: pnpm lint
+# Phase:   08 — Details
+# Run:     2
+# Time:    2026-12-28 07:48
+# Exit:    0
+---
+$ eslint . --max-warnings=0

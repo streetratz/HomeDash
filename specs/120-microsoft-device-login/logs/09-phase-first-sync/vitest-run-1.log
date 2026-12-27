@@ -1,0 +1,17 @@
+# Command: pnpm --filter backend test microsoft-calendar
+# Phase:   09 — First sync
+# Run:     1
+# Time:    2026-12-28 07:54
+# Exit:    0
+---
+$ vitest run microsoft-calendar
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 <repo>/backend
+
+ ✓ tests/integration/microsoft-calendar.test.ts  (11 tests) 549ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  07:54:42
+   Duration  1.94s (transform 400ms, setup 312ms, collect 906ms, tests 549ms, environment 0ms, prepare 54ms)

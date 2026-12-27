@@ -583,6 +583,45 @@ describe('Microsoft To Do Sync Routes', () => {
     vi.restoreAllMocks();
   });
 
+  it('creates in the selected Microsoft list first and reconciles by provider ID', async () => {
+    const { sessionCookie, csrfToken } = await loginAdmin(testApp);
+    const db = getDb();
+    const userId = getUserId();
+    const accountId = createOAuthAccount(userId);
+    const listId = crypto.randomUUID();
+    const now = new Date().toISOString();
+    db.insert(todoLists).values({
+      id: listId, userId, name: 'Shopping', providerType: 'microsoft',
+      oauthAccountId: accountId, providerListId: 'list-1', createdAt: now, updatedAt: now,
+    }).run();
+    const post = () => testApp.request.post(`/api/admin/todo/lists/${listId}/items`)
+      .set('Cookie', sessionCookie).set(csrfHeader(csrfToken)).send({ title: 'Buy groceries' });
+    const remote = vi.fn<Parameters<typeof fetch>, ReturnType<typeof fetch>>();
+    globalThis.fetch = remote;
+    expect((await post()).status).toBe(403);
+    expect(remote).not.toHaveBeenCalled();
+    db.update(oauthAccounts).set({ grantedScopes: 'User.Read Tasks.ReadWrite' })
+      .where(eq(oauthAccounts.id, accountId)).run();
+    const { createItem } = await import('../../src/services/todoService.js');
+    await expect(createItem(crypto.randomUUID(), listId, { title: 'Wrong user' }))
+      .rejects.toThrow('Todo list not found');
+    expect(remote).not.toHaveBeenCalled();
+    remote.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    expect((await post()).status).toBe(400);
+    expect(db.select().from(todoItems).all()).toHaveLength(0);
+    remote.mockResolvedValueOnce(Response.json(makeGraphTask(), { status: 201 }));
+    const result = await post();
+    expect(result.status).toBe(201);
+    expect(remote).toHaveBeenLastCalledWith('https://graph.microsoft.com/v1.0/me/todo/lists/list-1/tasks',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ title: 'Buy groceries' }) }));
+    expect(result.body).toMatchObject({ listId, providerItemId: 'task-1' });
+    remote.mockResolvedValueOnce(mockListResponse([makeGraphTaskList()]))
+      .mockResolvedValueOnce(mockTaskResponse([makeGraphTask()]));
+    const { syncMicrosoftTodoForUser } = await import('../../src/services/todoSyncService.js');
+    expect((await syncMicrosoftTodoForUser(userId)).errors).toEqual([]);
+    expect(db.select({ id: todoItems.id }).from(todoItems).all()).toEqual([{ id: result.body.id }]);
+  });
+
   it('POST /api/admin/todo/sync/microsoft returns 401 without auth', async () => {
     const res = await testApp.request
       .post('/api/admin/todo/sync/microsoft')

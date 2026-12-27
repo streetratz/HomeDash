@@ -19,7 +19,8 @@ import {
 } from '../../state/calendarHooks.js';
 import { AgendaView } from '../calendar/AgendaView.js';
 import { FullScreenCalendar } from '../calendar/FullScreenCalendar.js';
-import { useClockFormat } from '../../state/bootstrap.js';
+import { useAuthMe, useClockFormat } from '../../state/bootstrap.js';
+import { AddCalendarEvent } from '../calendar/EventActions.js';
 import { toCalendarDateKey, toLocalDateKey } from '../../lib/calendarDates.js';
 import { useCollectionDisplay } from '../../state/collectionHooks.js';
 import { useWidgetActive } from '../../hooks/usePolledQuery.js';
@@ -28,6 +29,7 @@ import { formatRelativeTime } from '../../lib/format.js';
 
 interface CalendarConfig {
   sourceIds: string[];
+  birthdaySourceIds: string[];
   collectionStreamIds: string[];
   viewMode: 'compact' | 'expanded';
   daysAhead: number;
@@ -40,6 +42,7 @@ function parseConfig(widget: WidgetDisplayProps['widget']): CalendarConfig {
   const raw = (widget.config ?? {}) as Partial<CalendarConfig>;
   return {
     sourceIds: raw.sourceIds ?? [],
+    birthdaySourceIds: raw.birthdaySourceIds ?? [],
     collectionStreamIds: raw.collectionStreamIds ?? [],
     viewMode: raw.viewMode === 'compact' ? 'compact' : 'expanded',
     daysAhead: raw.daysAhead ?? 7,
@@ -64,6 +67,7 @@ function useCurrentTime(): number {
 
 export function CalendarWidget({ widget }: WidgetDisplayProps) {
   const config = parseConfig(widget);
+  const auth = useAuthMe();
   const [expanded, setExpanded] = useState(false);
   const closeMonth = useCallback(() => setExpanded(false), []);
   const { hour12 } = useClockFormat();
@@ -84,7 +88,7 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
   const lastSyncLabel = useMemo(() => {
     const sources = sourcesQuery.data ?? [];
     const syncTimes = sources
-      .filter((s) => config.sourceIds.includes(s.id) && s.lastSyncAt)
+      .filter((s) => s.enabled && config.sourceIds.includes(s.id) && s.lastSyncAt)
       .map((s) => new Date(s.lastSyncAt!).getTime());
     if (syncTimes.length === 0) return null;
     return formatRelativeTime(Math.max(...syncTimes), currentTime);
@@ -93,13 +97,14 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
   const handleSync = useCallback(async () => {
     setSyncing(true);
     try {
-      await Promise.all(config.sourceIds.map((sid) => syncMutation.mutateAsync(sid)));
+      const selected = sourcesQuery.data?.filter(s => s.enabled && config.sourceIds.includes(s.id)) ?? [];
+      await Promise.all(selected.map(s => syncMutation.mutateAsync(s.id)));
       // Brief minimum spin so user sees feedback
       await new Promise((r) => setTimeout(r, 600));
     } finally {
       setSyncing(false);
     }
-  }, [config.sourceIds, syncMutation]);
+  }, [config.sourceIds, sourcesQuery.data, syncMutation]);
 
   const today = useLocalDay();
 
@@ -172,6 +177,13 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
     : visibleEvents.filter((ev) => !ev.isPrivate);
   const events = filteredEvents.slice(0, config.maxEvents);
   const sources = sourcesQuery.data ?? [];
+  const birthdayIds = new Set(config.birthdaySourceIds);
+  for (const source of sources) {
+    if (source.type === 'birthday_local') birthdayIds.add(source.id);
+  }
+  const addSources = auth.data?.user?.isAdmin
+    ? sources.filter(s => s.type === 'microsoft' && s.enabled && s.oauthAccountId && config.sourceIds.includes(s.id))
+    : [];
 
   return (
     <div className="flex h-full min-w-0 flex-col px-3 py-2">
@@ -188,6 +200,7 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
         </Button>
         {config.sourceIds.length > 0 && (
           <div className="flex items-center gap-1">
+            <AddCalendarEvent sources={addSources} date={toLocalDateKey(new Date())} />
             {lastSyncLabel && (
               <span className="text-xs text-muted-foreground">Synced {lastSyncLabel}</span>
             )}
@@ -257,6 +270,7 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
           </p>
         )}
         <AgendaView
+          birthdayIds={birthdayIds}
           events={events}
           sources={sources}
           showLocation={config.viewMode === 'expanded' && config.showLocation}
@@ -270,9 +284,11 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
       {expanded &&
         createPortal(
           <FullScreenCalendar
+            birthdayIds={birthdayIds}
             widgetId={widget.id}
             hasProviderSources={config.sourceIds.length > 0}
             sources={sources}
+            addSources={addSources}
             showPrivateEvents={config.showPrivateEvents}
             onClose={closeMonth}
             collectionWidgetId={collectionEnabled ? widget.id : undefined}

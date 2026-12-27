@@ -12,12 +12,9 @@ import type { TodoList, TodoItem } from '../types/todo.js';
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface MicrosoftSyncResult {
-  listsCreated: number;
-  listsUpdated: number;
-  listsDeleted: number;
-  itemsCreated: number;
-  itemsUpdated: number;
-  itemsDeleted: number;
+  listsSynced: number;
+  itemsSynced: number;
+  errors: string[];
 }
 
 interface MicrosoftTodoList {

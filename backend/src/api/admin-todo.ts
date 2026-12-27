@@ -74,7 +74,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
     '/api/admin/todo/lists/:listId/items',
     { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(CreateTodoItemSchema, request.body);
-      const item = createItem(request.params.listId, body);
+      const item = await createItem(request.user!.id, request.params.listId, body);
       return reply.status(201).send(item);
     },
   );

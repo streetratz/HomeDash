@@ -113,7 +113,7 @@ describe('complete civil collection group', () => {
       createdAt: '2026-10-10T00:00:00.000Z',
       updatedAt: '2026-10-10T00:00:00.000Z',
     }));
-    it('marks household today separately from browser today and keeps both navigation controls explicit', () => {
+    it('keeps distinct date markers and uses one Today button for the household date', () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date(2026, 9, 13, 12));
       const view = render(
@@ -130,9 +130,9 @@ describe('complete civil collection group', () => {
       expect(household.querySelector('span')?.className).toContain('bg-primary');
       const browser = screen.getByRole('button', { name: /2026-10-13, Browser Today/ });
       expect(browser.querySelector('span')?.className).not.toContain('bg-primary');
-      fireEvent.click(screen.getByRole('button', { name: 'Browser Today (provider events)' }));
+      fireEvent.click(browser);
       expect(browser.className).toContain('bg-accent');
-      fireEvent.click(screen.getByRole('button', { name: 'Household Today' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Today' }));
       expect(household.className).toContain('bg-accent');
 
       vi.setSystemTime(new Date(2026, 9, 14, 12));
@@ -150,8 +150,8 @@ describe('complete civil collection group', () => {
         screen.getByRole('button', { name: /2026-10-15, Household Today/ }).querySelector('span')
           ?.className,
       ).toContain('bg-primary');
-      fireEvent.click(screen.getByRole('button', { name: 'Browser Today (provider events)' }));
-      expect(screen.getByRole('button', { name: /2026-10-14, Browser Today/ }).className).toContain(
+      fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+      expect(screen.getByRole('button', { name: /2026-10-15, Household Today/ }).className).toContain(
         'bg-accent',
       );
     });

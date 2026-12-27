@@ -185,7 +185,68 @@ on `PATH` or `ssh://` endpoints fail with a configuration error.
 
 ### Integration Credentials
 
-Integration credentials (Spotify OAuth, Docker hosts, Pi-hole API keys) are configured through the **Settings → Integrations** UI. These need no environment variables — the one exception is Docker over `ssh://`, whose key and known-hosts locations are set with the `HOMEDASH_SSH_*` variables above.
+Spotify OAuth, Docker hosts and Pi-hole API keys are configured through **Settings → Integrations**. Docker over `ssh://` uses the `HOMEDASH_SSH_*` paths above. Microsoft requires an app registration as described below.
+
+### Microsoft Calendar and To Do (Entra ID / Azure AD)
+
+HomeDash sign-in stays local. After signing in, an administrator links a **personal Microsoft account** with an Outlook mailbox and access to To Do. One delegated connection serves selected Outlook calendars and Microsoft To Do. Work and school accounts cannot sign in or renew access through this integration.
+
+#### Register once per deployment
+
+1. Open the [Microsoft Entra admin center](https://entra.microsoft.com/). Use the directory switcher to select a directory where you can register applications. The directory owns the app; it does not have to own the Outlook.com account you will connect. If you have only a personal mailbox and no directory, obtain access to an Entra tenant first. If registration is disabled, ask its administrator to register the app or assign the Application Developer role. Do not use an unrelated employer's tenant.
+2. Go to **Entra ID → App registrations → New registration** (not Enterprise applications). Name it **HomeDash** and select **Personal accounts only** under **Supported account types**. Leave **Redirect URI** and **Service management reference** blank. Select **Register**. HomeDash uses Microsoft's `/consumers` endpoint for sign-in and renewal.
+3. Under **Authentication → Advanced settings** (or **Authentication → Settings**), turn **Allow public client flows** on and save. “Public client” means the app does not authenticate with a secret. It does **not** make your dashboard public. Do not enable implicit grants, add a web redirect, create a secret or open an inbound port.
+4. Open **API permissions → Add a permission → Microsoft Graph → Delegated permissions**. Select the permissions in the table below. If `User.Read` is already listed under **Configured permissions**, keep it and add only the other six.
+
+   | Delegated permission | Purpose |
+   | --- | --- |
+   | `User.Read` | Identify the signed-in Graph account and match it on reconnect. |
+   | `Calendars.ReadWrite` | Read events and authorize calendar changes. This grant is broader than today's event viewer. |
+   | `Tasks.ReadWrite` | Read To Do lists and tasks and sync completion changes. |
+   | `offline_access` | Renew access when the short-lived token expires. |
+   | `openid` | Sign in with a personal Microsoft account. |
+   | `profile` | Request basic profile details. |
+   | `email` | Request the email address, not access to read mail. |
+
+   Select **Add permissions**. Under **Configured permissions**, confirm that **Microsoft Graph (7)** lists all seven as **Delegated**, not **Application**. The personal account owner consents at sign-in.
+
+5. In **Overview**, copy **Application (client) ID**, not Object ID, Directory (tenant) ID or a secret value. Keep actual identifiers and account details in local deployment settings, not in Git or issue screenshots.
+
+#### Configure and connect
+
+Set the following on the **backend** process or container, substituting the ID locally:
+
+```dotenv
+MICROSOFT_CLIENT_ID=<application-client-id>
+```
+
+Recreate the container with its existing data volume or restart the process with the new environment. The device flow does not use `MICROSOFT_CLIENT_SECRET` or `MICROSOFT_REDIRECT_URI`. If migrating a redirect-based account, keep the original app and credentials until you have reconnected it. Persist the data directory and keep the session secret stable: it protects stored tokens. No tenant ID or frontend build variable is needed.
+
+1. Sign in as a HomeDash admin. Open **Settings → Integrations → Accounts → Connect Microsoft** (also available under **Todo**). For an existing account choose **Reconnect**, not **Disconnect**. Use the same Microsoft account to preserve calendar, task list and widget links.
+2. Keep the dialog open. Select **Open Microsoft in a new tab** or visit the exact address shown beside the code on another device. Personal accounts may use [www.microsoft.com/link](https://www.microsoft.com/link). A different Microsoft sign-in page can reject a valid code. Enter the new code and check the app name, account and permissions before accepting. A personal account may require a second sign-in. Enter passwords and MFA only on Microsoft's site. Never send anyone the code or paste a token into HomeDash.
+3. Return to the dialog. HomeDash polls until approved, cancelled or expired. A new attempt replaces the previous code in that session. Restarting the server also discards pending attempts. If you declined or the code expired, start again.
+4. Under **Integrations → Calendars → Choose Microsoft calendars**, check the calendars to sync, edit each **HomeDash name**, and select **Save calendars**. This never renames calendars in Outlook. The default calendar starts selected. Unchecking stops sync and hides cached events everywhere in HomeDash; rechecking restores existing widget links. Reopen the picker to discover new calendars.
+5. Newly enabled calendars sync when you save. If an import fails, use **Sync** on that source to retry. Edit each Calendar widget and select the desired sources under **Microsoft**. New calendars are not automatically shared with dashboards.
+6. For a dedicated birthday calendar, select the cake button beside its name and save the widget. All events from that source get a cake icon in that widget only. Local birthday calendars already use it. Expand **Household collections** below the sources to change stream selection or public sharing.
+7. Under **Integrations → Todo**, choose **Sync now** to import lists, then select lists in the Todo widget.
+8. To check renewal, sync again after the initial access token expires without signing in again. To stop access, disconnect in HomeDash and revoke the app's consent in the Microsoft account or organization's app portal. Disconnect unlinks sources and lists; it is not a token renewal action.
+
+**Calendar display:** Expand **Display options** for the agenda range, event limit, locations and private events. Existing Compact widgets still hide locations. Use **Save** in the widget editor, or **Apply to Draft** and then **Save** in the layout toolbar.
+
+**Upgrade:** Previously connected Microsoft work or school accounts stop syncing Calendar and To Do at the next token renewal. Reconnecting cannot restore these accounts. Disconnect them under **Settings → Integrations → Accounts**. For a personal account, use **Reconnect** instead to keep widget links.
+
+Migration 0040 records the consent and sign-in method. Migration 0041 adds a nullable Microsoft calendar ID and a unique account/calendar index. Existing personal sources with no ID continue syncing the default calendar. Their local names, colors and widget references are preserved.
+
+**Using the widget:** Events with notes, a meeting link or a location open a details popup in the agenda and month view. Simple reminders stay inline. **Today** follows the household date when collections are active, otherwise the browser date. As an admin, use **+** on the agenda or beside a selected day to create an event. Choose a writable Microsoft calendar configured in the widget, enter the title and times (browser time zone) or select **All day**, then **Save event**. The all-day end date is inclusive. This writes to Outlook, not a separate local calendar. Read-only calendars are excluded. Event editing and deletion stay in Outlook.
+
+#### Troubleshooting and privacy
+
+- **Not configured:** verify that the running backend received the client ID. **Invalid client / secret required:** verify the Application ID and public client toggle. **Account not supported:** verify that personal accounts are allowed and that you selected the intended account.
+- **Wrong account:** if Microsoft offers two identities for the same address, select **Personal account**, not **Work or school account**. For stale or read-only consent, use **Reconnect** with the original personal account.
+- The backend needs outbound HTTPS to `login.microsoftonline.com` and `graph.microsoft.com`; the sign-in browser needs Microsoft login access. Microsoft does not call HomeDash. Plain HTTP works without a redirect but does not encrypt your LAN session or displayed code. Prefer HTTPS on shared networks.
+- Account labels, tasks and calendar data can be private. Review dashboard visibility before sharing. Keep backups, logs, codes and screenshots private. Do not commit local environment files.
+
+Microsoft references: [registration](https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-register-app), [device authorization](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-device-code), [Graph permissions](https://learn.microsoft.com/en-us/graph/permissions-reference).
 
 ## Public Dashboard Visibility
 

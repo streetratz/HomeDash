@@ -1,0 +1,16 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 <repo>/backend
+
+ ✓ tests/integration/todoSyncMicrosoft.test.ts  (16 tests) 562ms
+ ✓ tests/integration/oauth-flow.test.ts  (19 tests) 1345ms
+ ✓ tests/integration/microsoft-calendar.test.ts  (8 tests) 123ms
+ ✓ tests/integration/todoSecurity.test.ts  (24 tests) 376ms
+ ✓ tests/integration/google-calendar.test.ts  (5 tests) 122ms
+ ✓ tests/integration/route-authz-inventory.test.ts  (10 tests) 7ms
+ ✓ tests/integration/spotify-token-refresh.test.ts  (3 tests) 121ms
+
+ Test Files  7 passed (7)
+      Tests  85 passed (85)
+   Start at  06:13:51
+   Duration  3.88s (transform 318ms, setup 248ms, collect 839ms, tests 2.66s, environment 0ms, prepare 38ms)

@@ -136,7 +136,7 @@ export function TodoConfigForm({ config, onChange }: WidgetConfigFormProps) {
 
       {/* Max items */}
       <div className="space-y-2">
-        <Label htmlFor="todo-max">Max Items</Label>
+        <Label htmlFor="todo-max">{cfg.groupByList ? 'Items per list before Show more' : 'Max Items'}</Label>
         <Input
           id="todo-max"
           type="number"
@@ -158,10 +158,9 @@ export function TodoConfigForm({ config, onChange }: WidgetConfigFormProps) {
       </div>
 
       {/* Manage Accounts (collapsible) */}
-      <details className="group rounded-md border p-3">
+      <details className="rounded-md border p-3">
         <summary className="cursor-pointer select-none text-sm font-medium text-primary hover:text-primary/80">
-          <span className="group-open:hidden">▶ Manage Accounts</span>
-          <span className="hidden group-open:inline">▼ Manage Accounts</span>
+          Manage Accounts
         </summary>
         <div className="mt-3">
           <TodoAccountManager />

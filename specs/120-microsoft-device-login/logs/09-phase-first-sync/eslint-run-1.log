@@ -1,0 +1,7 @@
+# Command: pnpm lint
+# Phase:   09 — First sync
+# Run:     1
+# Time:    2026-12-28 07:55
+# Exit:    0
+---
+$ eslint . --max-warnings=0

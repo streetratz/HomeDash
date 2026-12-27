@@ -6,7 +6,7 @@
  * opts in, private events and locations entirely.
  */
 
-import { and, gte, inArray, lte } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '../db/drizzle.js';
 import { calendarEvents, calendarSources } from '../db/schema/index.js';
@@ -77,7 +77,8 @@ export function readCalendarEvents(
       name: calendarSources.name,
     })
     .from(calendarSources)
-    .where(inArray(calendarSources.id, [...sourceIds]))
+    .where(and(inArray(calendarSources.id, [...sourceIds]),
+      or(ne(calendarSources.type, 'microsoft'), eq(calendarSources.enabled, true))))
     .all();
   if (sources.length === 0) return [];
   const sourceMap = new Map(sources.map((s) => [s.id, s]));

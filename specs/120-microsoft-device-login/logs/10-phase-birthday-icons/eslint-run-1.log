@@ -1,0 +1,4 @@
+# Command: pnpm lint
+# Time: Mon Dec 28 07:57:15 AEDT 2026
+$ eslint . --max-warnings=0
+# Exit: 0

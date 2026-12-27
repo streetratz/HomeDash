@@ -2,7 +2,8 @@
  * 004 Phase 5 (T023): Agenda view — timeline layout with date labels and event cards.
  */
 
-import { Calendar } from 'lucide-react';
+import { Cake, Calendar } from 'lucide-react';
+import { EventDetails } from './EventActions.js';
 import type { CalendarEvent, CalendarSource } from '../../state/calendarHooks.js';
 import { toCalendarDateKey } from '../../lib/calendarDates.js';
 import { collectionDateLabel } from '../../lib/collectionDates.js';
@@ -10,6 +11,7 @@ import { collectionIconComponent } from '../../lib/collectionIcons.js';
 import type { CollectionDisplay } from '../../state/collectionHooks.js';
 
 export interface AgendaViewProps {
+  birthdayIds?: ReadonlySet<string>;
   events: CalendarEvent[];
   sources: CalendarSource[];
   showLocation?: boolean;
@@ -58,7 +60,7 @@ function RailIcon({ color, icon: Icon }: { color: string; icon: typeof Calendar 
   );
 }
 
-export function AgendaView({ events, sources, showLocation = true, compact = false, hour12, collections }: AgendaViewProps) {
+export function AgendaView({ events, sources, birthdayIds, showLocation = true, compact = false, hour12, collections }: AgendaViewProps) {
   const sourceMap = new Map(sources.map((s) => [s.id, s]));
 
   if (events.length === 0 && !collections?.groups.length) {
@@ -150,10 +152,11 @@ export function AgendaView({ events, sources, showLocation = true, compact = fal
                     const source = sourceMap.get(event.sourceId);
                     const color = source?.color ?? '#3b82f6';
                     return (
-                      <li key={event.id} className={rowClass}>
-                        <RailIcon color={color} icon={Calendar} />
+                      <li key={event.id} className={`${rowClass} min-h-11`}>
+                        <RailIcon color={color} icon={birthdayIds?.has(event.sourceId) ? Cake : Calendar} />
+                        {birthdayIds?.has(event.sourceId) && <span className="sr-only">Birthday</span>}
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px] font-medium text-foreground">
+                          <p title={event.title} className="truncate text-[15px] font-medium text-foreground">
                             {event.title}
                             {source?.name && <span className="sr-only"> ({source.name})</span>}
                           </p>
@@ -162,8 +165,9 @@ export function AgendaView({ events, sources, showLocation = true, compact = fal
                           )}
                         </div>
                         <span className="shrink-0 whitespace-nowrap text-[13px] tabular-nums text-foreground/70">
-                          {event.isAllDay ? 'All Day' : formatStartTime(event.startAt, hour12, event.startTz ?? undefined)}
+                          {event.isAllDay ? 'All Day' : formatStartTime(event.startAt, hour12, source?.type === 'microsoft' ? undefined : event.startTz ?? undefined)}
                         </span>
+                        <EventDetails event={event} name={source?.name ?? event.sourceName} />
                       </li>
                     );
                   })}

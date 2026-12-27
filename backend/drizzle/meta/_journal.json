@@ -281,6 +281,20 @@
       "when": 1797864285548,
       "tag": "0039_dashboard_layout_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1798398399115,
+      "tag": "0040_thin_jazinda",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1798403663233,
+      "tag": "0041_amazing_wildside",
+      "breakpoints": true
     }
   ]
 }

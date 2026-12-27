@@ -1,0 +1,2 @@
+$ node scripts/version-state.mjs bump-main
+3.4.13

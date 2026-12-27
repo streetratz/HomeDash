@@ -1,0 +1,17 @@
+# Command: pnpm --filter frontend exec vitest run src/components/__tests__/PlaceholderConfigDialog.test.tsx
+# Time: Mon Dec 28 08:08:53 AEDT 2026
+
+ RUN  v1.6.1 <repo>/frontend
+
+stderr | src/components/__tests__/PlaceholderConfigDialog.test.tsx > PlaceholderConfigDialog draft semantics > restores the opening snapshot when canceled
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/components/__tests__/PlaceholderConfigDialog.test.tsx  (6 tests) 343ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  08:08:54
+   Duration  1.37s (transform 103ms, setup 0ms, collect 302ms, tests 343ms, environment 424ms, prepare 58ms)
+
+# Exit: 0

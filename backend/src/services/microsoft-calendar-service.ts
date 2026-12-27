@@ -3,6 +3,8 @@
  */
 
 import type { CalendarEvent } from './calendar-types.js';
+import { parseFragment, type DefaultTreeAdapterMap } from 'parse5';
+import { z } from 'zod';
 
 export type { CalendarEvent } from './calendar-types.js';
 
@@ -23,6 +25,7 @@ interface GraphEvent {
   sensitivity?: string;
   calendar?: { name?: string };
   body?: { content?: string; contentType?: string };
+  onlineMeeting?: { joinUrl?: string } | null;
 }
 
 interface GraphCalendarViewResponse {
@@ -32,17 +35,44 @@ interface GraphCalendarViewResponse {
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-/** Strip HTML tags and truncate to maxLen characters. */
-function stripHtml(html: string, maxLen: number): string {
-  // Repeat until stable so removing one tag cannot reveal another (e.g. `<scr<b>ipt>`).
-  let text = html;
-  let previous: string;
-  do {
-    previous = text;
-    text = text.replace(/<[^>]*>/g, '');
-  } while (text !== previous);
-  text = text.trim();
-  return text.length > maxLen ? text.slice(0, maxLen) : text;
+function invitationBody(html: string): string {
+  const pending: (DefaultTreeAdapterMap['childNode'] | string)[] =
+    parseFragment(html).childNodes.reverse();
+  let text = '';
+  while (pending.length && text.length < 10000) {
+    const node = pending.pop()!;
+    if (typeof node === 'string') {
+      text += node;
+    } else if ('value' in node) {
+      text += node.value.replaceAll('\u00a0', ' ');
+    } else if ('tagName' in node) {
+      if (['script', 'style', 'head', 'template', 'title'].includes(node.tagName)) continue;
+      if (['br', 'p', 'div', 'li', 'tr', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(node.tagName)) {
+        pending.push('\n');
+      }
+      if (node.tagName === 'a') {
+        const href = node.attrs.find(attr => attr.name === 'href')?.value.trim();
+        const label = node.childNodes.length === 1 ? node.childNodes[0] : undefined;
+        if (href && /^https?:\/\/\S+$/i.test(href) &&
+            !(label && 'value' in label && label.value.trim() === href)) {
+          pending.push(` ${href} `);
+        }
+      }
+      for (let i = node.childNodes.length - 1; i >= 0; i--) pending.push(node.childNodes[i]!);
+    }
+  }
+  return text;
+}
+
+function invitationText(event: GraphEvent): string | null {
+  let text = event.body?.content ?? '';
+  if (event.body?.contentType?.toLowerCase() === 'html') {
+    text = invitationBody(text);
+  }
+  text = text.trim().slice(0, 10000);
+  const join = event.onlineMeeting?.joinUrl;
+  if (join && /^https:\/\//i.test(join) && !text.includes(join)) text = `${join}\n${text}`;
+  return text || null;
 }
 
 /** Convert a Graph dateTime + timeZone to an ISO-8601 UTC string. */
@@ -63,41 +93,67 @@ function toUtcIso(dt: GraphDateTime): string {
 // ─── Public API ─────────────────────────────────────────────────────────────
 
 const MAX_PAGES = 10;
+const GRAPH = 'https://graph.microsoft.com';
+
+async function graphPage(url: string, token: string, signal: AbortSignal): Promise<unknown> {
+  if (new URL(url).origin !== GRAPH) throw new Error('Invalid Microsoft calendar page');
+  const res = await fetch(url, {
+    redirect: 'error',
+    signal,
+    headers: { Authorization: `Bearer ${token}`, Prefer: 'outlook.timezone="UTC"' },
+  });
+  if (!res.ok) throw new Error(`Microsoft Graph API error ${res.status}`);
+  return res.json();
+}
+
+const calendarPage = z.object({
+  value: z.array(z.object({
+    id: z.string().min(1).max(2048),
+    name: z.string().min(1),
+    isDefaultCalendar: z.boolean(),
+    canEdit: z.boolean().optional(),
+  })),
+  '@odata.nextLink': z.string().optional(),
+});
+
+export async function listMicrosoftCalendars(token: string) {
+  const signal = AbortSignal.timeout(15000);
+  let url: string | undefined = `${GRAPH}/v1.0/me/calendars?$select=id,name,isDefaultCalendar,canEdit&$top=100`;
+  const calendars: z.infer<typeof calendarPage>['value'] = [];
+  for (let i = 0; i < MAX_PAGES && url; i++) {
+    const page = calendarPage.parse(await graphPage(url, token, signal));
+    calendars.push(...page.value);
+    url = page['@odata.nextLink'];
+  }
+  if (url) throw new Error('Microsoft calendar list incomplete');
+  return calendars;
+}
 
 export async function fetchMicrosoftCalendarEvents(
   accessToken: string,
   startDate: string,
   endDate: string,
+  calendarId?: string | null,
 ): Promise<CalendarEvent[]> {
   const events: CalendarEvent[] = [];
+  const signal = AbortSignal.timeout(30000);
+  const path = calendarId ? `/calendars/${encodeURIComponent(calendarId)}` : '';
 
   let url: string | null =
-    `https://graph.microsoft.com/v1.0/me/calendarView` +
+    `${GRAPH}/v1.0/me${path}/calendarView` +
     `?startDateTime=${encodeURIComponent(startDate)}` +
     `&endDateTime=${encodeURIComponent(endDate)}` +
     `&$top=250` +
-    `&$select=subject,start,end,location,isAllDay,sensitivity,recurrence,calendar,body`;
+    `&$select=subject,start,end,location,isAllDay,sensitivity,recurrence,calendar,body,onlineMeeting`;
 
   for (let page = 0; page < MAX_PAGES && url; page++) {
-    const res = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Prefer: 'outlook.timezone="UTC"',
-      },
-    });
-
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`Microsoft Graph API error ${res.status}: ${text}`);
-    }
-
-    const data = (await res.json()) as GraphCalendarViewResponse;
+    const data = (await graphPage(url, accessToken, signal)) as GraphCalendarViewResponse;
 
     for (const ev of data.value) {
       events.push({
         providerEventId: ev.id,
         title: ev.subject,
-        description: ev.body?.content ? stripHtml(ev.body.content, 500) : null,
+        description: invitationText(ev),
         location: ev.location?.displayName || null,
         startAt: toUtcIso(ev.start),
         endAt: toUtcIso(ev.end),

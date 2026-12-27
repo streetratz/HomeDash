@@ -1,0 +1,15 @@
+# Command: pnpm --filter frontend exec vitest run DockerWidget TodoWidget
+# Phase:   03 — Headers
+# Run:     1
+# Time:    2026-12-28 06:59
+# Exit:    0
+---
+
+ RUN  v1.6.1 <repo>/frontend
+
+ ✓ src/components/widgets/__tests__/DockerWidget.test.tsx  (7 tests) 128ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  06:59:53
+   Duration  1.20s (transform 72ms, setup 0ms, collect 283ms, tests 128ms, environment 435ms, prepare 48ms)

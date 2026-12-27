@@ -20,7 +20,6 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import {
-  calendarSources,
   calendarBirthdays,
   placeholderWidgets,
   appWidgetInstances,
@@ -60,17 +59,10 @@ describe('additive collection migration', () => {
           updatedAt: now,
         })
         .run();
-      db.insert(calendarSources)
-        .values({
-          id: 'synthetic-source',
-          userId: 'synthetic-admin',
-          type: 'birthday_local',
-          name: 'Synthetic provider',
-          enabled: false,
-          createdAt: now,
-          updatedAt: now,
-        })
-        .run();
+      // Seed the historical schema before provider_calendar_id exists.
+      raw.prepare(`INSERT INTO calendar_sources
+        (id, user_id, type, name, enabled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+        .run('synthetic-source', 'synthetic-admin', 'birthday_local', 'Synthetic provider', 0, now, now);
       db.insert(calendarBirthdays)
         .values({
           id: 'synthetic-birthday',

@@ -4,6 +4,8 @@
  */
 
 import { refreshAccessToken } from './oauth-service.js';
+import { z } from 'zod';
+import { Errors } from '../lib/errors.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -115,6 +117,21 @@ function mapGraphTask(gt: GraphTask): MicrosoftTask {
 }
 
 // ─── Public API ─────────────────────────────────────────────────────────────
+
+export async function createMicrosoftTask(accountId: string, listId: string, title: string) {
+  const response = await graphFetch(
+    `${GRAPH_BASE}/me/todo/lists/${encodeURIComponent(listId)}/tasks`,
+    accountId,
+    {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ title }),
+    },
+  );
+  if (!response.ok) throw Errors.badRequest('Microsoft could not add the task. Check list access.');
+  return z.object({ id: z.string().min(1), title: z.string().min(1) }).parse(await response.json());
+}
 
 /**
  * Fetch all task lists for a Microsoft account.

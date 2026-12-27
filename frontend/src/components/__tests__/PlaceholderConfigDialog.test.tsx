@@ -140,6 +140,9 @@ describe('PlaceholderConfigDialog draft semantics', () => {
     openStyling();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Discarded' } });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(props.onRestorePlaceholder).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(props.onRestorePlaceholder).toHaveBeenCalledTimes(1);
 
     rerender(<PlaceholderConfigDialog {...props} open={false} />);
     rerender(<PlaceholderConfigDialog {...props} open />);

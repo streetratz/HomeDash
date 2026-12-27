@@ -1,0 +1,16 @@
+# Command: pnpm --filter frontend exec vitest run collectionCalendar CalendarSourceEditing
+# Phase:   07 — Calendars
+# Run:     1
+# Time:    2026-12-28 07:36
+# Exit:    0
+---
+
+ RUN  v1.6.1 <repo>/frontend
+
+ ✓ tests/unit/collectionCalendar.test.tsx  (8 tests) 362ms
+ ✓ src/components/settings/__tests__/CalendarSourceEditing.test.tsx  (3 tests) 171ms
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  07:36:45
+   Duration  1.24s (transform 260ms, setup 0ms, collect 729ms, tests 533ms, environment 823ms, prepare 66ms)

@@ -5,9 +5,10 @@
  * applies sorting/filtering, and renders task items with inline add.
  */
 
-import { useMemo } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { useCollapsedGroups } from '../../hooks/useCollapsedGroups.js';
 import type { WidgetDisplayProps } from './registry.js';
-import type { TodoWidgetConfig, TodoItem } from '../../types/todo.js';
+import type { TodoWidgetConfig, TodoItem, TodoList } from '../../types/todo.js';
 import {
   useTodoLists,
   useAllTodoItems,
@@ -17,7 +18,8 @@ import {
 } from '../../state/todoHooks.js';
 import { TodoTaskItem } from '../TodoTaskItem.js';
 import { TodoAddInput } from '../TodoAddInput.js';
-import { ListTodo } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff, ListTodo, Plus, X } from 'lucide-react';
+import { Button } from '../ui/button.js';
 import { WidgetState } from './WidgetState.js';
 
 const DEFAULT_CONFIG: TodoWidgetConfig = {
@@ -48,39 +50,84 @@ function sortItems(items: TodoItem[], sortBy: TodoWidgetConfig['sortBy']): TodoI
   }
 }
 
+function canAdd(list: TodoList) {
+  return list.providerType === 'local' || list.providerType === 'microsoft';
+}
+
+function TodoListSection({ list, count, collapsed, onCollapse, showCompleted, onToggle, onAdd, children }: {
+  collapsed: boolean;
+  onCollapse: () => void;
+  children: ReactNode;
+  list: TodoList;
+  count: number;
+  showCompleted: boolean;
+  onToggle: () => void;
+  onAdd: (listId: string, title: string) => Promise<TodoItem>;
+}) {
+  const [adding, setAdding] = useState(false);
+  const panelId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const action = showCompleted ? 'Hide completed' : 'Show completed';
+  return (
+    <section aria-label={list.name} className="shrink-0 border-b border-border/60 last:border-b-0 [container-type:inline-size]">
+      <div className="sticky top-0 z-10 flex items-center border-b border-border/50 bg-card">
+        <span aria-hidden className="absolute inset-y-1 left-0 w-1 rounded-full bg-primary"
+          style={list.color ? { backgroundColor: list.color } : undefined} />
+        <h3 className="min-w-0 flex-1">
+          <button type="button" aria-controls={panelId} aria-expanded={!collapsed} onClick={onCollapse}
+            className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+            <ChevronDown aria-hidden className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out motion-reduce:transition-none ${collapsed ? '-rotate-90' : ''}`} />
+            <ListTodo aria-hidden className="hidden h-4 w-4 shrink-0 text-primary [@container(min-width:19rem)]:block" />
+            <span title={list.name} className="min-w-0 flex-1 truncate font-semibold">{list.name}</span>
+            <span className="flex shrink-0 items-center gap-1 tabular-nums text-muted-foreground">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-success-fg" />
+              {count} open
+            </span>
+          </button>
+        </h3>
+        {!collapsed && <div className="flex shrink-0 items-center">
+          <Button type="button" variant="ghost" title={action} className="h-11 min-w-11 px-2 text-xs"
+            aria-label={`${action} in ${list.name}`} onClick={onToggle}>
+            {showCompleted
+              ? <EyeOff aria-hidden className="[@container(min-width:28rem)]:hidden" />
+              : <Eye aria-hidden className="[@container(min-width:28rem)]:hidden" />}
+            <span className="hidden [@container(min-width:28rem)]:inline">{action}</span>
+          </Button>
+          {canAdd(list) && (
+            <Button ref={trigger} type="button" variant="ghost" size="icon" className="h-11 w-11"
+              title={adding ? 'Close' : 'Add'}
+              aria-label={adding ? `Close add form for ${list.name}` : `Add to ${list.name}`}
+              aria-expanded={adding} onClick={() => setAdding(!adding)}>
+              {adding ? <X aria-hidden /> : <Plus aria-hidden />}
+            </Button>
+          )}
+        </div>}
+      </div>
+      <div id={panelId} hidden={collapsed}>
+        {adding && <TodoAddInput listId={list.id} listName={list.name} placeholder={`Add to ${list.name}…`}
+          onAdd={onAdd} onClose={() => { setAdding(false); trigger.current?.focus(); }} />}
+        {children}
+      </div>
+    </section>
+  );
+}
+
 export function TodoWidget({ widget }: WidgetDisplayProps) {
   const cfg: TodoWidgetConfig = { ...DEFAULT_CONFIG, ...(widget.config as Partial<TodoWidgetConfig>) };
 
   const { data: lists } = useTodoLists();
-  const { items: allItems, isLoading, isError, isRetrying, retry } = useAllTodoItems(cfg.selectedListIds, cfg.showCompleted);
+  const { collapsed, toggle } = useCollapsedGroups('todo', widget.id);
+  const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+  const { items: allItems, isLoading, isError, isRetrying, retry } = useAllTodoItems(cfg.selectedListIds, cfg.groupByList || cfg.showCompleted);
   const createItem = useCreateItem();
   const updateItem = useUpdateItem();
   const deleteItem = useDeleteItem();
 
-  const visibleItems = useMemo(() => {
-    const sorted = sortItems(allItems, cfg.sortBy);
-    return sorted.slice(0, cfg.maxItems);
-  }, [allItems, cfg.sortBy, cfg.maxItems]);
+  const [pages, setPages] = useState<Record<string, number>>({});
 
-  // Group items by list
-  const grouped = useMemo(() => {
-    if (!cfg.groupByList) return null;
-    const map = new Map<string, TodoItem[]>();
-    for (const item of visibleItems) {
-      const group = map.get(item.listId) ?? [];
-      group.push(item);
-      map.set(item.listId, group);
-    }
-    return map;
-  }, [cfg.groupByList, visibleItems]);
+  const selectedLists = (lists ?? []).filter((l) => cfg.selectedListIds.includes(l.id));
 
-  const selectedLists = useMemo(
-    () => (lists ?? []).filter((l) => cfg.selectedListIds.includes(l.id)),
-    [lists, cfg.selectedListIds],
-  );
-
-  // Local lists that support inline add
-  const localLists = selectedLists.filter((l) => l.providerType === 'local');
+  const writableLists = selectedLists.filter(canAdd);
 
   function handleToggle(id: string, completed: boolean) {
     updateItem.mutate({ id, completed });
@@ -91,7 +138,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
   }
 
   function handleAdd(listId: string, title: string) {
-    createItem.mutate({ listId, title });
+    return createItem.mutateAsync({ listId, title });
   }
 
   if (cfg.selectedListIds.length === 0) {
@@ -122,27 +169,34 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
   }
 
   // ── Grouped view ────────────────────────────────────────────────────────
-  if (grouped) {
+  if (cfg.groupByList) {
+    const grouped = new Map<string, TodoItem[]>();
+    for (const item of allItems) {
+      if (item.completed && !(overrides[item.listId] ?? cfg.showCompleted)) continue;
+      const group = grouped.get(item.listId) ?? [];
+      group.push(item);
+      grouped.set(item.listId, group);
+    }
     return (
-      <div className="flex h-full flex-col overflow-y-auto p-1">
+      <div className="flex h-full flex-col overflow-y-auto bg-card/50 px-1 pb-1">
         {selectedLists.map((list) => {
-          const listItems = grouped.get(list.id) ?? [];
+          const items = grouped.get(list.id) ?? [];
+          const limit = (pages[list.id] ?? 1) * cfg.maxItems;
+          const listItems = collapsed.has(list.id) ? [] : sortItems(items, cfg.sortBy)
+            .sort((a, b) => a.completed - b.completed)
+            .slice(0, limit);
+          const remaining = items.length - limit;
           return (
-            <div key={list.id} className="mb-2">
-              <div className="flex items-center gap-2 px-2 py-1">
-                {list.color && (
-                  <span
-                    className="inline-block h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: list.color }}
-                  />
-                )}
-                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {list.name}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {listItems.filter((i) => i.completed === 0).length}
-                </span>
-              </div>
+            <TodoListSection key={list.id} list={list}
+                collapsed={collapsed.has(list.id)}
+                onCollapse={() => toggle(list.id)}
+                count={items.filter(item => !item.completed).length}
+                showCompleted={overrides[list.id] ?? cfg.showCompleted}
+                onToggle={() => {
+                  setOverrides(prev => ({ ...prev, [list.id]: !(prev[list.id] ?? cfg.showCompleted) }));
+                  setPages(prev => ({ ...prev, [list.id]: 1 }));
+                }}
+                onAdd={handleAdd}>
               {listItems.map((item) => (
                 <TodoTaskItem
                   key={item.id}
@@ -151,24 +205,24 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
                   onDelete={handleDelete}
                 />
               ))}
-              {list.providerType === 'local' && (
-                <TodoAddInput listId={list.id} listName={list.name} onAdd={handleAdd} />
+              {remaining > 0 && (
+                <Button type="button" variant="ghost" className="min-h-11 w-full text-xs"
+                  onClick={() => setPages(prev => ({ ...prev, [list.id]: (prev[list.id] ?? 1) + 1 }))}>
+                  Show more ({remaining} remaining)
+                  <span className="sr-only"> in {list.name}</span>
+                </Button>
               )}
-            </div>
+            </TodoListSection>
           );
         })}
-        {allItems.length > cfg.maxItems && (
-          <div className="px-2 py-1 text-xs text-muted-foreground">
-            +{allItems.length - cfg.maxItems} more
-          </div>
-        )}
       </div>
     );
   }
 
   // ── Flat view ───────────────────────────────────────────────────────────
+  const visibleItems = sortItems(allItems, cfg.sortBy).slice(0, cfg.maxItems);
   return (
-    <div className="flex h-full flex-col overflow-y-auto p-1">
+    <div className="flex h-full flex-col overflow-y-auto bg-card/50 p-1">
       {visibleItems.length === 0 && (
         <WidgetState kind="empty" icon={ListTodo} message="No tasks yet" className="flex-1" />
       )}
@@ -188,12 +242,12 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
           +{allItems.length - cfg.maxItems} more
         </div>
       )}
-      {localLists.length >= 1 && localLists.map((l) => (
+      {writableLists.map((l) => (
         <TodoAddInput
           key={l.id}
           listId={l.id}
           listName={l.name}
-          placeholder={localLists.length > 1 ? `Add to ${l.name}…` : 'Add a task…'}
+          placeholder={writableLists.length > 1 ? `Add to ${l.name}…` : 'Add a task…'}
           onAdd={handleAdd}
         />
       ))}

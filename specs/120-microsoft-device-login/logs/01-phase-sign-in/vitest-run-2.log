@@ -1,0 +1,12 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 <repo>/backend
+
+ ✓ tests/integration/oauth-flow.test.ts  (19 tests) 1223ms
+ ✓ tests/integration/route-authz-inventory.test.ts  (10 tests) 7ms
+ ✓ tests/integration/spotify-token-refresh.test.ts  (3 tests) 125ms
+
+ Test Files  3 passed (3)
+      Tests  32 passed (32)
+   Start at  06:10:40
+   Duration  2.36s (transform 304ms, setup 227ms, collect 647ms, tests 1.35s, environment 0ms, prepare 28ms)

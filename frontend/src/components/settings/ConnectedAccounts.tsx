@@ -5,6 +5,7 @@
  */
 
 import { toast } from 'sonner';
+import { MicrosoftConnect } from './MicrosoftConnect.js';
 import { Button } from '../ui/button.js';
 import { Badge } from '../ui/badge.js';
 import {
@@ -32,19 +33,18 @@ const PROVIDER_LABELS: Record<string, string> = {
 };
 
 const PROVIDER_DESCRIPTIONS: Record<string, string> = {
-  microsoft: 'Calendar sync & events',
+  microsoft: 'Calendar and To Do',
   google: 'Calendar sync & events',
   spotify: 'Now playing & playback control',
 };
 
 const PROVIDER_SETUP_HINTS: Record<string, string> = {
-  microsoft: 'Not configured — requires server environment variables',
+  microsoft: 'Set MICROSOFT_CLIENT_ID on the server to enable Calendar and To Do.',
   google: 'Not configured — requires server environment variables',
   spotify: 'Not configured — set up credentials in the Spotify panel',
 };
 
 const PROVIDER_CONNECT_URLS: Record<string, string> = {
-  microsoft: '/api/auth/oauth/microsoft',
   google: '/api/auth/oauth/google',
   spotify: '/api/spotify/login',
 };
@@ -99,9 +99,9 @@ export function ConnectedAccounts() {
       {accounts.map((account) => (
         <div
           key={account.id}
-          className="flex items-center justify-between gap-3 rounded-md border border-border p-3"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"
         >
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 basis-full sm:flex-1">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium">
                 {PROVIDER_LABELS[account.provider] ?? account.provider}
@@ -118,8 +118,14 @@ export function ConnectedAccounts() {
             {account.status === 'error' && account.lastError && (
               <p className="mt-0.5 truncate text-xs text-danger-fg">{account.lastError}</p>
             )}
+            {account.provider === 'microsoft' && !['calendars.readwrite', 'tasks.readwrite'].every(
+              scope => account.grantedScopes?.toLowerCase().split(' ').includes(scope)
+            ) && <p className="text-sm">Reconnect to confirm Calendar and To Do write access.</p>}
           </div>
 
+          {account.provider === 'microsoft' && providers?.microsoft && (
+            <MicrosoftConnect accountId={account.id} label="Reconnect" />
+          )}
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="outline" size="sm" disabled={deleteMutation.isPending}>
@@ -130,7 +136,7 @@ export function ConnectedAccounts() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Disconnect {PROVIDER_LABELS[account.provider] ?? account.provider}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will remove the account connection. You can reconnect later.
+                  This removes the connection and unlinks associated calendars and lists.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -164,7 +170,9 @@ export function ConnectedAccounts() {
                       : PROVIDER_SETUP_HINTS[provider] ?? 'Not configured'}
                   </p>
                 </div>
-                {isConfigured ? (
+                {isConfigured && provider === 'microsoft' ? (
+                  <MicrosoftConnect label="Connect Microsoft" />
+                ) : isConfigured ? (
                   <Button
                     variant="outline"
                     size="sm"

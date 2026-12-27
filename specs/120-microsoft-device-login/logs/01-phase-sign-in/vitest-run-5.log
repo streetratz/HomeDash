@@ -1,0 +1,10 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 <repo>/backend
+
+ ✓ tests/integration/oauth-flow.test.ts  (20 tests) 1509ms
+
+ Test Files  1 passed (1)
+      Tests  20 passed (20)
+   Start at  06:43:17
+   Duration  2.55s (transform 329ms, setup 237ms, collect 651ms, tests 1.51s, environment 0ms, prepare 43ms)

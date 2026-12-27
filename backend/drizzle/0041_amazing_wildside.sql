@@ -1,0 +1,2 @@
+ALTER TABLE `calendar_sources` ADD `provider_calendar_id` text;--> statement-breakpoint
+CREATE UNIQUE INDEX `calendar_sources_account_calendar_idx` ON `calendar_sources` (`oauth_account_id`,`provider_calendar_id`);

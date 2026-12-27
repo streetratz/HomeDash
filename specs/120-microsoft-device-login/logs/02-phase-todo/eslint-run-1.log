@@ -1,0 +1,34 @@
+# Command: pnpm lint
+# Phase:   02 — Todo list controls
+# Run:     1
+# Time:    2026-12-28 06:55
+# Exit:    1
+---
+$ eslint . --max-warnings=0
+
+<repo>/frontend/src/components/TodoAddInput.tsx
+  61:16  error  Promise-returning function provided to attribute where a void return was expected  @typescript-eslint/no-misused-promises
+
+<repo>/frontend/src/components/widgets/TodoWidget.tsx
+  124:25  error  Compilation Skipped: Existing memoization could not be preserved
+
+React Compiler has skipped optimizing this component because the existing manual memoization could not be preserved. This value was memoized in source but not in compilation output.
+
+<repo>/frontend/src/components/widgets/TodoWidget.tsx:124:25
+  122 |   }, [cfg.groupByList, visibleItems]);
+  123 |
+> 124 |   const selectedLists = useMemo(
+      |                         ^^^^^^^^
+> 125 |     () => (lists ?? []).filter((l) => cfg.selectedListIds.includes(l.id)),
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 126 |     [lists, cfg.selectedListIds],
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+> 127 |   );
+      | ^^^^ Could not preserve existing memoization
+  128 |
+  129 |   const writableLists = selectedLists.filter(canAdd);
+  130 |  react-hooks/preserve-manual-memoization
+
+✖ 2 problems (2 errors, 0 warnings)
+
+[ELIFECYCLE] Command failed with exit code 1.

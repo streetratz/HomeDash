@@ -7,6 +7,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi, beforeEach } from 'vitest';
 import {
   createTestApp,
+  csrfHeader,
   type TestApp,
 } from '../helpers/http.js';
 import { getDb } from '../../src/db/drizzle.js';
@@ -146,6 +147,27 @@ describe('fetchMicrosoftCalendarEvents', () => {
     expect(result[0]!.startTz).toBe('UTC');
   });
 
+  it('preserves hidden web destinations and the meeting URL as plain text', async () => {
+    const event = makeGraphEvent({
+      body: { contentType: 'html', content: '<p>Read&nbsp;<a href="https://example.org/doc?a=1&amp;b=2">notes</a></p>' },
+      onlineMeeting: { joinUrl: 'https://teams.microsoft.com/meet/fixture' },
+    });
+    globalThis.fetch = vi.fn().mockResolvedValue(mockGraphResponse([event]));
+    const { fetchMicrosoftCalendarEvents } = await import('../../src/services/microsoft-calendar-service.js');
+    const [result] = await fetchMicrosoftCalendarEvents('token', '2024-06-01', '2024-07-01');
+    expect(result?.description).toBe('https://teams.microsoft.com/meet/fixture\nRead notes https://example.org/doc?a=1&b=2');
+  });
+
+  it('reads visible invitation text without styles, scripts or non-web destinations', async () => {
+    const event = makeGraphEvent({
+      body: { contentType: 'html', content: '<style>hidden</style><p title="A > B">Room &#65;<br><a href="mailto:test@example.org">Email</a></p><script>ignored</script>' },
+    });
+    globalThis.fetch = vi.fn().mockResolvedValue(mockGraphResponse([event]));
+    const { fetchMicrosoftCalendarEvents } = await import('../../src/services/microsoft-calendar-service.js');
+    const [result] = await fetchMicrosoftCalendarEvents('token', '2024-06-01', '2024-07-01');
+    expect(result?.description).toBe('Room A\nEmail');
+  });
+
   it('follows @odata.nextLink for pagination', async () => {
     const page1Event = makeGraphEvent({ id: 'evt-page1' });
     const page2Event = makeGraphEvent({ id: 'evt-page2', subject: 'Page 2 Event' });
@@ -228,6 +250,96 @@ describe('syncSource (Microsoft)', () => {
 
   beforeEach(() => {
     globalThis.fetch = originalFetch;
+  });
+
+  it('protects calendar selection, preserves default links and syncs the chosen calendar only', async () => {
+    const userId = getUserId();
+    const account = createOAuthAccount(userId);
+    const original = createCalendarSource(userId, account);
+    const path = `/api/admin/calendar/microsoft/${account}`;
+    const login = await testApp.request.post('/api/auth/login')
+      .send({ username: 'admin', password: 'supersecurepass1' });
+    const cookie = login.headers['set-cookie']!;
+    const headers = csrfHeader(login.body.csrfToken as string);
+    const calendars = [
+      { id: 'main', name: 'Calendar', isDefaultCalendar: true },
+      { id: 'other/+', name: 'Shared', isDefaultCalendar: false },
+    ];
+    const graph = vi.fn().mockImplementation(() => Promise.resolve(mockGraphResponse(calendars)));
+    globalThis.fetch = graph;
+    expect((await testApp.request.get(path)).status).toBe(401);
+    expect((await testApp.request.put(path).set('Cookie', cookie).send([])).status).toBe(403);
+    const { microsoftCalendars } = await import('../../src/services/microsoft-calendar-selection.js');
+    await expect(microsoftCalendars(crypto.randomUUID(), account)).rejects.toThrow('account not found');
+    expect(graph).not.toHaveBeenCalled();
+    graph.mockResolvedValueOnce(mockGraphResponse([calendars[0]], 'https://graph.microsoft.com/next'))
+      .mockResolvedValueOnce(mockGraphResponse([calendars[1]]));
+    const result = await testApp.request.get(path).set('Cookie', cookie);
+    expect(result.body).toMatchObject([
+      { id: 'main', enabled: true, sourceId: original, name: 'Test Microsoft Calendar' },
+      { id: 'other/+', enabled: false, name: 'Shared' },
+    ]);
+    const save = (changes: unknown[]) => testApp.request.put(path).set('Cookie', cookie).set(headers).send(changes);
+    const main = { id: 'main', enabled: false, name: 'Personal' };
+    const other = { id: 'other/+', enabled: true, name: 'Family' };
+    const sources = () => getDb().select().from(calendarSources).where(eq(calendarSources.oauthAccountId, account)).all();
+    expect((await save([main, { ...other, id: 'not-available' }])).status).toBe(409);
+    expect(sources()[0]?.enabled).toBe(true);
+    graph.mockResolvedValueOnce(mockGraphResponse(calendars))
+      .mockResolvedValueOnce(mockGraphResponse([makeGraphEvent({ isAllDay: true })]));
+    expect((await save([main, other])).status).toBe(204);
+    expect(graph).toHaveBeenLastCalledWith(expect.stringContaining('/me/calendars/other%2F%2B/calendarView?'), expect.anything());
+    graph.mockClear();
+    expect((await save([other])).status).toBe(204);
+    expect(graph).toHaveBeenCalledTimes(1);
+    expect(sources()).toHaveLength(2);
+    expect(sources().find(s => s.id === original)).toMatchObject({ enabled: false, name: 'Personal' });
+    const selected = sources().find(s => s.name === 'Family')!;
+    expect(selected.lastSyncAt).not.toBeNull();
+    const events = () => testApp.request.get('/api/user/calendar/events').set('Cookie', cookie)
+      .query({ sourceIds: selected.id, from: '2024-06-01T00:00:00Z', to: '2024-07-01T00:00:00Z' });
+    expect((await events()).body).toMatchObject([{ sourceName: 'Family' }]);
+    expect((await save([{ ...other, enabled: false }])).status).toBe(204);
+    expect((await events()).body).toEqual([]);
+    graph.mockResolvedValueOnce(mockGraphResponse(calendars))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }));
+    expect((await save([other])).body).toEqual({ failed: 1 });
+    expect(sources().find(s => s.id === selected.id)).toMatchObject({ enabled: true, lastSyncAt: null });
+  });
+
+  it('checks ownership, grant, dates and CSRF before creating on the selected calendar', async () => {
+    const userId = getUserId();
+    const account = createOAuthAccount(userId);
+    const id = createCalendarSource(userId, account);
+    const db = getDb();
+    db.update(calendarSources).set({ providerCalendarId: 'selected/+' }).where(eq(calendarSources.id, id)).run();
+    const input = { transactionId: crypto.randomUUID(), title: 'Appointment', location: 'Office',
+      description: 'Notes', startAt: '2026-12-01T02:00:00Z', endAt: '2026-12-01T03:00:00Z', isAllDay: false };
+    const path = `/api/admin/calendar/sources/${id}/events`;
+    const login = await testApp.request.post('/api/auth/login')
+      .send({ username: 'admin', password: 'supersecurepass1' });
+    const cookie = login.headers['set-cookie']!;
+    const post = (body = input) => testApp.request.post(path).set('Cookie', cookie)
+      .set(csrfHeader(login.body.csrfToken as string)).send(body);
+    const graph = vi.fn();
+    globalThis.fetch = graph;
+    expect((await testApp.request.post(path).send(input)).status).toBe(401);
+    expect((await testApp.request.post(path).set('Cookie', cookie).send(input)).status).toBe(403);
+    expect((await post()).status).toBe(403);
+    db.update(oauthAccounts).set({ grantedScopes: 'Calendars.ReadWrite' }).where(eq(oauthAccounts.id, account)).run();
+    const { createMicrosoftEvent } = await import('../../src/services/microsoft-calendar-create.js');
+    await expect(createMicrosoftEvent(crypto.randomUUID(), id, input)).rejects.toThrow('unavailable');
+    expect((await post({ ...input, endAt: input.startAt })).status).toBe(422);
+    expect(graph).not.toHaveBeenCalled();
+    const cached = () => db.select().from(calendarEvents).where(eq(calendarEvents.sourceId, id)).all();
+    graph.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    expect((await post()).status).toBe(400);
+    expect(cached()).toHaveLength(0);
+    graph.mockResolvedValueOnce(Response.json({ id: 'new-event' }, { status: 201 }));
+    expect((await post()).status).toBe(201);
+    expect(graph).toHaveBeenLastCalledWith('https://graph.microsoft.com/v1.0/me/calendars/selected%2F%2B/events',
+      expect.objectContaining({ method: 'POST', body: expect.stringContaining(input.transactionId) }));
+    expect(cached()).toMatchObject([{ providerEventId: 'new-event', title: input.title }]);
   });
 
   it('upserts new events into DB', async () => {
