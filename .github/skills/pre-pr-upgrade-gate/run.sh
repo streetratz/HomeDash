@@ -75,6 +75,10 @@ case "$RUNTIME" in
     ;;
 esac
 
+if [[ -n "${NPM_REGISTRY:-}" ]]; then
+  BUILD_FLAGS+=(--build-arg "NPM_REGISTRY=$NPM_REGISTRY")
+fi
+
 cleanup() {
   "$RUNTIME" rm -f "$BASE_CONTAINER" "$CANDIDATE_CONTAINER" >/dev/null 2>&1 || true
   "$RUNTIME" volume rm "$VOLUME_NAME" >/dev/null 2>&1 || true

@@ -8,12 +8,8 @@ RUN apk add --no-cache python3 make g++
 
 WORKDIR /app
 
-# Registry configuration must land before any install. It goes to the user
-# config because npm ignores a project-level .npmrc in global mode; pnpm reads
-# the same file. corepack honours neither, so pnpm is installed with npm.
-# The default is the feed proxy (networks here block registry.npmjs.org); CI
-# builds override it with --build-arg NPM_REGISTRY=https://registry.npmjs.org/.
-ARG NPM_REGISTRY=https://packagefeedproxy.microsoft.io/npm/
+# Override for local builds without changing the repository registry.
+ARG NPM_REGISTRY=https://registry.npmjs.org/
 COPY .npmrc /root/.npmrc
 RUN npm config set registry "$NPM_REGISTRY" && npm install -g pnpm@11.1.3
 
