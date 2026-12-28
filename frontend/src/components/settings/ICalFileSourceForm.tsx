@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { FileUp } from 'lucide-react';
 import { toast } from 'sonner';
+import { DraftBoundary, LocalDraft } from './SettingsDraft.js';
 import {
   useImportCalendarFile,
   useUpdateCalendarSource,
@@ -30,9 +31,11 @@ interface ICalFileSourceFormProps {
 function ICalFileSourceFormFields({
   editSource,
   onClose,
+  cancel,
 }: {
   editSource?: CalendarSource | undefined;
   onClose: () => void;
+  cancel: () => void;
 }) {
   const importMutation = useImportCalendarFile();
   const updateMutation = useUpdateCalendarSource();
@@ -165,7 +168,11 @@ function ICalFileSourceFormFields({
       </div>
 
       <DialogFooter>
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
+        {(name !== (editSource?.name ?? '') || color !== (editSource?.color ?? '#3b82f6') ||
+          file !== null) && (
+          <LocalDraft />
+        )}
+        <Button variant="outline" onClick={cancel} disabled={isPending}>
           Cancel
         </Button>
         <Button onClick={handleSubmit} disabled={isPending || (!editSource && !file)}>
@@ -180,7 +187,9 @@ export function ICalFileSourceForm({ open, onOpenChange, editSource }: ICalFileS
   const formKey = `${open}-${editSource?.id ?? 'new'}`;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <DraftBoundary close={() => onOpenChange(false)}>
+    {(cancel) => (
+    <Dialog open={open} onOpenChange={(next) => next ? onOpenChange(true) : cancel()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
@@ -194,10 +203,13 @@ export function ICalFileSourceForm({ open, onOpenChange, editSource }: ICalFileS
         </DialogHeader>
         <ICalFileSourceFormFields
           key={formKey}
+          cancel={cancel}
           editSource={editSource}
           onClose={() => onOpenChange(false)}
         />
       </DialogContent>
     </Dialog>
+    )}
+    </DraftBoundary>
   );
 }

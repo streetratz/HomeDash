@@ -1,0 +1,26 @@
+# Command: pnpm --filter frontend exec vitest run CalendarSourceEditing useOverlayParam PlaceholderConfigDialog AppShortcutsWidget
+# Phase:   01 — Settings
+# Run:     4
+# Time:    2026-12-28 10:20
+# Exit:    0
+---
+
+ RUN  v1.6.1 <repo>/frontend
+
+stderr | src/lib/__tests__/useOverlayParam.test.tsx > useOverlayParam > opens with a new history entry so Back closes it and stays on the page
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/lib/__tests__/useOverlayParam.test.tsx  (3 tests) 12ms
+ ✓ src/components/widgets/__tests__/AppShortcutsWidget.test.tsx  (7 tests) 163ms
+ ✓ src/components/settings/__tests__/CalendarSourceEditing.test.tsx  (3 tests) 174ms
+stderr | src/components/__tests__/PlaceholderConfigDialog.test.tsx > PlaceholderConfigDialog draft semantics > restores the opening snapshot when canceled
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/components/__tests__/PlaceholderConfigDialog.test.tsx  (6 tests) 332ms
+
+ Test Files  4 passed (4)
+      Tests  19 passed (19)
+   Start at  10:20:52
+   Duration  1.41s (transform 295ms, setup 0ms, collect 1.06s, tests 681ms, environment 1.78s, prepare 230ms)

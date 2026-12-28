@@ -5,6 +5,7 @@
  */
 
 import { type ReactNode, useState, useCallback } from 'react';
+import { SettingsDraft, useDraftClose } from './SettingsDraft.js';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   Shield,
@@ -154,7 +155,7 @@ function PiholePanel() {
             DNS-level ad blocking and network monitoring
           </p>
         </div>
-        <Button size="sm" variant="outline" onClick={() => setShowForm('new')}>
+        <Button size="sm" variant="outline" disabled={!!showForm} onClick={() => setShowForm('new')}>
           <Plus className="mr-1.5 h-3.5 w-3.5" />
           Add
         </Button>
@@ -165,7 +166,7 @@ function PiholePanel() {
           <PiholeConnectionRow
             key={conn.id}
             connection={conn}
-            onEdit={() => setShowForm(conn.id)}
+            onEdit={showForm ? undefined : () => setShowForm(conn.id)}
           />
         ))}
 
@@ -196,7 +197,7 @@ function PiholeConnectionRow({
   onEdit,
 }: {
   connection: PiholeConnection;
-  onEdit: () => void;
+  onEdit: (() => void) | undefined;
 }) {
   const deleteMutation = useDeletePiholeConnection();
   const testMutation = useTestPiholeConnection();
@@ -263,6 +264,7 @@ function PiholeConnectionRow({
           size="icon"
           className="h-11 w-11 sm:h-9 sm:w-9"
           onClick={onEdit}
+          disabled={!onEdit}
           title="Edit"
           aria-label={`Edit ${connection.name}`}
         >
@@ -326,6 +328,14 @@ function SpotifyPanel() {
   const origin = window.location.origin;
   const safeOrigin = origin.replace('://localhost', '://127.0.0.1');
   const defaultRedirect = `${safeOrigin}/api/spotify/callback`;
+  function clearCredentials() {
+    setShowForm(false);
+    setClientId('');
+    setClientSecret('');
+    setRedirectUri('');
+  }
+  const credentialsDirty = Boolean(clientId || clientSecret || redirectUri);
+  const credentials = useDraftClose(credentialsDirty, clearCredentials);
 
   const saveConfig = useMutation({
     mutationFn: () =>
@@ -337,8 +347,7 @@ function SpotifyPanel() {
     onSuccess: () => {
       toast.success('Spotify credentials saved');
       void queryClient.invalidateQueries({ queryKey: ['spotify', 'config'] });
-      setShowForm(false);
-      setClientSecret('');
+      clearCredentials();
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -442,6 +451,8 @@ function SpotifyPanel() {
                   <code className="rounded bg-muted px-1">localhost</code> is not allowed.
                 </p>
               </div>
+              {credentialsDirty && <SettingsDraft reset={clearCredentials} />}
+              {credentials.prompt}
               <div className="flex gap-2">
                 <Button
                   size="sm"
@@ -452,7 +463,7 @@ function SpotifyPanel() {
                   Save Credentials
                 </Button>
                 {showForm && (
-                  <Button variant="ghost" size="sm" onClick={() => setShowForm(false)}>
+                  <Button variant="ghost" size="sm" onClick={credentials.requestClose}>
                     Cancel
                   </Button>
                 )}
@@ -541,6 +552,11 @@ function SonosPanel() {
   const updateLabels = useUpdateServiceLabels();
 
   const [editingLabels, setEditingLabels] = useState<Record<string, string> | null>(null);
+  const labelsDirty = Object.entries(editingLabels ?? {}).some(
+    ([key, value]) => value.trim() !== (labelsData?.labels[key] ?? ''),
+  );
+  const cancelLabels = () => setEditingLabels(null);
+  const labelDraft = useDraftClose(labelsDirty, cancelLabels);
 
   return (
     <div className="space-y-4">
@@ -721,7 +737,9 @@ function SonosPanel() {
                   </p>
                 )}
                 {editingLabels && (
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {labelsDirty && <SettingsDraft reset={cancelLabels} />}
+                    {labelDraft.prompt}
                     <Button
                       size="sm"
                       onClick={() => {
@@ -743,7 +761,7 @@ function SonosPanel() {
                       )}
                       Save Labels
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setEditingLabels(null)}>
+                    <Button size="sm" variant="ghost" onClick={labelDraft.requestClose}>
                       Cancel
                     </Button>
                   </div>
@@ -835,7 +853,7 @@ function DockerPanel() {
           <h3 className="text-lg font-medium">Docker</h3>
           <p className="text-sm text-muted-foreground">Container management and monitoring</p>
         </div>
-        <Button size="sm" variant="outline" onClick={() => setShowForm('new')}>
+        <Button size="sm" variant="outline" disabled={!!showForm} onClick={() => setShowForm('new')}>
           <Plus className="mr-1.5 h-3.5 w-3.5" />
           Add
         </Button>
@@ -846,7 +864,7 @@ function DockerPanel() {
           <DockerConnectionRow
             key={conn.id}
             connection={conn}
-            onEdit={() => setShowForm(conn.id)}
+            onEdit={showForm ? undefined : () => setShowForm(conn.id)}
           />
         ))}
 
@@ -877,7 +895,7 @@ function DockerConnectionRow({
   onEdit,
 }: {
   connection: DockerConnection;
-  onEdit: () => void;
+  onEdit: (() => void) | undefined;
 }) {
   const deleteMutation = useDeleteDockerConnection();
   const testMutation = useTestDockerConnection();
@@ -944,6 +962,7 @@ function DockerConnectionRow({
           size="icon"
           className="h-11 w-11 sm:h-9 sm:w-9"
           onClick={onEdit}
+          disabled={!onEdit}
           title="Edit"
           aria-label={`Edit ${connection.name}`}
         >
@@ -1213,6 +1232,10 @@ function PhotoSourcesPanel() {
 
           <div className="space-y-2 rounded-md border border-dashed border-border/60 p-3">
             <p className="text-sm font-medium">Add folder source</p>
+            {(newName || newPath) && <SettingsDraft reset={() => {
+              setNewName('');
+              setNewPath('');
+            }} />}
             <p className="text-xs text-muted-foreground">
               Browse mounted folders or enter a path manually.
             </p>

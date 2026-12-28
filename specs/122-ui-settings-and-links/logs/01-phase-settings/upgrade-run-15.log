@@ -1,0 +1,9 @@
+# Command: CONTAINER_RUNTIME=podman bash .github/skills/pre-pr-upgrade-gate/run.sh --backup <local-backup>
+# Phase:   01 — Settings
+# Run:     15
+# Time:    2026-12-28 12:45
+# Exit:    0
+---
+Building baseline image from main...
+Building candidate image from current worktree...
+Upgrade gate passed: migrations 42 -> 42; 31 tables preserved; 0 FK violations.

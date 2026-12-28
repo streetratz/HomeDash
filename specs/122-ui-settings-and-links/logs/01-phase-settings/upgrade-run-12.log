@@ -1,0 +1,10 @@
+# Command: CONTAINER_RUNTIME=podman pnpm test:upgrade
+# Phase:   01 — Settings
+# Run:     12
+# Time:    2026-12-28 12:41
+# Exit:    125
+---
+$ bash .github/skills/pre-pr-upgrade-gate/run.sh
+Building baseline image from main...
+Error: no Containerfile or Dockerfile specified or found in context directory, <temporary-directory> no such file or directory
+[ELIFECYCLE] Command failed with exit code 125.

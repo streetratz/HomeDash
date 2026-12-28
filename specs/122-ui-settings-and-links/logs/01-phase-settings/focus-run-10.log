@@ -1,0 +1,12 @@
+# Command: node --input-type=module (Links and focus probe)
+# Phase:   01 — Settings
+# Run:     10
+# Time:    2026-12-28 12:43
+# Exit:    0
+---
+360 44 px; close ring and Escape focus return passed
+390 44 px; close ring and Escape focus return passed
+768 44 px; close ring and Escape focus return passed
+1024 32 px; close ring and Escape focus return passed
+1440 32 px; close ring and Escape focus return passed
+1920 32 px; close ring and Escape focus return passed

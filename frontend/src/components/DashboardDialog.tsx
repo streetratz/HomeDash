@@ -7,6 +7,7 @@
  */
 
 import { useState } from 'react';
+import { SettingsDraft, useDraftClose } from './settings/SettingsDraft.js';
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,9 @@ export interface DashboardDialogSubmitData {
 }
 
 interface DashboardDialogProps {
+  saved?: () => boolean;
+  cancelClose?: () => void;
+  returnFocus?: React.RefObject<HTMLButtonElement>;
   /** If provided, dialog is in edit mode for this dashboard */
   dashboard?: DashboardListItem | null;
   open: boolean;
@@ -51,6 +55,9 @@ interface DashboardDialogProps {
 }
 
 export function DashboardDialog({
+  saved,
+  cancelClose,
+  returnFocus,
   dashboard,
   open,
   onOpenChange,
@@ -86,6 +93,16 @@ export function DashboardDialog({
     setPrevId(null);
   }
 
+  const dirty = open && (name !== (dashboard?.name ?? '') ||
+    applicability !== (dashboard?.applicability ?? 'both') ||
+    layoutMode !== (dashboard?.layoutMode ?? 'fit') ||
+    bgType !== (dashboard?.backgroundType ?? 'solid') ||
+    bgColor !== (dashboard?.backgroundColor ?? null) ||
+    bgAssetId !== (dashboard?.backgroundAssetId ?? null) ||
+    bgDisplayMode !== (dashboard?.backgroundDisplayMode ?? null));
+  const close = () => onOpenChange(false);
+  const { requestClose, prompt } = useDraftClose(isEdit && dirty, close);
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = name.trim();
@@ -105,8 +122,13 @@ export function DashboardDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
+    <Dialog open={open} onOpenChange={(next) => next ? onOpenChange(true) : requestClose()}>
+      <DialogContent className="sm:max-w-[480px]" onCloseAutoFocus={(event) => {
+        const trigger = returnFocus?.current;
+        if (!trigger?.getClientRects().length) return;
+        event.preventDefault();
+        trigger.focus();
+      }}>
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Dashboard' : 'Create Dashboard'}</DialogTitle>
         </DialogHeader>
@@ -178,7 +200,10 @@ export function DashboardDialog({
           )}
 
           <DialogFooter className="pt-2">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            {dirty && <SettingsDraft overlay={isEdit ? undefined : 'dialog'} saved={saved}
+              keep={cancelClose} reset={isEdit ? close : () => setPrevId(null)} />}
+            {prompt}
+            <Button type="button" variant="ghost" onClick={requestClose}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || !name.trim()}>

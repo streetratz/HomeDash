@@ -1,0 +1,20 @@
+# Command: Focused dialog and Links unit tests
+# Phase:   01 — Settings
+# Run:     1
+# Time:    2026-12-28 12:40
+# Exit:    0
+---
+
+ RUN  v1.6.1 <repo>/frontend
+
+ ✓ src/components/widgets/__tests__/AppShortcutsWidget.test.tsx  (7 tests) 147ms
+stderr | src/components/__tests__/PlaceholderConfigDialog.test.tsx > PlaceholderConfigDialog draft semantics > restores the opening snapshot when canceled
+⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ ✓ src/components/__tests__/PlaceholderConfigDialog.test.tsx  (6 tests) 289ms
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  10:05:47
+   Duration  1.43s (transform 145ms, setup 0ms, collect 506ms, tests 436ms, environment 941ms, prepare 97ms)

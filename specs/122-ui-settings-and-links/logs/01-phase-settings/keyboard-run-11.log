@@ -1,0 +1,24 @@
+# Command: node --input-type=module (DOM focus probe)
+# Phase:   01 — Settings
+# Run:     11
+# Time:    2026-12-28 12:44
+# Exit:    0
+---
+m390 users 12 distinct stops; 0 stalled tabs
+m360 users 12 distinct stops; 0 stalled tabs
+m360 links 10 distinct stops; 0 stalled tabs
+t768 users 13 distinct stops; 0 stalled tabs
+m390 links 10 distinct stops; 0 stalled tabs
+t768 links 13 distinct stops; 0 stalled tabs
+d1024 jobs 20 distinct stops; 0 stalled tabs
+d1024 users 20 distinct stops; 0 stalled tabs
+d1024 branding 22 distinct stops; 0 stalled tabs
+d1440 jobs 20 distinct stops; 0 stalled tabs
+d1440 branding 22 distinct stops; 0 stalled tabs
+d1024 links 12 distinct stops; 0 stalled tabs
+d1440 users 20 distinct stops; 0 stalled tabs
+d1920 branding 22 distinct stops; 0 stalled tabs
+d1440 links 12 distinct stops; 0 stalled tabs
+d1920 jobs 20 distinct stops; 0 stalled tabs
+d1920 users 20 distinct stops; 0 stalled tabs
+d1920 links 12 distinct stops; 0 stalled tabs

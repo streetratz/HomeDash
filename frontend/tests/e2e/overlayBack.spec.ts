@@ -110,7 +110,18 @@ test('Back closes Settings create and import dialogs', async ({ page }) => {
   await page.goto('/settings?tab=dashboards');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
+  const name = page.getByRole('dialog').getByRole('textbox').first();
+  await name.fill('Draft dashboard');
+  await page.goBack();
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(name).toHaveValue('Draft dashboard');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(name).toHaveValue('');
   await expectBackCloses(page, 'dialog=create-dashboard', '/settings');
+  await expect(page.getByRole('button', { name: 'Create', exact: true })).toBeFocused();
 
   await page.getByRole('button', { name: 'Import', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Import Dashboard' })).toBeVisible();

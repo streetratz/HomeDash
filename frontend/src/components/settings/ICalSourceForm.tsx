@@ -4,6 +4,7 @@
 
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
+import { DraftBoundary, LocalDraft } from './SettingsDraft.js';
 import { Button } from '../ui/button.js';
 import { Input } from '../ui/input.js';
 import { Label } from '../ui/label.js';
@@ -40,9 +41,11 @@ const SYNC_INTERVALS = [
 function ICalSourceFormFields({
   editSource,
   onClose,
+  cancel,
 }: {
   editSource?: CalendarSource | undefined;
   onClose: () => void;
+  cancel: () => void;
 }) {
   const fieldId = useId();
   const createMutation = useCreateCalendarSource();
@@ -164,7 +167,11 @@ function ICalSourceFormFields({
       </div>
 
       <DialogFooter>
-        <Button variant="outline" onClick={onClose} disabled={isPending}>
+        {(name !== (editSource?.name ?? '') || color !== (editSource?.color ?? '#3b82f6') ||
+          url !== (editSource?.url ?? '') || syncInterval !== String(editSource?.syncIntervalSeconds ?? 900)) && (
+          <LocalDraft />
+        )}
+        <Button variant="outline" onClick={cancel} disabled={isPending}>
           Cancel
         </Button>
         <Button onClick={handleSubmit} disabled={isPending}>
@@ -180,7 +187,9 @@ export function ICalSourceForm({ open, onOpenChange, editSource }: ICalSourceFor
   const formKey = `${open}-${editSource?.id ?? 'new'}`;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <DraftBoundary close={() => onOpenChange(false)}>
+    {(cancel) => (
+    <Dialog open={open} onOpenChange={(next) => next ? onOpenChange(true) : cancel()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{editSource ? 'Edit iCal Source' : 'Add iCal Calendar'}</DialogTitle>
@@ -190,10 +199,13 @@ export function ICalSourceForm({ open, onOpenChange, editSource }: ICalSourceFor
         </DialogHeader>
         <ICalSourceFormFields
           key={formKey}
+          cancel={cancel}
           editSource={editSource}
           onClose={() => onOpenChange(false)}
         />
       </DialogContent>
     </Dialog>
+    )}
+    </DraftBoundary>
   );
 }

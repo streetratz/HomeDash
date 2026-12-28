@@ -158,7 +158,7 @@ function LinksList({ shortcuts }: { shortcuts: ShortcutView[] }) {
         <li key={shortcut.id}>
           <ExternalLink
             href={shortcut.url}
-            className="group flex min-h-11 items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group flex min-h-11 items-center gap-2 rounded-md px-2 py-1 transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [@media(pointer:fine)_and_(not_(any-pointer:coarse))]:min-h-8"
             iconClassName="text-muted-foreground transition-colors group-hover:text-foreground"
             title={shortcut.url}
           >

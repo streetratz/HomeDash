@@ -5,6 +5,7 @@
  */
 
 import { useState } from 'react';
+import { DraftBoundary, LocalDraft, SettingsDraft } from './SettingsDraft.js';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.js';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.js';
@@ -46,7 +47,9 @@ export function GeneralTab({ user }: GeneralTabProps) {
 // ── Account Section ───────────────────────────────────────────────────────────
 
 function AccountSection({ user }: GeneralTabProps) {
-  const [displayName, setDisplayName] = useState(user?.displayName ?? '');
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const displayName = draftName ?? user?.displayName ?? '';
+  const nameDirty = draftName !== null && draftName.trim() !== user?.displayName;
   const updateProfile = useUpdateProfile();
   const [showPassword, setShowPassword] = useState(false);
 
@@ -63,7 +66,10 @@ function AccountSection({ user }: GeneralTabProps) {
     updateProfile.mutate(
       { displayName: trimmed },
       {
-        onSuccess: () => toast.success('Profile updated'),
+        onSuccess: () => {
+          setDraftName(null);
+          toast.success('Profile updated');
+        },
         onError: () => toast.error('Failed to update profile'),
       },
     );
@@ -83,19 +89,21 @@ function AccountSection({ user }: GeneralTabProps) {
               <Input
                 id="display-name"
                 value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
+                disabled={updateProfile.isPending}
+                onChange={(e) => setDraftName(e.target.value)}
                 maxLength={100}
                 placeholder="Your display name"
                 className="flex-1"
               />
               <Button
                 onClick={handleSaveProfile}
-                disabled={updateProfile.isPending || displayName.trim() === user.displayName}
+                disabled={updateProfile.isPending || !nameDirty}
                 size="sm"
               >
                 {updateProfile.isPending ? 'Saving…' : 'Save'}
               </Button>
             </div>
+            {nameDirty && <SettingsDraft reset={() => setDraftName(null)} />}
           </div>
         )}
 
@@ -108,17 +116,21 @@ function AccountSection({ user }: GeneralTabProps) {
         <ReduceMotionRow />
 
         {/* Password — collapsible */}
+        <DraftBoundary close={() => setShowPassword(false)}>
+        {(collapse) => (
         <div className="border-t pt-4">
           <button
             type="button"
             className="flex w-full items-center justify-between text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            onClick={() => setShowPassword(!showPassword)}
+            onClick={() => showPassword ? collapse() : setShowPassword(true)}
           >
             Change Password
             <ChevronDown className={`h-4 w-4 transition-transform ${showPassword ? 'rotate-180' : ''}`} />
           </button>
           {showPassword && <PasswordFields />}
         </div>
+        )}
+        </DraftBoundary>
       </CardContent>
     </Card>
   );
@@ -193,6 +205,7 @@ function PasswordFields() {
 
   return (
     <div className="mt-3 space-y-3">
+      {(currentPassword || newPassword || confirmPassword) && <LocalDraft />}
       <div className="space-y-2">
         <Label htmlFor="current-password">Current Password</Label>
         <Input

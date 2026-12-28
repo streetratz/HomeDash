@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react';
+import { SettingsDraft, useDraftClose } from './SettingsDraft.js';
 import { Plus, Pencil, Trash2, Users, Shield, ShieldCheck } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.js';
@@ -145,6 +146,9 @@ function GroupFormDialog({
   );
 
   const isAdminGroup = group?.slug === 'administrators';
+  const dirty = name !== (group?.name ?? '') || description !== (group?.description ?? '') ||
+    JSON.stringify(permissions) !== JSON.stringify(group?.permissions ?? []);
+  const { requestClose, prompt } = useDraftClose(dirty, onClose);
 
   const handleSubmit = () => {
     if (isEdit && group) {
@@ -168,7 +172,7 @@ function GroupFormDialog({
   const isPending = createMut.isPending || updateMut.isPending;
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+    <Dialog open={open} onOpenChange={(v) => !v && requestClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Group' : 'Create Group'}</DialogTitle>
@@ -216,7 +220,9 @@ function GroupFormDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
+          {dirty && <SettingsDraft reset={onClose} />}
+          {prompt}
+          <Button variant="outline" onClick={requestClose} disabled={isPending}>
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={isPending || !name.trim()}>
@@ -473,7 +479,7 @@ export function GroupsTab() {
 
       {/* Dialogs */}
       <GroupFormDialog
-        key={editGroup?.id ?? 'new'}
+        key={formOpen ? editGroup?.id ?? 'new' : 'closed'}
         open={formOpen}
         group={editGroup}
         onClose={() => { setFormOpen(false); setEditGroup(null); }}

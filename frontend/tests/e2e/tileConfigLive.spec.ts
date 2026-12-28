@@ -61,6 +61,8 @@ test('configures a live tile without edit mode in light and dark', async ({ page
 
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('tab', { name: 'Styling' }).click();
+      await page.keyboard.press('Tab');
+      await expect(dialog.getByRole('textbox', { name: 'Title' })).toBeFocused();
       await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
       await dialog.getByRole('button', { name: 'Save', exact: true }).click();
       await expect(dialog).toBeHidden();

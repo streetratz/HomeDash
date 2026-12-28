@@ -14,6 +14,10 @@ test('custom event supports weekly multiweekday repeat, disable and deliberate d
   await manager.getByRole('button', { name: 'Add event', exact: true }).click();
   const editor = manager.getByRole('listitem', { name: /Custom event 1/ });
   await editor.getByLabel('Event title', { exact: true }).fill('Synthetic custom Rubbish');
+  await expect(manager.getByText('Unsaved changes')).toBeVisible();
+  await page.getByRole('button', { name: 'Custom Events' }).click();
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(editor.getByLabel('Event title', { exact: true })).toHaveValue('Synthetic custom Rubbish');
   await editor.getByLabel('Date', { exact: true }).fill('2026-10-15');
   await editor.getByRole('combobox', { name: 'Repeat', exact: true }).selectOption('weekly');
   await editor.getByRole('button', { name: 'Confirm repeat change' }).click();

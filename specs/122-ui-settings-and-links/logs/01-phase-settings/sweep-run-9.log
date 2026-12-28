@@ -1,0 +1,14 @@
+# Command: node .github/skills/ui-craft/scripts/sweep.mjs --config <local-fixture> --from frontend --out <evidence>
+# Phase:   01 — Settings
+# Run:     9
+# Time:    2026-12-28 12:43
+# Exit:    0
+---
+done m360
+done m390
+done t768
+done d1024
+done d1440
+done d1920
+loading pass: 8 states at 1500ms latency → <repo>/.local/ui-122/final/loading.json
+states: 62, failed: 0 → <repo>/.local/ui-122/final/sweep.json

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LocalDraft, useDraftClose } from './SettingsDraft.js';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   useCollectionConfig,
@@ -83,6 +84,8 @@ export function CollectionManager() {
   const previewMutation = useCollectionPreview();
   const saveMutation = useCollectionSave();
   const [draft, setDraft] = useState<CollectionDraft | null>(null);
+  const [initial, setInitial] = useState<CollectionDraft | null>(null);
+  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(initial);
   const [preview, setPreview] = useState<CollectionPreview | null>(null);
   const [timezone, setTimezone] = useState('');
   const [confirmed, setConfirmed] = useState(false);
@@ -95,6 +98,13 @@ export function CollectionManager() {
   const [presetWeekday, setPresetWeekday] = useState(3);
   const [presetAnchor, setPresetAnchor] = useState('');
   const busy = previewMutation.isPending || saveMutation.isPending;
+  const cancel = useDraftClose(dirty, () => {
+    setDraft(null);
+    setPreview(null);
+    setError(null);
+    setConflict(false);
+    setExpandedId(null);
+  });
   const change = (next: CollectionDraft) => {
     setDraft(next);
     setPreview(null);
@@ -105,7 +115,7 @@ export function CollectionManager() {
     if (!config.data) return;
     const streams = config.data.configured ? structuredClone(config.data.streams) : [];
     const from = new Date().toISOString().slice(0, 10);
-    change({
+    const next: CollectionDraft = {
       expectedRevision: config.data.revision,
       runtimeEpoch: config.data.runtimeEpoch,
       timezone: config.data.timezone ?? timezone,
@@ -118,7 +128,9 @@ export function CollectionManager() {
         removedExceptionIds: [],
         clearedExplicitStreamIds: [],
       },
-    });
+    };
+    setInitial(next);
+    change(next);
     setExpandedId(null);
   }
 
@@ -310,6 +322,8 @@ export function CollectionManager() {
 
   return (
     <section aria-label="Custom events" className="min-w-0 space-y-4">
+      {dirty && <LocalDraft />}
+      {cancel.prompt}
       <div>
         <h3 className="text-lg font-semibold">Custom events</h3>
         <p className="text-sm text-muted-foreground">
@@ -630,13 +644,7 @@ export function CollectionManager() {
               className="min-h-11"
               variant="ghost"
               disabled={busy}
-              onClick={() => {
-                setDraft(null);
-                setPreview(null);
-                setError(null);
-                setConflict(false);
-                setExpandedId(null);
-              }}
+              onClick={cancel.requestClose}
             >
               Cancel
             </Button>

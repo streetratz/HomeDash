@@ -3,7 +3,7 @@
  * Admin-only. Absorbs the former /admin/dashboards page.
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useOverlayParam } from '../../lib/useOverlayParam.js';
 import { Plus, Pencil, Trash2, Monitor, Smartphone, Globe, Download, Upload, Eye, Copy, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
@@ -28,6 +28,7 @@ import {
 } from '../ui/dropdown-menu.js';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.js';
 import { DashboardDialog } from '../DashboardDialog.js';
+import { SettingsDraft } from './SettingsDraft.js';
 import { DashboardImportDialog } from '../DashboardImportDialog.js';
 import { FieldRow } from './FieldRow.js';
 import {
@@ -78,6 +79,13 @@ export function DashboardsTab() {
   // #155: `?dialog=create-dashboard|import-dashboard` so Back closes the dialog.
   const dialog = useOverlayParam('dialog');
   const createOpen = dialog.value === 'create-dashboard';
+  const createTrigger = useRef<HTMLButtonElement | null>(null);
+  const created = useRef(false);
+  function openCreate(trigger: HTMLButtonElement) {
+    created.current = false;
+    createTrigger.current = trigger;
+    setCreateOpen(true);
+  }
   const importOpen = dialog.value === 'import-dashboard';
   const { close: closeDialog } = dialog;
   const setCreateOpen = (next: boolean) => (next ? dialog.open('create-dashboard') : closeDialog());
@@ -88,7 +96,10 @@ export function DashboardsTab() {
   const handleCreate = useCallback(
     (data: { name: string; applicability: 'web' | 'mobile' | 'both' }) => {
       createMutation.mutate(data, {
-        onSuccess: closeDialog,
+        onSuccess: () => {
+          created.current = true;
+          closeDialog();
+        },
       });
     },
     [createMutation, closeDialog],
@@ -150,7 +161,7 @@ export function DashboardsTab() {
             <Upload className="mr-1.5 h-3.5 w-3.5" />
             Import
           </Button>
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
+          <Button size="sm" onClick={(event) => openCreate(event.currentTarget)}>
             <Plus className="mr-1.5 h-3.5 w-3.5" />
             Create
           </Button>
@@ -186,7 +197,7 @@ export function DashboardsTab() {
             <p className="mt-1 text-xs text-muted-foreground">
               Create your first dashboard to get started
             </p>
-            <Button variant="outline" size="sm" className="mt-4" onClick={() => setCreateOpen(true)}>
+            <Button variant="outline" size="sm" className="mt-4" onClick={(event) => openCreate(event.currentTarget)}>
               <Plus className="mr-1.5 h-3.5 w-3.5" />
               Create Dashboard
             </Button>
@@ -290,11 +301,16 @@ export function DashboardsTab() {
       {/* Dialogs */}
       <DashboardDialog
         open={createOpen}
+        returnFocus={createTrigger}
+        saved={() => created.current}
+        cancelClose={dialog.cancelClose}
         onOpenChange={setCreateOpen}
         onSubmit={handleCreate}
         isSubmitting={createMutation.isPending}
       />
       <DashboardImportDialog
+        key={String(importOpen)}
+        cancelClose={dialog.cancelClose}
         open={importOpen}
         onOpenChange={setImportOpen}
       />
@@ -345,11 +361,18 @@ function PublicDefaultsSection() {
   const [unauthMobileDashboardId, setUnauthMobileDashboardId] = useState('');
   const [syncedFrom, setSyncedFrom] = useState<unknown>(null);
 
-  if (settings && settings !== syncedFrom) {
+  const dirty = settings != null &&
+    (unauthWebDashboardId !== (settings.unauthWebDashboardId ?? '') ||
+      unauthMobileDashboardId !== (settings.unauthMobileDashboardId ?? ''));
+
+  function resetDefaults() {
+    if (!settings) return;
     setUnauthWebDashboardId(settings.unauthWebDashboardId ?? '');
     setUnauthMobileDashboardId(settings.unauthMobileDashboardId ?? '');
     setSyncedFrom(settings);
   }
+
+  if (settings && settings !== syncedFrom) resetDefaults();
 
   async function handleSave() {
     if (!settings) return;
@@ -421,10 +444,12 @@ function PublicDefaultsSection() {
             )}
           </FieldRow>
 
-          <div className="pt-2">
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            {dirty && <SettingsDraft reset={resetDefaults} />}
             <Button
               size="sm"
-              disabled={updateShell.isPending}
+              className="min-h-11"
+              disabled={updateShell.isPending || !dirty}
               onClick={() => void handleSave()}
             >
               {updateShell.isPending ? 'Saving…' : 'Save Public Defaults'}
