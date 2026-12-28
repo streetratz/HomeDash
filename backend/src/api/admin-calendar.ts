@@ -4,7 +4,7 @@
  */
 
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { eq, and, inArray, gte, lte } from 'drizzle-orm';
+import { eq, and, inArray } from 'drizzle-orm';
 import { requireAuthHook } from '../auth/requireRole.js';
 import { requireAdmin } from '../auth/requireRole.js';
 import { assertCsrf } from '../auth/csrf.js';
@@ -25,12 +25,11 @@ import { getDb } from '../db/drizzle.js';
 import {
   calendarBirthdays,
   calendarSources,
-  calendarEvents,
   appWidgetInstances,
 } from '../db/schema/index.js';
 import { syncSource } from '../services/calendar-sync-service.js';
 import { calendarChanges, microsoftCalendars } from '../services/microsoft-calendar-selection.js';
-import { createMicrosoftEvent, newMicrosoftEvent } from '../services/microsoft-calendar-create.js';
+import { createMicrosoftEvent, newMicrosoftEvent, microsoftEvent, eventChanges, eventVersion } from '../services/microsoft-calendar-create.js';
 import { parseCalendarWindow, readCalendarEvents } from '../services/calendarEventReader.js';
 import { resolveCollectionWidget } from '../services/collectionService.js';
 import { MAX_ICS_JSON_BODY_BYTES, parseIcalBody } from '../services/ical-service.js';
@@ -140,7 +139,7 @@ async function refreshBirthdayEvents(sourceId: string): Promise<void> {
 
 // ─── Shared event query helper ─────────────────────────────────────────────
 
-function fetchCalendarEvents(query: Record<string, string | undefined>, userId: string) {
+function fetchCalendarEvents(query: Record<string, string | undefined>, userId: string, isAdmin: boolean) {
   const sourceIdsParam = query['sourceIds'];
   const from = query['from'];
   const to = query['to'];
@@ -166,8 +165,7 @@ function fetchCalendarEvents(query: Record<string, string | undefined>, userId: 
   const sourceFilter = and(eq(calendarSources.userId, userId), inArray(calendarSources.id, sourceIds));
 
   const ownedSources = db
-    .select({ id: calendarSources.id, color: calendarSources.color, name: calendarSources.name,
-      type: calendarSources.type, enabled: calendarSources.enabled })
+    .select({ id: calendarSources.id })
     .from(calendarSources)
     .where(sourceFilter)
     .all();
@@ -179,45 +177,7 @@ function fetchCalendarEvents(query: Record<string, string | undefined>, userId: 
     }
   }
 
-  const sourceMap = new Map(ownedSources.filter(s => s.type !== 'microsoft' || s.enabled).map((s) => [s.id, s]));
-  const validSourceIds = [...sourceMap.keys()];
-  if (validSourceIds.length === 0) return [];
-
-  const events = db
-    .select({
-      id: calendarEvents.id,
-      sourceId: calendarEvents.sourceId,
-      title: calendarEvents.title,
-      description: calendarEvents.description,
-      location: calendarEvents.location,
-      startAt: calendarEvents.startAt,
-      endAt: calendarEvents.endAt,
-      startTz: calendarEvents.startTz,
-      endTz: calendarEvents.endTz,
-      isAllDay: calendarEvents.isAllDay,
-      isPrivate: calendarEvents.isPrivate,
-      calendarName: calendarEvents.calendarName,
-    })
-    .from(calendarEvents)
-    .where(
-      and(
-        inArray(calendarEvents.sourceId, validSourceIds),
-        gte(calendarEvents.startAt, from),
-        lte(calendarEvents.startAt, to),
-      ),
-    )
-    .orderBy(calendarEvents.startAt)
-    .limit(200)
-    .all();
-
-  return events.map((ev) => {
-    const source = sourceMap.get(ev.sourceId);
-    return {
-      ...ev,
-      sourceColor: source?.color ?? '#3b82f6',
-      sourceName: source?.name ?? '',
-    };
-  });
+  return readCalendarEvents(sourceIds, { from, to }, { kind: 'user', userId, isAdmin });
 }
 
 // ─── Route registration ────────────────────────────────────────────────────────
@@ -229,6 +189,28 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
         validate(newMicrosoftEvent, request.body));
       return reply.status(201).send({ created: true });
     });
+  const eventPath = '/api/admin/calendar/sources/:id/events/:eventId';
+  type EventParams = { Params: { id: string; eventId: string } };
+  app.get<EventParams>(eventPath, { preHandler: [requireAdmin] }, async (request, reply) => {
+    const event = await microsoftEvent(request.user!.id, validate(UuidSchema, request.params.id),
+      validate(UuidSchema, request.params.eventId), { method: 'GET' });
+    return reply.header('Cache-Control', 'no-store').send(event);
+  });
+  app.patch<EventParams>(eventPath, { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
+    await microsoftEvent(request.user!.id, validate(UuidSchema, request.params.id),
+      validate(UuidSchema, request.params.eventId), {
+        method: 'PATCH', version: validate(eventVersion, request.headers['if-match']),
+        changes: validate(eventChanges, request.body),
+      });
+    return reply.status(204).send();
+  });
+  app.delete<EventParams>(eventPath, { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
+    await microsoftEvent(request.user!.id, validate(UuidSchema, request.params.id),
+      validate(UuidSchema, request.params.eventId), {
+        method: 'DELETE', version: validate(eventVersion, request.headers['if-match']),
+      });
+    return reply.status(204).send();
+  });
   const path = '/api/admin/calendar/microsoft/:accountId';
   app.get<{ Params: { accountId: string } }>(path, { preHandler: [requireAdmin] }, async (request, reply) => {
     const id = validate(UuidSchema, request.params.accountId);
@@ -747,6 +729,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
     const result = fetchCalendarEvents(
       request.query as Record<string, string | undefined>,
       request.user!.id,
+      request.user!.isAdmin ?? request.user!.role === 'admin',
     );
     return reply.status(200).send(result);
   });
@@ -761,6 +744,7 @@ export function registerCalendarRoutes(app: FastifyInstance): void {
     const events = readCalendarEvents(widget.config.sourceIds, window, {
       kind: 'user',
       userId: request.user!.id,
+      isAdmin: request.user!.isAdmin ?? request.user!.role === 'admin',
     });
     return reply.header('Cache-Control', 'no-store').status(200).send(events);
   });

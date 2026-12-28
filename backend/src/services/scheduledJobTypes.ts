@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 export const ACTION_TYPES = [
   'calendar_sync',
+  'todo_sync',
   'sonos_playback',
   'database_backup',
   'portable_backup',
@@ -38,6 +39,7 @@ export const sonosPlaybackParamsSchema = z.object({
 /** Map action type → param schema for runtime validation. */
 export const actionParamSchemas: Record<ActionType, z.ZodTypeAny> = {
   calendar_sync: calendarSyncParamsSchema,
+  todo_sync: z.object({}).strict(),
   sonos_playback: sonosPlaybackParamsSchema,
   database_backup: databaseBackupParamsSchema,
   portable_backup: portableBackupParamsSchema,

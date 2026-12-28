@@ -42,10 +42,12 @@ export const todoKeys = {
 
 // ── Queries ───────────────────────────────────────────────────────────────────
 
-export function useTodoLists() {
+export function useTodoLists(pollIds: string[] = []) {
   return useQuery({
     queryKey: todoKeys.lists,
     queryFn: () => apiClient.get<TodoList[]>('/api/admin/todo/lists'),
+    refetchInterval: (query) => query.state.data?.some(list =>
+      list.providerType === 'microsoft' && pollIds.includes(list.id)) ? 30_000 : false,
   });
 }
 
@@ -60,7 +62,7 @@ export function useTodoItems(listId: string, includeCompleted = true) {
   });
 }
 
-export function useAllTodoItems(listIds: string[], includeCompleted = true) {
+export function useAllTodoItems(listIds: string[], includeCompleted = true, pollIds: string[] = []) {
   const results = useQueries({
     queries: listIds.map((listId) => ({
       queryKey: todoKeys.items(listId, includeCompleted),
@@ -69,13 +71,14 @@ export function useAllTodoItems(listIds: string[], includeCompleted = true) {
           `/api/admin/todo/lists/${listId}/items${includeCompleted ? '' : '?includeCompleted=false'}`,
         ),
       enabled: !!listId,
+      refetchInterval: pollIds.includes(listId) ? 30_000 : false as const,
     })),
   });
 
   const isLoading = results.some((r) => r.isLoading);
   const error = results.find((r) => r.error)?.error ?? null;
   const items = results.flatMap((r) => r.data ?? []);
-  const failed = results.filter((r) => r.isError);
+  const failed = results.filter((r) => r.isError && !r.data);
   // Retry only the failed lists; a list still loading must not read as "Retrying…".
   const isRetrying = failed.some((r) => r.isFetching);
   const retry = () => Promise.all(failed.map((r) => r.refetch()));
@@ -148,14 +151,12 @@ export function useUpdateItem() {
     }: {
       id: string;
       title?: string;
-      notes?: string;
-      dueDate?: string;
+      notes?: string | null;
+      dueDate?: string | null;
       priority?: number;
       completed?: boolean;
     }) => apiClient.put<TodoItem>(`/api/admin/todo/items/${id}`, data),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: todoKeys.allItems });
-    },
+    onSettled: () => qc.invalidateQueries({ queryKey: todoKeys.allItems }),
   });
 }
 
@@ -163,9 +164,7 @@ export function useDeleteItem() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiClient.delete(`/api/admin/todo/items/${id}`),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: todoKeys.allItems });
-    },
+    onSettled: () => qc.invalidateQueries({ queryKey: todoKeys.allItems }),
   });
 }
 

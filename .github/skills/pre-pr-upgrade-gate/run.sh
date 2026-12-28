@@ -144,6 +144,9 @@ const result = {
 };
 for (const table of tableNames) {
   const columns = db.prepare(`pragma table_info("${table}")`).all().map((row) => row.name);
+  if (table === 'scheduled_jobs') {
+    result.hadTodoSync = !!db.prepare("select 1 from scheduled_jobs where action_type = 'todo_sync'").get();
+  }
   const rows = db.prepare(`select * from "${table}"`).all().map((row) => {
     const normalized = { ...row };
     for (const key of Object.keys(normalized)) {
@@ -205,7 +208,19 @@ for (const [table, baseline] of Object.entries(before.tables)) {
     throw new Error(`${table} lost baseline columns: ${missingColumns.join(', ')}`);
   }
   const selectedColumns = baseline.columns.map((column) => `"${column}"`).join(', ');
-  const rows = db.prepare(`select ${selectedColumns} from "${table}"`).all().map((row) => {
+  const currentRows = db.prepare(`select ${selectedColumns} from "${table}"`).all();
+  if (table === 'scheduled_jobs' && !before.hadTodoSync) {
+    // #172 adds exactly one default job. Hash every pre-existing job as before.
+    const added = currentRows.filter(row => row.action_type === 'todo_sync');
+    const [job] = added;
+    if (added.length !== 1 || job.is_system !== 1 || job.enabled !== 1 ||
+        job.cron_expression !== '*/5 * * * *' || job.action_params !== '{}' ||
+        job.name !== 'Microsoft To Do Sync') {
+      throw new Error('Expected one enabled five-minute Microsoft To Do system job');
+    }
+    currentRows.splice(currentRows.indexOf(job), 1);
+  }
+  const rows = currentRows.map((row) => {
     const normalized = { ...row };
     for (const key of Object.keys(normalized)) {
       // Job runs (one fires every minute) also bump scheduled_jobs.updated_at.

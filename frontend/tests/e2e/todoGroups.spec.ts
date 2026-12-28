@@ -139,6 +139,47 @@ test('Todo groups filter independently and add to the correct Microsoft list', a
     await expect(other).toContainText('2 remaining');
     await page.getByRole('button', { name: 'Hide completed in Home' }).click();
     await expect(other).toHaveCount(0);
+
+    const apples = items.find(item => item.title === 'Apples')!;
+    let deletes = 0;
+    await page.route('**/api/admin/todo/items/*', route => {
+      expect(route.request().url()).toContain(apples.id);
+      if (route.request().method() === 'DELETE') {
+        deletes++;
+        items.splice(items.indexOf(apples), 1);
+        return route.fulfill({ status: 204 });
+      }
+      const changes = route.request().postDataJSON();
+      if ('completed' in changes) {
+        apples.completed = Number(changes.completed);
+      } else {
+        expect(changes).toEqual({ title: 'Pears', notes: 'Green', priority: 3, dueDate: '2030-07-01T00:00:00.000Z' });
+        Object.assign(apples, changes);
+      }
+      return route.fulfill({ json: apples });
+    });
+    await page.getByRole('button', { name: 'Edit task: Apples' }).click();
+    const editor = page.getByRole('dialog', { name: 'Edit task' });
+    await editor.getByLabel('Title').fill('Pears');
+    await editor.getByLabel('Notes').fill('Green');
+    await editor.getByLabel('Due date').fill('2030-07-01');
+    await expect(editor.getByRole('option')).toHaveCount(3);
+    await editor.getByLabel('Importance').selectOption('3');
+    expect(await editor.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await editor.getByRole('button', { name: 'Save changes' }).click();
+    await expect(editor).toBeHidden();
+    const shoppingGroup = page.getByRole('region', { name: 'Shopping' });
+    await expect(shoppingGroup.getByText('Pears')).toBeVisible();
+    await shoppingGroup.getByRole('button', { name: 'Mark complete', exact: true }).click();
+    await expect.poll(() => apples.completed).toBe(1);
+    const remove = shoppingGroup.getByRole('button', { name: 'Delete task: Pears' });
+    await remove.click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+    expect(deletes).toBe(0);
+    await remove.click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete task' }).click();
+    await expect(shoppingGroup.getByText('Pears')).toHaveCount(0);
+    expect(deletes).toBe(1);
   } finally {
     await page.request.put('/api/user/preferences', { headers, data: {
       webDashboardId: previous.webDashboardId ?? null, mobileDashboardId: previous.mobileDashboardId ?? null,

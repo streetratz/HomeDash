@@ -214,8 +214,8 @@ HomeDash sign-in stays local. After signing in, an administrator links a **perso
    | Delegated permission | Purpose |
    | --- | --- |
    | `User.Read` | Identify the signed-in Graph account and match it on reconnect. |
-   | `Calendars.ReadWrite` | Read events and authorize calendar changes. This grant is broader than today's event viewer. |
-   | `Tasks.ReadWrite` | Read To Do lists and tasks and sync completion changes. |
+   | `Calendars.ReadWrite` | Read calendars and create, edit or delete appointments. |
+   | `Tasks.ReadWrite` | Read lists and create, edit, complete or delete tasks. |
    | `offline_access` | Renew access when the short-lived token expires. |
    | `openid` | Sign in with a personal Microsoft account. |
    | `profile` | Request basic profile details. |
@@ -241,7 +241,7 @@ Recreate the container with its existing data volume or restart the process with
 4. Under **Integrations → Calendars → Choose Microsoft calendars**, check the calendars to sync, edit each **HomeDash name**, and select **Save calendars**. This never renames calendars in Outlook. The default calendar starts selected. Unchecking stops sync and hides cached events everywhere in HomeDash; rechecking restores existing widget links. Reopen the picker to discover new calendars.
 5. Newly enabled calendars sync when you save. If an import fails, use **Sync** on that source to retry. Edit each Calendar widget and select the desired sources under **Microsoft**. New calendars are not automatically shared with dashboards.
 6. For a dedicated birthday calendar, select the cake button beside its name and save the widget. All events from that source get a cake icon in that widget only. Local birthday calendars already use it. Expand **Household collections** below the sources to change stream selection or public sharing.
-7. Under **Integrations → Todo**, choose **Sync now** to import lists, then select lists in the Todo widget.
+7. Under **Integrations → Todo**, choose **Sync now** to import lists immediately, then select lists in the Todo widget. On first startup or upgrade, HomeDash adds **Microsoft To Do Sync** under **Scheduled Jobs**. It runs every five minutes by default. Change the schedule or disable it there; manual sync remains available.
 8. To check renewal, sync again after the initial access token expires without signing in again. To stop access, disconnect in HomeDash and revoke the app's consent in the Microsoft account or organization's app portal. Disconnect unlinks sources and lists; it is not a token renewal action.
 
 **Calendar display:** Expand **Display options** for the agenda range, event limit, locations and private events. Existing Compact widgets still hide locations. Use **Save** in the widget editor, or **Apply to Draft** and then **Save** in the layout toolbar.
@@ -250,7 +250,9 @@ Recreate the container with its existing data volume or restart the process with
 
 Migration 0040 records the consent and sign-in method. Migration 0041 adds a nullable Microsoft calendar ID and a unique account/calendar index. Existing personal sources with no ID continue syncing the default calendar. Their local names, colors and widget references are preserved.
 
-**Using the widget:** Events with notes, a meeting link or a location open a details popup in the agenda and month view. Simple reminders stay inline. **Today** follows the household date when collections are active, otherwise the browser date. As an admin, use **+** on the agenda or beside a selected day to create an event. Choose a writable Microsoft calendar configured in the widget, enter the title and times (browser time zone) or select **All day**, then **Save event**. The all-day end date is inclusive. This writes to Outlook, not a separate local calendar. Read-only calendars are excluded. Event editing and deletion stay in Outlook.
+**Calendar:** In the agenda or month view, use **+** to add an event to a writable Microsoft calendar. Times use the browser time zone and all-day end dates are inclusive. **Today** follows the household date when collections are active, otherwise the browser date. Open an appointment to edit or delete it in Outlook through HomeDash. Changes to a recurring event affect only that occurrence. Manage meetings with attendees and whole series in Outlook. If Outlook changed while you were editing, reload the event before retrying.
+
+**To Do:** On a Microsoft list, adding, editing, completing or deleting a task changes Microsoft To Do, not just the dashboard. Confirm deletion only if you want the task removed in Microsoft too. A failed sync retains the last complete list. Check **Accounts** if sign-in needs renewal. Local lists do not use Microsoft.
 
 #### Troubleshooting and privacy
 

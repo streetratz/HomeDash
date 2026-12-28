@@ -29,7 +29,6 @@ export interface FullScreenCalendarProps {
   onClose: () => void;
   collectionWidgetId?: string | undefined;
   householdToday?: string | undefined;
-  addSources?: CalendarSource[];
 }
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -104,7 +103,6 @@ export function FullScreenCalendar({
   onClose,
   collectionWidgetId,
   householdToday,
-  addSources = [],
 }: FullScreenCalendarProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const navigated = useRef(false);
@@ -419,7 +417,7 @@ export function FullScreenCalendar({
           <div className="w-full sm:w-80 shrink-0 overflow-y-auto border-t sm:border-t-0 sm:border-l p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold">{selectedDateFormatted}</h3>
-              <AddCalendarEvent sources={addSources} date={selectedDate} />
+              <AddCalendarEvent date={selectedDate} />
             </div>
             {collectionQuery.isLoading && collectionWidgetId && (
               <p role="status">Loading collections…</p>

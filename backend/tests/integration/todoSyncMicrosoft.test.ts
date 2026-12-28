@@ -196,6 +196,7 @@ describe('Microsoft To Do Service', () => {
     expect(tasks).toHaveLength(2);
     expect(tasks[0]!.title).toBe('Buy groceries');
     expect(tasks[0]!.importance).toBe('high');
+    expect(tasks[0]!.dueDateTime).toBe('2024-07-01T00:00:00.000Z');
     expect(tasks[0]!.status).toBe('notStarted');
     expect(tasks[1]!.title).toBe('Call dentist');
     expect(tasks[1]!.status).toBe('completed');
@@ -270,7 +271,7 @@ describe('Microsoft To Do Service', () => {
     expect(lists).toHaveLength(1);
   });
 
-  it('updateMicrosoftTaskStatus sends correct PATCH for completing', async () => {
+  it('updateMicrosoftTask sends correct PATCH for completing', async () => {
     const userId = getUserId();
     const accountId = createOAuthAccount(userId);
 
@@ -278,10 +279,10 @@ describe('Microsoft To Do Service', () => {
       new Response(JSON.stringify({}), { status: 200 }),
     );
 
-    const { updateMicrosoftTaskStatus } = await import(
+    const { updateMicrosoftTask } = await import(
       '../../src/services/microsoftTodoService.js'
     );
-    await updateMicrosoftTaskStatus(accountId, 'list-1', 'task-1', true);
+    await updateMicrosoftTask(accountId, 'list-1', 'task-1', { completed: true });
 
     const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
     const lastCall = fetchMock.mock.calls[fetchMock.mock.calls.length - 1];
@@ -296,7 +297,7 @@ describe('Microsoft To Do Service', () => {
     expect(body.completedDateTime.timeZone).toBe('UTC');
   });
 
-  it('updateMicrosoftTaskStatus sends correct PATCH for uncompleting', async () => {
+  it('updateMicrosoftTask sends correct PATCH for uncompleting', async () => {
     const userId = getUserId();
     const accountId = createOAuthAccount(userId);
 
@@ -304,10 +305,10 @@ describe('Microsoft To Do Service', () => {
       new Response(JSON.stringify({}), { status: 200 }),
     );
 
-    const { updateMicrosoftTaskStatus } = await import(
+    const { updateMicrosoftTask } = await import(
       '../../src/services/microsoftTodoService.js'
     );
-    await updateMicrosoftTaskStatus(accountId, 'list-1', 'task-1', false);
+    await updateMicrosoftTask(accountId, 'list-1', 'task-1', { completed: false });
 
     const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
     const lastCall = fetchMock.mock.calls[fetchMock.mock.calls.length - 1];
@@ -546,6 +547,112 @@ describe('Microsoft To Do Sync Service', () => {
     expect(result.listsSynced).toBe(0);
   });
 
+  it('consumes list pages and more than ten task pages before reconciling deletions', async () => {
+    const userId = getUserId();
+    createOAuthAccount(userId);
+    const remote = vi.fn<typeof fetch>();
+    globalThis.fetch = remote;
+    const url = 'https://graph.microsoft.com/v1.0/me/todo/lists';
+    remote.mockResolvedValueOnce(mockTaskResponse([makeGraphTaskList()], url + '?page=2'))
+      .mockResolvedValueOnce(mockListResponse([makeGraphTaskList({ id: 'second' })]));
+    for (let n = 0; n < 11; n++) {
+      remote.mockResolvedValueOnce(mockTaskResponse(
+        Array.from({ length: 100 }, (_, i) => makeGraphTask({ id: String(n * 100 + i) })),
+        n === 10 ? undefined : url + '/list-1/tasks?page=' + (n + 2),
+      ));
+    }
+    remote.mockResolvedValueOnce(mockTaskResponse([]));
+    const { syncAllMicrosoftTodos } = await import('../../src/services/todoSyncService.js');
+    expect(await syncAllMicrosoftTodos()).toEqual({ listsSynced: 2, itemsSynced: 1100, errors: [] });
+    expect(getDb().select().from(todoItems).all()).toHaveLength(1100);
+    remote.mockResolvedValueOnce(mockListResponse([]));
+    expect((await syncAllMicrosoftTodos()).errors).toEqual([]);
+    expect(getDb().select().from(todoItems).all()).toHaveLength(0);
+    expect(getDb().select().from(todoLists).all()).toHaveLength(0);
+  });
+
+  it('does not prune on a failed, malformed, cyclic or off-origin continuation', async () => {
+    const userId = getUserId();
+    createOAuthAccount(userId);
+    const remote = vi.fn<typeof fetch>();
+    globalThis.fetch = remote;
+    const { syncAllMicrosoftTodos } = await import('../../src/services/todoSyncService.js');
+    remote.mockResolvedValueOnce(mockListResponse([makeGraphTaskList()]))
+      .mockResolvedValueOnce(mockTaskResponse([makeGraphTask()]));
+    await syncAllMicrosoftTodos();
+    const db = getDb();
+    const original = db.select().from(todoItems).all();
+    expect(original).toHaveLength(1);
+    const tasks = 'https://graph.microsoft.com/v1.0/me/todo/lists/list-1/tasks';
+    for (const response of [
+      mockTaskResponse([], 'https://other.invalid/tasks'),
+      mockTaskResponse([], tasks + '?$top=100'),
+      Response.json({ value: [], '@odata.nextLink': '' }),
+      Response.json({ value: [], '@odata.count': 22 }),
+      Response.json({ value: [] }, { status: 206 }),
+    ]) {
+      remote.mockClear().mockResolvedValueOnce(mockListResponse([makeGraphTaskList()]))
+        .mockResolvedValueOnce(response);
+      expect((await syncAllMicrosoftTodos()).errors).toHaveLength(1);
+      expect(remote).toHaveBeenCalledTimes(2);
+      expect(db.select().from(todoItems).all()).toEqual(original);
+    }
+    remote.mockResolvedValueOnce(mockListResponse([makeGraphTaskList()]))
+      .mockResolvedValueOnce(mockTaskResponse([], tasks + '?page=2'))
+      .mockResolvedValueOnce(new Response('private upstream detail', { status: 503 }));
+    const result = await syncAllMicrosoftTodos();
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors.join()).not.toContain('private upstream detail');
+    expect(db.select().from(todoItems).all()).toEqual(original);
+  });
+
+  it('respects Retry-After across runs without blocking a healthy account', async () => {
+    const userId = getUserId();
+    createOAuthAccount(userId);
+    createOAuthAccount(userId);
+    const remote = vi.fn<typeof fetch>();
+    globalThis.fetch = remote;
+    remote.mockResolvedValueOnce(new Response(null, { status: 429, headers: { 'Retry-After': '3600' } }));
+    for (let i = 0; i < 2; i++) {
+      remote.mockResolvedValueOnce(mockListResponse([makeGraphTaskList()]))
+        .mockResolvedValueOnce(mockTaskResponse([makeGraphTask()]));
+    }
+    const { syncAllMicrosoftTodos, syncMicrosoftTodoForUser } = await import('../../src/services/todoSyncService.js');
+    for (const sync of [syncAllMicrosoftTodos, () => syncMicrosoftTodoForUser(userId)]) {
+      const result = await sync();
+      expect(result.itemsSynced).toBe(1);
+      expect(result.errors).toEqual([expect.stringContaining('limiting requests')]);
+    }
+    expect(remote).toHaveBeenCalledTimes(5);
+  });
+
+  it('coalesces manual with scheduled snapshots and discards a snapshot overtaken by a write', async () => {
+    const userId = getUserId();
+    const accountId = createOAuthAccount(userId);
+    const db = getDb();
+    db.update(oauthAccounts).set({ grantedScopes: 'Tasks.ReadWrite' }).where(eq(oauthAccounts.id, accountId)).run();
+    const remote = vi.fn<typeof fetch>();
+    globalThis.fetch = remote;
+    const { syncAllMicrosoftTodos, syncMicrosoftTodoForUser } = await import('../../src/services/todoSyncService.js');
+    const { updateItem } = await import('../../src/services/todoService.js');
+    remote.mockResolvedValueOnce(mockListResponse([makeGraphTaskList()]))
+      .mockResolvedValueOnce(mockTaskResponse([makeGraphTask()]));
+    await syncAllMicrosoftTodos();
+    const item = db.select().from(todoItems).get()!;
+    let release!: (response: Response) => void;
+    const page = new Promise<Response>(resolve => { release = resolve; });
+    remote.mockClear().mockResolvedValueOnce(mockListResponse([makeGraphTaskList()]))
+      .mockReturnValueOnce(page).mockResolvedValueOnce(Response.json({}));
+    const scheduled = syncAllMicrosoftTodos();
+    const manual = syncMicrosoftTodoForUser(userId);
+    await vi.waitFor(() => expect(remote).toHaveBeenCalledTimes(2));
+    await updateItem(userId, item.id, { title: 'Edited' });
+    release(mockTaskResponse([makeGraphTask()]));
+    expect(await scheduled).toEqual(await manual);
+    expect(remote).toHaveBeenCalledTimes(3);
+    expect(db.select().from(todoItems).get()?.title).toBe('Edited');
+  });
+
   it('importance maps correctly', async () => {
     const { mapImportanceToPriority } = await import(
       '../../src/services/microsoftTodoService.js'
@@ -620,6 +727,98 @@ describe('Microsoft To Do Sync Routes', () => {
     const { syncMicrosoftTodoForUser } = await import('../../src/services/todoSyncService.js');
     expect((await syncMicrosoftTodoForUser(userId)).errors).toEqual([]);
     expect(db.select({ id: todoItems.id }).from(todoItems).all()).toEqual([{ id: result.body.id }]);
+  });
+
+  it('writes details, edits, completes and deletes on Graph first, retaining confirmed state on failures', async () => {
+    const { sessionCookie, csrfToken } = await loginAdmin(testApp);
+    const db = getDb();
+    const userId = getUserId();
+    const accountId = createOAuthAccount(userId);
+    db.update(oauthAccounts).set({ grantedScopes: 'Tasks.ReadWrite' }).where(eq(oauthAccounts.id, accountId)).run();
+    const remote = vi.fn<typeof fetch>();
+    globalThis.fetch = remote;
+    const { syncAllMicrosoftTodos } = await import('../../src/services/todoSyncService.js');
+    const list = makeGraphTaskList({ id: 'list/+' });
+    const task = makeGraphTask({ id: 'task/+', importance: 'high' });
+    remote.mockResolvedValueOnce(mockListResponse([list])).mockResolvedValueOnce(mockTaskResponse([]));
+    await syncAllMicrosoftTodos();
+    const listId = db.select().from(todoLists).where(eq(todoLists.oauthAccountId, accountId)).get()!.id;
+    const post = (priority: number) => testApp.request.post(`/api/admin/todo/lists/${listId}/items`)
+      .set('Cookie', sessionCookie).set(csrfHeader(csrfToken))
+      .send({ title: task.title, notes: task.body.content, priority, dueDate: '2024-07-01T00:00:00.000Z' });
+    expect((await post(2)).status).toBe(400);
+    remote.mockResolvedValueOnce(Response.json(task, { status: 201 }));
+    const created = await post(3);
+    expect(created.status).toBe(201);
+    expect(JSON.parse(remote.mock.calls.at(-1)?.[1]?.body as string)).toEqual({
+      title: task.title, body: task.body, importance: 'high',
+      dueDateTime: { dateTime: '2024-07-01T00:00:00', timeZone: 'UTC' },
+    });
+    const path = '/api/admin/todo/items/' + created.body.id;
+    const put = (data: object) => testApp.request.put(path).set('Cookie', sessionCookie).set(csrfHeader(csrfToken)).send(data);
+    const remove = () => testApp.request.delete(path).set('Cookie', sessionCookie).set(csrfHeader(csrfToken));
+    const changes = { title: 'New', notes: null, dueDate: null, priority: 1 };
+    const initial = db.select().from(todoItems).get();
+    expect((await put({ priority: 2 })).status).toBe(400);
+    for (const operation of [() => put(changes), () => put({ completed: true }), remove]) {
+      remote.mockResolvedValueOnce(new Response('private provider message', { status: 403 }));
+      const failed = await operation();
+      expect(failed.status).toBe(400);
+      expect(failed.text).not.toContain('private provider message');
+      expect(db.select().from(todoItems).get()).toEqual(initial);
+    }
+    remote.mockResolvedValueOnce(Response.json({}));
+    expect((await put(changes)).body).toMatchObject(changes);
+    expect(JSON.parse(remote.mock.calls.at(-1)?.[1]?.body as string)).toEqual({
+      title: 'New', body: { contentType: 'text', content: '' }, importance: 'low', dueDateTime: null,
+    });
+    remote.mockResolvedValueOnce(Response.json({}));
+    expect((await put({ completed: true })).body.completed).toBe(1);
+    remote.mockResolvedValueOnce(mockListResponse([list])).mockResolvedValueOnce(mockTaskResponse([
+      { ...task, title: 'New', body: null, dueDateTime: null, importance: 'low', status: 'completed' },
+    ]));
+    expect((await syncAllMicrosoftTodos()).errors).toEqual([]);
+    expect(db.select().from(todoItems).all()).toEqual([expect.objectContaining({ ...changes, id: created.body.id, completed: 1 })]);
+    remote.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect((await remove()).status).toBe(204);
+    expect(remote).toHaveBeenLastCalledWith('https://graph.microsoft.com/v1.0/me/todo/lists/list%2F%2B/tasks/task%2F%2B',
+      expect.objectContaining({ method: 'DELETE', redirect: 'error' }));
+    remote.mockResolvedValueOnce(mockListResponse([list])).mockResolvedValueOnce(mockTaskResponse([]));
+    await syncAllMicrosoftTodos();
+    expect(db.select().from(todoItems).all()).toEqual([]);
+  });
+
+  it('denies another admin all list and item operations before contacting Graph', async () => {
+    const { sessionCookie, csrfToken } = await loginAdmin(testApp);
+    const db = getDb();
+    const owner = crypto.randomUUID();
+    const now = new Date().toISOString();
+    db.insert(users).values({ id: owner, username: 'other-admin', displayName: 'Other', role: 'admin',
+      passwordHash: 'unused', createdAt: now, updatedAt: now }).run();
+    const accountId = createOAuthAccount(owner);
+    const listId = crypto.randomUUID();
+    const itemId = crypto.randomUUID();
+    db.insert(todoLists).values({ id: listId, userId: owner, name: 'Private', providerType: 'microsoft',
+      oauthAccountId: accountId, providerListId: 'private', createdAt: now, updatedAt: now }).run();
+    db.insert(todoItems).values({ id: itemId, listId, title: 'Private', providerItemId: 'task',
+      orderIndex: 0, createdAt: now, updatedAt: now }).run();
+    const remote = vi.fn<typeof fetch>();
+    globalThis.fetch = remote;
+    const api = testApp.request;
+    const list = '/api/admin/todo/lists/' + listId;
+    const item = '/api/admin/todo/items/' + itemId;
+    for (const request of [
+      api.get(list + '/items'), api.post(list + '/items').send({ title: 'Denied' }),
+      api.put(item).send({ completed: true }), api.delete(item),
+      api.put(list + '/reorder').send({ items: [{ id: itemId, orderIndex: 3 }] }),
+      api.put(list).send({ name: 'Denied' }), api.delete(list),
+    ]) {
+      const result = await request.set('Cookie', sessionCookie).set(csrfHeader(csrfToken));
+      expect(result.status).toBe(404);
+    }
+    expect(remote).not.toHaveBeenCalled();
+    expect(db.select().from(todoItems).get()).toMatchObject({ id: itemId, orderIndex: 0, completed: 0 });
+    db.delete(users).where(eq(users.id, owner)).run();
   });
 
   it('POST /api/admin/todo/sync/microsoft returns 401 without auth', async () => {

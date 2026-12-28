@@ -3,6 +3,9 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { getDb } from '../../src/db/drizzle.js';
+import { todoItems } from '../../src/db/schema/index.js';
 import {
   createTestApp,
   extractCookies,
@@ -200,6 +203,7 @@ describe('Todo list CRUD', () => {
     const itemsRes = await testApp.request
       .get(`/api/admin/todo/lists/${listId}/items`)
       .set('Cookie', cookies);
-    expect(itemsRes.body).toEqual([]);
+    expect(itemsRes.status).toBe(404);
+    expect(getDb().select().from(todoItems).where(eq(todoItems.listId, listId)).all()).toEqual([]);
   });
 });

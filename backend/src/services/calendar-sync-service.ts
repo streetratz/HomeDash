@@ -3,7 +3,7 @@
  * scheduled polling wired into Fastify lifecycle.
  */
 
-import { eq, and, notInArray, sql } from 'drizzle-orm';
+import { eq, and, lt, notInArray, sql } from 'drizzle-orm';
 import { getDb } from '../db/drizzle.js';
 import { calendarBirthdays, calendarSources, calendarEvents } from '../db/schema/index.js';
 import { refreshAccessToken } from './oauth-service.js';
@@ -33,7 +33,28 @@ interface FileSourceReplacement {
 
 // ─── syncSource ─────────────────────────────────────────────────────────────
 
-export async function syncSource(
+// Serialize the entire read/replace cycle with Graph writes, not just the SQLite transaction.
+const pending = new Map<string, Promise<unknown>>();
+
+export async function withCalendarLock<T>(sourceId: string, operation: () => Promise<T>): Promise<T> {
+  const previous = pending.get(sourceId) ?? Promise.resolve();
+  const current = previous.then(operation, operation);
+  pending.set(sourceId, current);
+  try {
+    return await current;
+  } finally {
+    if (pending.get(sourceId) === current) pending.delete(sourceId);
+  }
+}
+
+export function syncSource(
+  sourceId: string,
+  options?: Parameters<typeof syncUnlocked>[1],
+): Promise<SyncResult> {
+  return withCalendarLock(sourceId, () => syncUnlocked(sourceId, options));
+}
+
+async function syncUnlocked(
   sourceId: string,
   options: {
     allowDisabled?: boolean;
@@ -157,23 +178,12 @@ export async function syncSource(
       }
 
       // Delete events no longer present in provider
-      let deleted = 0;
-      if (fetchedIds.length > 0) {
-        const result = db
-          .delete(calendarEvents)
-          .where(
-            and(
-              eq(calendarEvents.sourceId, sourceId),
-              notInArray(calendarEvents.providerEventId, fetchedIds),
-            ),
-          )
-          .run();
-        deleted = result.changes;
-      } else {
-        // All events removed upstream — delete everything for this source
-        const result = db.delete(calendarEvents).where(eq(calendarEvents.sourceId, sourceId)).run();
-        deleted = result.changes;
-      }
+      // The month view can create future events beyond the provider's current sync window.
+      const deleted = db.delete(calendarEvents).where(and(
+        eq(calendarEvents.sourceId, sourceId),
+        source.type === 'microsoft' ? lt(calendarEvents.startAt, endDate) : undefined,
+        fetchedIds.length ? notInArray(calendarEvents.providerEventId, fetchedIds) : undefined,
+      )).run().changes;
 
       // Update source sync metadata
       db.update(calendarSources)

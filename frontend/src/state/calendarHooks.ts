@@ -8,6 +8,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../lib/apiClient.js';
 import { useAuthMe } from './bootstrap.js';
+import { useIsPublicView } from './publicView.js';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -28,6 +29,10 @@ export interface CalendarSource {
 }
 
 export interface CalendarEvent {
+  canEdit?: boolean;
+  recurring?: boolean;
+  version?: string;
+  readOnlyReason?: string;
   sourceName?: string;
   id: string;
   sourceId: string;
@@ -141,7 +146,8 @@ export function useOwnCalendarEvents(sourceIds: string[], from: string, to: stri
  */
 export function useWidgetCalendarEvents(widgetId: string, from: string, to: string, enabled = true) {
   const auth = useAuthMe();
-  const authenticated = auth.isSuccess && !!auth.data;
+  const isPublic = useIsPublicView();
+  const authenticated = !isPublic && auth.isSuccess && !!auth.data;
   return useQuery({
     queryKey: calendarKeys.widgetEvents(authenticated ? 'user' : 'public', widgetId, from, to),
     queryFn: () =>

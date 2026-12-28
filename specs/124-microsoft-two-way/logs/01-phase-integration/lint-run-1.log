@@ -1,0 +1,14 @@
+# Command: pnpm lint
+# Phase:   01 — Microsoft integration
+# Run:     1
+# Time:    2026-12-28T01:27:58.043Z
+# Exit:    1
+---
+$ eslint . --max-warnings=0
+
+<repo>/frontend/tests/e2e/microsoftDevice.spec.ts
+  9:39  error  `import()` type annotations are forbidden  @typescript-eslint/consistent-type-imports
+
+✖ 1 problem (1 error, 0 warnings)
+
+[ELIFECYCLE] Command failed with exit code 1.

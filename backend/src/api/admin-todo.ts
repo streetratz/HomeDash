@@ -24,7 +24,6 @@ import {
   deleteItem,
   reorderItems,
 } from '../services/todoService.js';
-import { toggleProviderCompletion } from '../services/todoSyncService.js';
 
 export function registerAdminTodoRoutes(app: FastifyInstance): void {
   // ── GET /api/admin/todo/lists ──────────────────────────────────────────────
@@ -45,7 +44,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
     '/api/admin/todo/lists/:id',
     { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(UpdateTodoListSchema, request.body);
-      const list = updateList(request.params.id, body);
+      const list = updateList(request.user!.id, request.params.id, body);
       return reply.status(200).send(list);
     },
   );
@@ -54,7 +53,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
   app.delete<{ Params: { id: string } }>(
     '/api/admin/todo/lists/:id',
     { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
-      deleteList(request.params.id);
+      deleteList(request.user!.id, request.params.id);
       return reply.status(204).send();
     },
   );
@@ -64,7 +63,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
     '/api/admin/todo/lists/:listId/items',
     { preHandler: [requireAdmin] }, async (request, reply) => {
       const includeCompleted = request.query.includeCompleted !== 'false';
-      const items = getItemsForList(request.params.listId, includeCompleted);
+      const items = getItemsForList(request.user!.id, request.params.listId, includeCompleted);
       return reply.status(200).send(items);
     },
   );
@@ -85,20 +84,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
     { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(UpdateTodoItemSchema, request.body);
 
-      // If completion changed, sync to provider (Microsoft/CalDAV) first
-      if (body.completed !== undefined) {
-        try {
-          await toggleProviderCompletion(request.params.id, body.completed);
-        } catch {
-          // Log but don't block local update — sync can recover later
-          request.log.warn(
-            { itemId: request.params.id },
-            'Provider completion sync failed',
-          );
-        }
-      }
-
-      const item = updateItem(request.params.id, body);
+      const item = await updateItem(request.user!.id, request.params.id, body);
       return reply.status(200).send(item);
     },
   );
@@ -107,7 +93,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
   app.delete<{ Params: { id: string } }>(
     '/api/admin/todo/items/:id',
     { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
-      deleteItem(request.params.id);
+      await deleteItem(request.user!.id, request.params.id);
       return reply.status(204).send();
     },
   );
@@ -117,7 +103,7 @@ export function registerAdminTodoRoutes(app: FastifyInstance): void {
     '/api/admin/todo/lists/:listId/reorder',
     { preHandler: [requireAdmin, assertCsrf] }, async (request, reply) => {
       const body = validate(ReorderItemsSchema, request.body);
-      reorderItems(request.params.listId, body.items);
+      reorderItems(request.user!.id, request.params.listId, body.items);
       return reply.status(204).send();
     },
   );

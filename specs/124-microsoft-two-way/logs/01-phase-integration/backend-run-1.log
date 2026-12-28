@@ -1,0 +1,16 @@
+# Command: pnpm --filter backend test
+# Phase:   01 — Microsoft integration
+# Run:     1
+# Time:    2026-12-28T01:24:43.597Z
+# Exit:    0
+---
+$ vitest run
+
+ RUN  v4.1.12 <repo>/backend
+
+Collection display service: warm 90-day p95=14.02ms; 32-stream/731-day=86.70ms; 30 samples; HTTP/browser overhead excluded
+
+ Test Files  92 passed (92)
+      Tests  976 passed (976)
+   Start at  12:22:52
+   Duration  110.92s (transform 1.27s, setup 22.57s, import 25.91s, tests 54.07s, environment 5ms)

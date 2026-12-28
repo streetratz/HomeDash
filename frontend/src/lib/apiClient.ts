@@ -59,25 +59,25 @@ async function request<T = unknown>(
 ): Promise<T> {
   const url = `${API_BASE}${path}`;
 
-  const headers: Record<string, string> = {};
+  const headers = new Headers(options?.headers);
 
   // Only set Content-Type for requests that have a body
   if (body !== undefined) {
-    headers['Content-Type'] = 'application/json';
+    headers.set('Content-Type', 'application/json');
   }
 
   // Forward CSRF token for state-changing methods
   const stateMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method.toUpperCase());
   if (stateMutating && _csrfToken) {
-    headers['X-CSRF-Token'] = _csrfToken;
+    headers.set('X-CSRF-Token', _csrfToken);
   }
 
   const response = await fetch(url, {
     method,
     credentials: 'same-origin',
-    headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     ...options,
+    headers,
   });
 
   if (!response.ok) throw await toApiError(response);

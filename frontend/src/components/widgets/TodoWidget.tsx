@@ -7,14 +7,13 @@
 
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useCollapsedGroups } from '../../hooks/useCollapsedGroups.js';
+import { useWidgetVisibility } from '../../hooks/useWidgetVisibility.js';
 import type { WidgetDisplayProps } from './registry.js';
 import type { TodoWidgetConfig, TodoItem, TodoList } from '../../types/todo.js';
 import {
   useTodoLists,
   useAllTodoItems,
   useCreateItem,
-  useUpdateItem,
-  useDeleteItem,
 } from '../../state/todoHooks.js';
 import { TodoTaskItem } from '../TodoTaskItem.js';
 import { TodoAddInput } from '../TodoAddInput.js';
@@ -104,7 +103,7 @@ function TodoListSection({ list, count, collapsed, onCollapse, showCompleted, on
         </div>}
       </div>
       <div id={panelId} hidden={collapsed}>
-        {adding && <TodoAddInput listId={list.id} listName={list.name} placeholder={`Add to ${list.name}…`}
+        {adding && <TodoAddInput listId={list.id} listName={list.name} microsoft={list.providerType === 'microsoft'} placeholder={`Add to ${list.name}…`}
           onAdd={onAdd} onClose={() => { setAdding(false); trigger.current?.focus(); }} />}
         {children}
       </div>
@@ -113,35 +112,32 @@ function TodoListSection({ list, count, collapsed, onCollapse, showCompleted, on
 }
 
 export function TodoWidget({ widget }: WidgetDisplayProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const active = useWidgetVisibility(root);
+  return <div ref={root} className="h-full"><TodoContent widget={widget} active={active} /></div>;
+}
+
+function TodoContent({ widget, active }: Pick<WidgetDisplayProps, 'widget'> & { active: boolean }) {
   const cfg: TodoWidgetConfig = { ...DEFAULT_CONFIG, ...(widget.config as Partial<TodoWidgetConfig>) };
 
-  const { data: lists } = useTodoLists();
+  const { data: lists, isError: listsFailed, refetch: retryLists } = useTodoLists(active ? cfg.selectedListIds : []);
+  const pollIds = active ? (lists ?? []).filter(l => l.providerType === 'microsoft').map(l => l.id) : [];
+  const selectedLists = (lists ?? []).filter((l) => cfg.selectedListIds.includes(l.id));
+  const selectedIds = lists ? cfg.selectedListIds.filter(id => selectedLists.some(l => l.id === id)) : cfg.selectedListIds;
   const { collapsed, toggle } = useCollapsedGroups('todo', widget.id);
   const [overrides, setOverrides] = useState<Record<string, boolean>>({});
-  const { items: allItems, isLoading, isError, isRetrying, retry } = useAllTodoItems(cfg.selectedListIds, cfg.groupByList || cfg.showCompleted);
+  const { items: allItems, isLoading, isError, isRetrying, retry } = useAllTodoItems(selectedIds, cfg.groupByList || cfg.showCompleted, pollIds);
   const createItem = useCreateItem();
-  const updateItem = useUpdateItem();
-  const deleteItem = useDeleteItem();
 
   const [pages, setPages] = useState<Record<string, number>>({});
 
-  const selectedLists = (lists ?? []).filter((l) => cfg.selectedListIds.includes(l.id));
-
   const writableLists = selectedLists.filter(canAdd);
-
-  function handleToggle(id: string, completed: boolean) {
-    updateItem.mutate({ id, completed });
-  }
-
-  function handleDelete(id: string) {
-    deleteItem.mutate(id);
-  }
 
   function handleAdd(listId: string, title: string) {
     return createItem.mutateAsync({ listId, title });
   }
 
-  if (cfg.selectedListIds.length === 0) {
+  if (selectedIds.length === 0) {
     return (
       <WidgetState
         kind="unconfigured"
@@ -153,12 +149,12 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
   }
 
   // Error before loading: a failed list must not hide behind one still loading.
-  if (isError) {
+  if (isError || (listsFailed && !lists)) {
     return (
       <WidgetState
         kind="error"
         message="Couldn’t load tasks"
-        onRetry={() => void retry()}
+        onRetry={() => { if (listsFailed) void retryLists(); void retry(); }}
         retrying={isRetrying}
       />
     );
@@ -201,8 +197,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
                 <TodoTaskItem
                   key={item.id}
                   item={item}
-                  onToggleComplete={handleToggle}
-                  onDelete={handleDelete}
+                  list={list}
                 />
               ))}
               {remaining > 0 && (
@@ -233,8 +228,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
           listColor={selectedLists.length > 1
             ? selectedLists.find((l) => l.id === item.listId)?.color
             : undefined}
-          onToggleComplete={handleToggle}
-          onDelete={handleDelete}
+          list={selectedLists.find(l => l.id === item.listId)}
         />
       ))}
       {allItems.length > cfg.maxItems && (
@@ -247,6 +241,7 @@ export function TodoWidget({ widget }: WidgetDisplayProps) {
           key={l.id}
           listId={l.id}
           listName={l.name}
+          microsoft={l.providerType === 'microsoft'}
           placeholder={writableLists.length > 1 ? `Add to ${l.name}…` : 'Add a task…'}
           onAdd={handleAdd}
         />

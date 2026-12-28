@@ -66,6 +66,7 @@ function describeCron(expr: string): string {
 
 const ACTION_TYPE_LABELS: Record<string, string> = {
   calendar_sync: 'Calendar Sync',
+  todo_sync: 'Microsoft To Do Sync',
   sonos_playback: 'Sonos Playback',
 };
 
@@ -244,6 +245,7 @@ function JobFormDialog({
             <Label htmlFor="job-action-type">Action Type</Label>
             <Select
               value={form.actionType}
+              disabled={initialData?.actionType === 'todo_sync'}
               onValueChange={(v) => setForm((f) => ({ ...f, actionType: v, actionParams: v === 'calendar_sync' ? '{}' : f.actionParams }))}
             >
               <SelectTrigger id="job-action-type">
@@ -251,6 +253,9 @@ function JobFormDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="calendar_sync">Calendar Sync</SelectItem>
+                {initialData?.actionType === 'todo_sync' && (
+                  <SelectItem value="todo_sync">Microsoft To Do Sync</SelectItem>
+                )}
                 <SelectItem value="sonos_playback">Sonos Playback</SelectItem>
               </SelectContent>
             </Select>

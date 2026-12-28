@@ -3,7 +3,7 @@
  */
 
 import { Cake, Calendar } from 'lucide-react';
-import { EventDetails } from './EventActions.js';
+import { CollectionDetails, EventDetails } from './EventActions.js';
 import type { CalendarEvent, CalendarSource } from '../../state/calendarHooks.js';
 import { toCalendarDateKey } from '../../lib/calendarDates.js';
 import { collectionDateLabel } from '../../lib/collectionDates.js';
@@ -137,11 +137,12 @@ export function AgendaView({ events, sources, birthdayIds, showLocation = true, 
                   aria-label={dateKey === collections?.groups[0]?.date ? 'Next collection' : 'Later collection'}
                 >
                   {collectionGroup.streams.map((stream) => (
-                    <li key={stream.key} className={rowClass}>
+                    <li key={stream.key} className={`${rowClass} min-h-11`}>
                       <RailIcon color={stream.color} icon={collectionIconComponent(stream.icon)} />
                       <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-foreground">
                         {stream.name}
                       </span>
+                      <CollectionDetails collection={stream.name} day={dateKey} />
                     </li>
                   ))}
                 </ul>

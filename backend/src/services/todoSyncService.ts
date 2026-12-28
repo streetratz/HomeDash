@@ -1,16 +1,10 @@
-/**
- * T014 (005): Todo sync orchestration for Microsoft To Do.
- * Syncs task lists and items from Microsoft Graph API to local DB.
- * Also provides provider-aware completion toggling.
- */
-
+import { AppError, Errors } from '../lib/errors.js';
 import { eq, and, inArray } from 'drizzle-orm';
 import { getDb } from '../db/drizzle.js';
 import { todoLists, todoItems, oauthAccounts } from '../db/schema/index.js';
 import {
   getMicrosoftTaskLists,
   getMicrosoftTasks,
-  updateMicrosoftTaskStatus,
   mapImportanceToPriority,
 } from './microsoftTodoService.js';
 
@@ -24,35 +18,73 @@ export interface SyncResult {
 
 // ─── Sync orchestration ─────────────────────────────────────────────────────
 
-/**
- * Sync Microsoft To Do lists and tasks for a user.
- * Fetches from Graph API, then upserts to local DB in a short transaction.
- */
-export async function syncMicrosoftTodoForUser(userId: string): Promise<SyncResult> {
-  const db = getDb();
-  const result: SyncResult = { listsSynced: 0, itemsSynced: 0, errors: [] };
+// A manual run and the scheduler share one snapshot per account. A write
+// invalidates that snapshot even if it finishes before the final page arrives.
+const snapshots = new Map<string, { result: Promise<SyncResult>; stale: boolean }>();
+const writes = new Set<string>();
 
-  // Find Microsoft OAuth accounts for this user
-  const accounts = db
-    .select({ id: oauthAccounts.id })
+export async function withTodoWrite<T>(accountId: string, write: () => Promise<T>): Promise<T> {
+  if (writes.has(accountId)) throw Errors.conflict('Another task is saving. Try again shortly.');
+  const snapshot = snapshots.get(accountId);
+  if (snapshot) snapshot.stale = true;
+  writes.add(accountId);
+  try {
+    return await write();
+  } finally {
+    writes.delete(accountId);
+  }
+}
+
+export function syncAllMicrosoftTodos(): Promise<SyncResult> {
+  return syncAccounts();
+}
+
+export function syncMicrosoftTodoForUser(userId: string): Promise<SyncResult> {
+  return syncAccounts(userId);
+}
+
+async function syncAccounts(userId?: string): Promise<SyncResult> {
+  const accounts = getDb()
+    .select({ id: oauthAccounts.id, userId: oauthAccounts.userId, status: oauthAccounts.status,
+      scopes: oauthAccounts.grantedScopes })
     .from(oauthAccounts)
-    .where(and(eq(oauthAccounts.userId, userId), eq(oauthAccounts.provider, 'microsoft')))
+    .where(and(eq(oauthAccounts.provider, 'microsoft'), userId === undefined ? undefined : eq(oauthAccounts.userId, userId)))
     .all();
 
-  if (accounts.length === 0) {
-    result.errors.push('No Microsoft account connected');
-    return result;
-  }
+  const result: SyncResult = { listsSynced: 0, itemsSynced: 0, errors: [] };
+  if (userId !== undefined && !accounts.length) result.errors.push('No Microsoft account connected');
 
-  for (const account of accounts) {
-    try {
-      await syncAccountTasks(userId, account.id, result);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown sync error';
-      result.errors.push(`Account ${account.id}: ${message}`);
+  const results = await Promise.all(accounts.map(async (account) => {
+    const existing = snapshots.get(account.id);
+    if (existing) return existing.result;
+    const counts: SyncResult = { listsSynced: 0, itemsSynced: 0, errors: [] };
+    // Legacy grants without stored scopes can still read; explicit calendar-only
+    // grants cannot. Graph remains authoritative for read access.
+    if (account.status !== 'active' || (account.scopes &&
+        !account.scopes.toLowerCase().split(/\s+/).some(scope => scope === 'tasks.read' || scope === 'tasks.readwrite'))) {
+      counts.errors.push('Reconnect Microsoft in Accounts to resume task sync.');
+      return counts;
     }
+    if (writes.has(account.id)) {
+      counts.errors.push('Task changes in progress. Sync again shortly.');
+      return counts;
+    }
+    const run = syncAccountTasks(account.userId, account.id, counts)
+      .then(() => counts)
+      .catch((err: unknown) => ({
+        listsSynced: 0, itemsSynced: 0,
+        errors: [err instanceof AppError && (err.statusCode === 429 || err.statusCode === 409)
+          ? err.message : 'Could not sync Microsoft tasks. Check the connection in Accounts.'],
+      }))
+      .finally(() => snapshots.delete(account.id));
+    snapshots.set(account.id, { result: run, stale: false });
+    return run;
+  }));
+  for (const counts of results) {
+    result.listsSynced += counts.listsSynced;
+    result.itemsSynced += counts.itemsSynced;
+    result.errors.push(...counts.errors);
   }
-
   return result;
 }
 
@@ -71,6 +103,15 @@ async function syncAccountTasks(
   for (const list of remoteLists) {
     const tasks = await getMicrosoftTasks(oauthAccountId, list.id, true);
     remoteTasksByList.set(list.id, tasks);
+  }
+
+  if (snapshots.get(oauthAccountId)?.stale) {
+    throw Errors.conflict('Tasks changed during sync. Sync again shortly.');
+  }
+  if (!db.select({ id: oauthAccounts.id }).from(oauthAccounts)
+    .where(and(eq(oauthAccounts.id, oauthAccountId), eq(oauthAccounts.userId, userId),
+      eq(oauthAccounts.provider, 'microsoft'), eq(oauthAccounts.status, 'active'))).get()) {
+    throw Errors.conflict('Microsoft account disconnected during sync.');
   }
 
   // Phase 2: Short DB transaction for all writes
@@ -162,6 +203,7 @@ async function syncAccountTasks(
       const existingItemMap = new Map(existingItems.map((i) => [i.providerItemId, i]));
       const seenItemIds = new Set<string>();
 
+      let maxOrder = existingItems.reduce((max, i) => Math.max(max, i.orderIndex), -1);
       for (const task of remoteTasks) {
         seenItemIds.add(task.id);
         const existing = existingItemMap.get(task.id);
@@ -183,7 +225,6 @@ async function syncAccountTasks(
             .run();
         } else {
           // New item — append after existing items
-          const maxOrder = existingItems.reduce((max, i) => Math.max(max, i.orderIndex), -1);
 
           tx.insert(todoItems)
             .values({
@@ -195,7 +236,7 @@ async function syncAccountTasks(
               priority,
               completed: isCompleted ? 1 : 0,
               completedAt: task.completedDateTime,
-              orderIndex: maxOrder + 1 + seenItemIds.size,
+              orderIndex: ++maxOrder,
               providerItemId: task.id,
               createdAt: now,
               updatedAt: now,
@@ -211,53 +252,9 @@ async function syncAccountTasks(
         .filter((i) => i.providerItemId && !seenItemIds.has(i.providerItemId))
         .map((i) => i.id);
 
-      if (providerIdsToDelete.length > 0) {
-        tx.delete(todoItems).where(inArray(todoItems.id, providerIdsToDelete)).run();
+      for (let offset = 0; offset < providerIdsToDelete.length; offset += 500) {
+        tx.delete(todoItems).where(inArray(todoItems.id, providerIdsToDelete.slice(offset, offset + 500))).run();
       }
     }
   });
-}
-
-// ─── Provider-aware completion toggle ───────────────────────────────────────
-
-/**
- * Toggle task completion, syncing to the provider if needed.
- * Called from the update item route when a Microsoft-backed item is toggled.
- */
-export async function toggleProviderCompletion(itemId: string, completed: boolean): Promise<void> {
-  const db = getDb();
-
-  // Look up the item and its list to check provider info
-  const item = db
-    .select({
-      id: todoItems.id,
-      listId: todoItems.listId,
-      providerItemId: todoItems.providerItemId,
-    })
-    .from(todoItems)
-    .where(eq(todoItems.id, itemId))
-    .get();
-
-  if (!item?.providerItemId) return;
-
-  const list = db
-    .select({
-      providerType: todoLists.providerType,
-      providerListId: todoLists.providerListId,
-      oauthAccountId: todoLists.oauthAccountId,
-    })
-    .from(todoLists)
-    .where(eq(todoLists.id, item.listId))
-    .get();
-
-  if (!list || list.providerType !== 'microsoft') return;
-  if (!list.providerListId || !list.oauthAccountId) return;
-
-  // Sync completion to Microsoft Graph API
-  await updateMicrosoftTaskStatus(
-    list.oauthAccountId,
-    list.providerListId,
-    item.providerItemId,
-    completed,
-  );
 }

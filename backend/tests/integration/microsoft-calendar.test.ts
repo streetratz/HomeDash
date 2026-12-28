@@ -28,6 +28,10 @@ function makeGraphEvent(overrides: Record<string, unknown> = {}) {
   return {
     id: 'evt-1',
     subject: 'Team Standup',
+    sensitivity: 'normal',
+    attendees: [],
+    type: 'singleInstance',
+    '@odata.etag': 'W/"first"',
     start: { dateTime: '2024-06-15T09:00:00.0000000', timeZone: 'UTC' },
     end: { dateTime: '2024-06-15T09:30:00.0000000', timeZone: 'UTC' },
     location: { displayName: 'Room 42' },
@@ -333,13 +337,120 @@ describe('syncSource (Microsoft)', () => {
     expect(graph).not.toHaveBeenCalled();
     const cached = () => db.select().from(calendarEvents).where(eq(calendarEvents.sourceId, id)).all();
     graph.mockResolvedValueOnce(new Response(null, { status: 403 }));
-    expect((await post()).status).toBe(400);
+    expect((await post()).status).toBe(403);
     expect(cached()).toHaveLength(0);
-    graph.mockResolvedValueOnce(Response.json({ id: 'new-event' }, { status: 201 }));
+    graph.mockResolvedValueOnce(Response.json(makeGraphEvent({ id: 'new-event', subject: 'Server title' }), { status: 201 }));
     expect((await post()).status).toBe(201);
     expect(graph).toHaveBeenLastCalledWith('https://graph.microsoft.com/v1.0/me/calendars/selected%2F%2B/events',
       expect.objectContaining({ method: 'POST', body: expect.stringContaining(input.transactionId) }));
-    expect(cached()).toMatchObject([{ providerEventId: 'new-event', title: input.title }]);
+    expect(cached()).toMatchObject([{ providerEventId: 'new-event', title: 'Server title' }]);
+  });
+
+  it('protects full notes, merges only changes and conditionally deletes just the occurrence', async () => {
+    const userId = getUserId();
+    const account = createOAuthAccount(userId);
+    const sourceId = createCalendarSource(userId, account);
+    const db = getDb();
+    db.update(oauthAccounts).set({ grantedScopes: 'Calendars.ReadWrite' }).where(eq(oauthAccounts.id, account)).run();
+    const login = await testApp.request.post('/api/auth/login')
+      .send({ username: 'admin', password: 'supersecurepass1' });
+    const cookie = login.headers['set-cookie']!;
+    const csrf = csrfHeader(login.body.csrfToken as string);
+    const notes = 'Unabridged '.repeat(1200);
+    const event = makeGraphEvent({ id: 'occ/1', type: 'occurrence', body: { contentType: 'text', content: notes } });
+    const graph = vi.fn().mockResolvedValueOnce(mockGraphResponse([event]));
+    globalThis.fetch = graph;
+    const { syncSource } = await import('../../src/services/calendar-sync-service.js');
+    await syncSource(sourceId);
+    const cached = () => db.select().from(calendarEvents).where(eq(calendarEvents.sourceId, sourceId)).all();
+    const path = '/api/admin/calendar/sources/' + sourceId + '/events/' + cached()[0]!.id;
+    const read = () => testApp.request.get(path).set('Cookie', cookie);
+    const list = () => testApp.request.get('/api/user/calendar/events').set('Cookie', cookie)
+      .query({ sourceIds: sourceId, from: '2024-06-01T00:00:00Z', to: '2024-07-01T00:00:00Z' });
+    const initial = (await list()).body[0];
+    expect(initial).toMatchObject({ canEdit: true, recurring: true });
+    expect(initial.rawJson).toBeUndefined();
+    expect(initial.description).not.toEqual(notes);
+    const { readCalendarEvents } = await import('../../src/services/calendarEventReader.js');
+    for (const viewer of [{ kind: 'anonymous', showPrivateEvents: true, showLocation: true },
+      { kind: 'user', userId: crypto.randomUUID(), isAdmin: true }, { kind: 'user', userId }] as const) {
+      const [other] = readCalendarEvents([sourceId], { from: '2024-06-01', to: '2024-07-01' }, viewer);
+      expect(other).toBeDefined();
+      expect(other?.version).toBeUndefined();
+      expect(other?.canEdit).toBeFalsy();
+      expect(other).not.toHaveProperty('rawJson');
+    }
+    graph.mockResolvedValueOnce(Response.json(event));
+    expect((await read()).body).toMatchObject({ description: notes, version: initial.version });
+    const patch = () => testApp.request.patch(path).set('Cookie', cookie).set(csrf)
+      .set('If-Match', initial.version as string).send({ title: 'New' });
+    const remove = (version: string) => testApp.request.delete(path).set('Cookie', cookie).set(csrf)
+      .set('If-Match', version);
+    expect((await testApp.request.delete(path).set('Cookie', cookie)).status).toBe(403);
+    expect((await testApp.request.patch(path).set('Cookie', cookie).set(csrf).send({ title: 'New' })).status).toBe(422);
+    for (const invalid of [{ attendees: [{}] }, { type: 'seriesMaster' }, { attendees: undefined }]) {
+      graph.mockResolvedValueOnce(Response.json({ ...event, ...invalid }));
+      expect((await remove(initial.version as string)).status).toBe(403);
+    }
+    for (const [status, expected] of [[401,401],[403,403],[404,404],[429,429],[412,409],[409,409]] as const) {
+      graph.mockResolvedValueOnce(Response.json(event)).mockResolvedValueOnce(new Response(null, { status }));
+      expect((await patch()).status).toBe(expected);
+      expect(cached()[0]?.title).toBe(event.subject);
+    }
+    const updated = { ...event, subject: 'New', '@odata.etag': 'W/"next"' };
+    graph.mockResolvedValueOnce(Response.json(event)).mockResolvedValueOnce(Response.json(updated));
+    expect((await patch()).status).toBe(204);
+    expect(graph).toHaveBeenLastCalledWith('https://graph.microsoft.com/v1.0/me/calendar/events/occ%2F1',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ subject: 'New' }),
+        headers: expect.objectContaining({ 'If-Match': 'W/"first"' }) }));
+    expect(cached()[0]?.title).toBe('New');
+    graph.mockResolvedValueOnce(Response.json(updated));
+    expect((await remove(initial.version as string)).status).toBe(409);
+    expect(cached()).toHaveLength(1);
+    graph.mockResolvedValueOnce(Response.json(updated)).mockResolvedValueOnce(new Response(null, { status: 204 }));
+    expect((await remove((await list()).body[0].version as string)).status).toBe(204);
+    expect(graph).toHaveBeenLastCalledWith(expect.stringMatching(/occ%2F1$/), expect.objectContaining({ method: 'DELETE',
+      headers: expect.objectContaining({ 'If-Match': 'W/"next"' }) }));
+    expect(cached()).toEqual([]);
+  });
+
+  it('serializes sync with writes and sends local dates across a daylight-saving transition', async () => {
+    const userId = getUserId();
+    const account = createOAuthAccount(userId);
+    const sourceId = createCalendarSource(userId, account);
+    const db = getDb();
+    db.update(oauthAccounts).set({ grantedScopes: 'Calendars.ReadWrite' }).where(eq(oauthAccounts.id, account)).run();
+    const { syncSource } = await import('../../src/services/calendar-sync-service.js');
+    const { createMicrosoftEvent } = await import('../../src/services/microsoft-calendar-create.js');
+    let release!: (response: Response) => void;
+    const gate = new Promise<Response>(resolve => { release = resolve; });
+    const graph = vi.fn().mockReturnValueOnce(gate).mockResolvedValueOnce(Response.json(makeGraphEvent()));
+    globalThis.fetch = graph;
+    const sync = syncSource(sourceId);
+    const input = { title: 'DST', description: '', location: '', timeZone: 'America/New_York',
+      transactionId: crypto.randomUUID(), startAt: '2026-03-08T06:30:00Z', endAt: '2026-03-08T07:30:00Z', isAllDay: false };
+    const create = createMicrosoftEvent(userId, sourceId, input);
+    await vi.waitFor(() => expect(graph).toHaveBeenCalledTimes(1));
+    release(mockGraphResponse([]));
+    await Promise.all([sync, create]);
+    expect(JSON.parse(graph.mock.calls[1]![1].body as string)).toMatchObject({
+      start: { dateTime: '2026-03-08T01:30:00', timeZone: input.timeZone },
+      end: { dateTime: '2026-03-08T03:30:00', timeZone: input.timeZone },
+    });
+    expect(db.select().from(calendarEvents).where(eq(calendarEvents.sourceId, sourceId)).all()).toHaveLength(1);
+    graph.mockResolvedValueOnce(Response.json(makeGraphEvent()));
+    await createMicrosoftEvent(userId, sourceId, { ...input, isAllDay: true,
+      startAt: '2026-03-08T00:00:00Z', endAt: '2026-03-09T00:00:00Z' });
+    expect(JSON.parse(graph.mock.calls[2]![1].body as string)).toMatchObject({
+      start: { dateTime: '2026-03-08T00:00:00', timeZone: input.timeZone },
+      end: { dateTime: '2026-03-09T00:00:00', timeZone: input.timeZone },
+    });
+    for (const type of ['ical', 'birthday_local', 'ical_file', 'google'] as const) {
+      db.update(calendarSources).set({ type }).where(eq(calendarSources.id, sourceId)).run();
+      await expect(createMicrosoftEvent(userId, sourceId, input)).rejects.toThrow('unavailable');
+    }
+    await expect(createMicrosoftEvent(userId, crypto.randomUUID(), input)).rejects.toThrow('unavailable');
+    expect(graph).toHaveBeenCalledTimes(3);
   });
 
   it('upserts new events into DB', async () => {

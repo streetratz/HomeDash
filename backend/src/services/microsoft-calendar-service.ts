@@ -10,28 +10,28 @@ export type { CalendarEvent } from './calendar-types.js';
 
 // ─── Graph API response types ───────────────────────────────────────────────
 
-interface GraphDateTime {
-  dateTime: string;
-  timeZone: string;
-}
+const graphDate = z.object({
+  dateTime: z.string().datetime({ local: true }),
+  timeZone: z.literal('UTC'),
+});
 
-interface GraphEvent {
-  id: string;
-  subject: string;
-  start: GraphDateTime;
-  end: GraphDateTime;
-  location?: { displayName?: string };
-  isAllDay: boolean;
-  sensitivity?: string;
-  calendar?: { name?: string };
-  body?: { content?: string; contentType?: string };
-  onlineMeeting?: { joinUrl?: string } | null;
-}
-
-interface GraphCalendarViewResponse {
-  value: GraphEvent[];
-  '@odata.nextLink'?: string;
-}
+export const graphEvent = z.object({
+  id: z.string().min(1).max(2048),
+  subject: z.string().nullish(),
+  start: graphDate,
+  end: graphDate,
+  location: z.object({ displayName: z.string().nullish() }).nullish(),
+  isAllDay: z.boolean(),
+  sensitivity: z.string(),
+  calendar: z.object({ name: z.string().nullish() }).nullish(),
+  body: z.object({ content: z.string(), contentType: z.string() }).nullish(),
+  onlineMeeting: z.object({ joinUrl: z.string().nullish() }).nullish(),
+  type: z.string().optional(),
+  attendees: z.array(z.unknown()).optional(),
+  '@odata.etag': z.string().optional(),
+});
+type GraphEvent = z.infer<typeof graphEvent>;
+const eventPage = z.object({ value: z.array(graphEvent), '@odata.nextLink': z.string().optional() });
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -76,18 +76,31 @@ function invitationText(event: GraphEvent): string | null {
 }
 
 /** Convert a Graph dateTime + timeZone to an ISO-8601 UTC string. */
-function toUtcIso(dt: GraphDateTime): string {
-  // Graph returns dateTime like "2024-06-15T09:00:00.0000000" with a separate timeZone.
-  // If timeZone is "UTC" the datetime is already UTC; otherwise we store as-is
-  // since full timezone conversion requires a tz library — the raw value is
-  // an ISO-ish string that Date can parse.
+function toUtcIso(dt: GraphEvent['start']): string {
   const raw = dt.dateTime;
-  // Ensure it ends with Z if the timezone is UTC
-  if (dt.timeZone === 'UTC') {
-    return raw.endsWith('Z') ? raw : `${raw}Z`;
-  }
-  // For other timezones, return the datetime as-is — consumers use startTz for display
-  return raw.endsWith('Z') ? raw : `${raw}Z`;
+  return new Date(raw.endsWith('Z') ? raw : `${raw}Z`).toISOString();
+}
+
+export function calendarEvent(ev: GraphEvent): CalendarEvent {
+  return {
+    providerEventId: ev.id,
+    title: ev.subject ?? '',
+    description: invitationText(ev),
+    location: ev.location?.displayName || null,
+    startAt: toUtcIso(ev.start),
+    endAt: toUtcIso(ev.end),
+    startTz: ev.start.timeZone,
+    endTz: ev.end.timeZone,
+    isAllDay: ev.isAllDay,
+    isPrivate: ev.sensitivity === 'private' || ev.sensitivity === 'confidential',
+    calendarName: ev.calendar?.name || null,
+    rawJson: JSON.stringify({
+      subject: ev.subject,
+      type: ev.type,
+      '@odata.etag': ev['@odata.etag'],
+      attendees: ev.attendees?.length ? [{}] : ev.attendees,
+    }),
+  };
 }
 
 // ─── Public API ─────────────────────────────────────────────────────────────
@@ -144,30 +157,20 @@ export async function fetchMicrosoftCalendarEvents(
     `?startDateTime=${encodeURIComponent(startDate)}` +
     `&endDateTime=${encodeURIComponent(endDate)}` +
     `&$top=250` +
-    `&$select=subject,start,end,location,isAllDay,sensitivity,recurrence,calendar,body,onlineMeeting`;
+    `&$select=subject,start,end,location,isAllDay,sensitivity,type,attendees,calendar,body,onlineMeeting`;
 
   for (let page = 0; page < MAX_PAGES && url; page++) {
-    const data = (await graphPage(url, accessToken, signal)) as GraphCalendarViewResponse;
+    const parsed = eventPage.safeParse(await graphPage(url, accessToken, signal));
+    if (!parsed.success) throw new Error('Invalid Microsoft calendar response');
+    const data = parsed.data;
 
     for (const ev of data.value) {
-      events.push({
-        providerEventId: ev.id,
-        title: ev.subject,
-        description: invitationText(ev),
-        location: ev.location?.displayName || null,
-        startAt: toUtcIso(ev.start),
-        endAt: toUtcIso(ev.end),
-        startTz: ev.start.timeZone || null,
-        endTz: ev.end.timeZone || null,
-        isAllDay: ev.isAllDay,
-        isPrivate: ev.sensitivity === 'private' || ev.sensitivity === 'confidential',
-        calendarName: ev.calendar?.name || null,
-        rawJson: JSON.stringify(ev),
-      });
+      events.push(calendarEvent(ev));
     }
 
     url = data['@odata.nextLink'] ?? null;
   }
 
+  if (url) throw new Error('Microsoft calendar event list incomplete');
   return events;
 }

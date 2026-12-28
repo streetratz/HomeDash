@@ -1,6 +1,13 @@
+import type { Page } from '@playwright/test';
 import { test, expect, expectApiOk } from './support/admin.js';
 
-test('event details and add use the chosen writable calendar', async ({ page, csrfToken }) => {
+for (const width of [390, 1440]) {
+  test(`event details, add, edit and delete use the chosen writable calendar at ${width}px`, async ({ page, csrfToken }) => {
+    await exerciseCalendar(page, csrfToken, width);
+  });
+}
+
+async function exerciseCalendar(page: Page, csrfToken: string, width: number) {
   const headers = { 'x-csrf-token': csrfToken };
   const previous = await (await page.request.get('/api/user/preferences')).json();
   const dashboard = await page.request.post('/api/admin/dashboards', {
@@ -62,9 +69,11 @@ test('event details and add use the chosen writable calendar', async ({ page, cs
         })),
       }),
     );
+    let saved: Record<string, unknown> | null = null;
     await page.route('**/api/user/calendar/widgets/*/events?**', (route) =>
       route.fulfill({
         json: [
+          ...(saved ? [saved] : []),
           {
             id: 'event',
             sourceId: sources[0]!.id,
@@ -95,16 +104,38 @@ test('event details and add use the chosen writable calendar', async ({ page, cs
     await page.route('**/api/admin/calendar/sources/*/events', (route) => {
       expect(route.request().url()).toContain(`/sources/${sources[1]!.id}/events`);
       expect(route.request().postDataJSON()).toMatchObject({ title: 'Dinner', isAllDay: false });
+      saved = { ...route.request().postDataJSON(), id: 'dinner', sourceId: sources[1]!.id,
+        canEdit: true, version: '"first"' };
       posted = true;
       return route.fulfill({ status: 201, json: { created: true } });
     });
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route('**/api/admin/calendar/sources/*/events/dinner', (route) => {
+      const request = route.request();
+      if (request.method() === 'GET') return route.fulfill({ json: saved });
+      expect(request.headers()['x-csrf-token']).toBeTruthy();
+      if (request.method() === 'PATCH') {
+        expect(request.headers()['content-type']).toBe('application/json');
+        expect(request.headers()['if-match']).toBe('"first"');
+        expect(request.postDataJSON()).toEqual({ title: 'Lunch' });
+        saved = { ...saved, title: 'Lunch', version: '"second"' };
+      } else {
+        expect(request.method()).toBe('DELETE');
+        expect(request.headers()['if-match']).toBe('"second"');
+        saved = null;
+      }
+      return route.fulfill({ status: 204 });
+    });
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ colorScheme: width === 390 ? 'dark' : 'light' });
     await page.goto('/');
     const detail = page.getByRole('button', { name: /Open event: A long/ });
     await expect(page.getByText('Simple reminder', { exact: false })).toBeVisible();
     await expect(page.locator('li:has-text("Simple reminder") .lucide-cake')).toBeVisible();
     await expect(page.locator('li:has-text("A long meeting") .lucide-calendar')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Open event: Simple reminder' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Open event: Simple reminder' }).click();
+    await expect(page.getByText('Read-only in this calendar view.')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await detail.click();
     await expect(page.getByText('Bring the agenda')).toBeVisible();
     const popup = page.getByRole('dialog', { name: /A long meeting/ });
@@ -135,8 +166,9 @@ test('event details and add use the chosen writable calendar', async ({ page, cs
     const month = page.getByRole('dialog', { name: 'Calendar month view' });
     await month.getByRole('button', { name: 'Today', exact: true }).click();
     await expect(month.getByRole('paragraph').filter({ hasText: 'Simple reminder' })).toBeVisible();
-    await expect(month.getByRole('img', { name: 'Birthday' })).toBeVisible();
-    await expect(month.getByRole('button', { name: 'Open event: Simple reminder' })).toHaveCount(0);
+    const reminder = month.locator('.widget-panel').filter({ hasText: 'Simple reminder' });
+    await expect(reminder.getByRole('img', { name: 'Birthday' })).toBeVisible();
+    await expect(month.getByRole('button', { name: 'Open event: Simple reminder' })).toBeVisible();
     await month.getByRole('button', { name: /Open event: A long/ }).click();
     await expect(page.getByText('Bring the agenda')).toBeVisible();
     await expect(popup.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
@@ -154,7 +186,21 @@ test('event details and add use the chosen writable calendar', async ({ page, cs
     await expect(form).toBeHidden();
     expect(posted).toBe(true);
     await expect(month).toBeVisible();
+    await month.getByRole('button', { name: 'Open event: Dinner' }).click();
+    await page.getByRole('dialog', { name: 'Dinner' }).getByRole('button', { name: 'Edit' }).click();
+    const edit = page.getByRole('dialog', { name: 'Edit event' });
+    await edit.getByLabel('Title').fill('Lunch');
+    await edit.getByRole('button', { name: 'Save event' }).click();
+    await expect(month.getByRole('button', { name: 'Open event: Lunch' })).toBeVisible();
     await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Open event: Lunch' }).click();
+    const lunch = page.getByRole('dialog', { name: 'Lunch' });
+    await lunch.getByRole('button', { name: 'Delete', exact: true }).click();
+    await lunch.getByRole('button', { name: 'Delete event' }).click();
+    await expect(lunch).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Open event: Lunch' })).toHaveCount(0);
+    expect(saved).toBeNull();
+    if (width !== 390) return;
     await page.route('**/api/admin/calendar/collections', route => route.fulfill({
       json: { streams: [{ id: crypto.randomUUID(), name: 'Garden', enabled: true }] },
     }));
@@ -210,7 +256,7 @@ test('event details and add use the chosen writable calendar', async ({ page, cs
     });
     await page.request.delete(`/api/admin/dashboards/${id}`, { headers });
   }
-});
+}
 
 test('choose Microsoft calendars and edit local names without losing drafts on failure', async ({
   page,
