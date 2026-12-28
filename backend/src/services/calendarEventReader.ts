@@ -9,7 +9,8 @@
 import { and, eq, gte, inArray, lte, ne, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDb } from '../db/drizzle.js';
-import { calendarEvents, calendarSources } from '../db/schema/index.js';
+import { calendarEvents, calendarSources, oauthAccounts } from '../db/schema/index.js';
+import { eventAccess } from './microsoft-calendar-create.js';
 import { Errors } from '../lib/errors.js';
 
 const MAX_WINDOW_MS = 100 * 24 * 60 * 60 * 1000;
@@ -29,10 +30,14 @@ export const CalendarWindowSchema = z
 export type CalendarWindow = z.infer<typeof CalendarWindowSchema>;
 
 export type CalendarViewer =
-  | { kind: 'user'; userId: string }
+  | { kind: 'user'; userId: string; isAdmin?: boolean }
   | { kind: 'anonymous'; showPrivateEvents: boolean; showLocation: boolean };
 
 export interface CalendarEventView {
+  canEdit?: boolean;
+  version?: string;
+  recurring?: boolean;
+  readOnlyReason?: string;
   id: string;
   sourceId: string;
   title: string;
@@ -75,16 +80,32 @@ export function readCalendarEvents(
       userId: calendarSources.userId,
       color: calendarSources.color,
       name: calendarSources.name,
+      type: calendarSources.type,
+      scopes: oauthAccounts.grantedScopes,
     })
     .from(calendarSources)
-    .where(and(inArray(calendarSources.id, [...sourceIds]),
-      or(ne(calendarSources.type, 'microsoft'), eq(calendarSources.enabled, true))))
+    .leftJoin(
+      oauthAccounts,
+      and(
+        eq(oauthAccounts.id, calendarSources.oauthAccountId),
+        eq(oauthAccounts.userId, calendarSources.userId),
+        eq(oauthAccounts.provider, 'microsoft'),
+      ),
+    )
+    .where(
+      and(
+        inArray(calendarSources.id, [...sourceIds]),
+        or(ne(calendarSources.type, 'microsoft'), eq(calendarSources.enabled, true)),
+      ),
+    )
     .all();
   if (sources.length === 0) return [];
   const sourceMap = new Map(sources.map((s) => [s.id, s]));
 
+  const admin = viewer.kind === 'user' && viewer.isAdmin;
   const rows = db
     .select({
+      ...(admin ? { rawJson: calendarEvents.rawJson } : {}),
       id: calendarEvents.id,
       sourceId: calendarEvents.sourceId,
       title: calendarEvents.title,
@@ -111,7 +132,7 @@ export function readCalendarEvents(
     .all();
 
   const result: CalendarEventView[] = [];
-  for (const row of rows) {
+  for (const { rawJson, ...row } of rows) {
     const source = sourceMap.get(row.sourceId)!;
     const base: CalendarEventView = {
       ...row,
@@ -120,6 +141,11 @@ export function readCalendarEvents(
     };
 
     if (viewer.kind === 'user') {
+      if (admin && source.userId === viewer.userId && source.type === 'microsoft') {
+        Object.assign(base, eventAccess(rawJson ?? null, source.scopes));
+      } else {
+        base.canEdit = false;
+      }
       if (source.userId === viewer.userId || !row.isPrivate) {
         result.push(base);
       } else {

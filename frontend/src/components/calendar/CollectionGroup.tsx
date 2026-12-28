@@ -1,5 +1,6 @@
 import { collectionIconComponent } from '../../lib/collectionIcons.js';
 import { collectionDateLabel } from '../../lib/collectionDates.js';
+import { CollectionDetails } from './EventActions.js';
 
 export interface CollectionDateGroup {
   date: string;
@@ -32,13 +33,14 @@ export function CollectionGroup({ group, today, timezone, next = false }: Collec
         {group.streams.map((stream) => {
           const Icon = collectionIconComponent(stream.icon);
           return (
-            <li key={stream.key} className="flex min-w-0 items-start gap-2 text-sm text-foreground">
+            <li key={stream.key} className="relative flex min-h-11 min-w-0 items-center gap-2 text-sm text-foreground">
               <Icon
                 aria-hidden
                 className="mt-0.5 h-5 w-5 shrink-0"
                 style={{ color: stream.color }}
               />
               <span className="min-w-0 break-words [overflow-wrap:anywhere]">{stream.name}</span>
+              <CollectionDetails collection={stream.name} day={group.date} />
             </li>
           );
         })}

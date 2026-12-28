@@ -20,7 +20,8 @@ import {
 import { AgendaView } from '../calendar/AgendaView.js';
 import { FullScreenCalendar } from '../calendar/FullScreenCalendar.js';
 import { useAuthMe, useClockFormat } from '../../state/bootstrap.js';
-import { AddCalendarEvent } from '../calendar/EventActions.js';
+import { AddCalendarEvent, CalendarActions } from '../calendar/EventActions.js';
+import { useIsPublicView } from '../../state/publicView.js';
 import { toCalendarDateKey, toLocalDateKey } from '../../lib/calendarDates.js';
 import { useCollectionDisplay } from '../../state/collectionHooks.js';
 import { useWidgetActive } from '../../hooks/usePolledQuery.js';
@@ -68,6 +69,7 @@ function useCurrentTime(): number {
 export function CalendarWidget({ widget }: WidgetDisplayProps) {
   const config = parseConfig(widget);
   const auth = useAuthMe();
+  const isPublic = useIsPublicView();
   const [expanded, setExpanded] = useState(false);
   const closeMonth = useCallback(() => setExpanded(false), []);
   const { hour12 } = useClockFormat();
@@ -81,18 +83,18 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
     collectionEnabled && visible && !expanded,
   );
 
-  const sourcesQuery = useCalendarSources({ enabled: config.sourceIds.length > 0 });
+  const sourcesQuery = useCalendarSources({ enabled: !isPublic && config.sourceIds.length > 0 });
   const currentTime = useCurrentTime();
 
   // Compute most recent sync time across configured sources
   const lastSyncLabel = useMemo(() => {
-    const sources = sourcesQuery.data ?? [];
+    const sources = isPublic ? [] : sourcesQuery.data ?? [];
     const syncTimes = sources
       .filter((s) => s.enabled && config.sourceIds.includes(s.id) && s.lastSyncAt)
       .map((s) => new Date(s.lastSyncAt!).getTime());
     if (syncTimes.length === 0) return null;
     return formatRelativeTime(Math.max(...syncTimes), currentTime);
-  }, [sourcesQuery.data, config.sourceIds, currentTime]);
+  }, [sourcesQuery.data, config.sourceIds, currentTime, isPublic]);
 
   const handleSync = useCallback(async () => {
     setSyncing(true);
@@ -176,16 +178,17 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
     ? visibleEvents
     : visibleEvents.filter((ev) => !ev.isPrivate);
   const events = filteredEvents.slice(0, config.maxEvents);
-  const sources = sourcesQuery.data ?? [];
+  const sources = isPublic ? [] : sourcesQuery.data ?? [];
   const birthdayIds = new Set(config.birthdaySourceIds);
   for (const source of sources) {
     if (source.type === 'birthday_local') birthdayIds.add(source.id);
   }
-  const addSources = auth.data?.user?.isAdmin
+  const addSources = !isPublic && auth.data?.user?.isAdmin
     ? sources.filter(s => s.type === 'microsoft' && s.enabled && s.oauthAccountId && config.sourceIds.includes(s.id))
     : [];
 
   return (
+    <CalendarActions widgetId={widget.id} sources={addSources}>
     <div className="flex h-full min-w-0 flex-col px-3 py-2">
       {/* Toolbar: expand left, sync right */}
       <div className="flex items-center justify-between shrink-0 pb-1">
@@ -198,9 +201,9 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
         >
           <Expand className="h-3 w-3" />
         </Button>
-        {config.sourceIds.length > 0 && (
+        {!isPublic && auth.data?.user?.isAdmin && config.sourceIds.length > 0 && (
           <div className="flex items-center gap-1">
-            <AddCalendarEvent sources={addSources} date={toLocalDateKey(new Date())} />
+            <AddCalendarEvent date={today} />
             {lastSyncLabel && (
               <span className="text-xs text-muted-foreground">Synced {lastSyncLabel}</span>
             )}
@@ -288,7 +291,6 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
             widgetId={widget.id}
             hasProviderSources={config.sourceIds.length > 0}
             sources={sources}
-            addSources={addSources}
             showPrivateEvents={config.showPrivateEvents}
             onClose={closeMonth}
             collectionWidgetId={collectionEnabled ? widget.id : undefined}
@@ -297,5 +299,6 @@ export function CalendarWidget({ widget }: WidgetDisplayProps) {
           document.body,
         )}
     </div>
+    </CalendarActions>
   );
 }

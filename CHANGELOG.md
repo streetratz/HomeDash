@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Edit or delete personal Microsoft appointments in the agenda and month view.
+  Recurring changes affect one occurrence. Meetings with attendees stay read-only.
+- Edit Microsoft To Do tasks and confirm deletion across devices. HomeDash now
+  adds a five-minute Microsoft To Do sync on startup, including upgrades. Adjust
+  or disable it in Scheduled Jobs. No new credentials are required.
+
 ## [3.4.13] - 2026-12-27
 
 **Breaking change for existing Microsoft work or school connections:** Calendar

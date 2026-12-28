@@ -3,19 +3,22 @@
  */
 
 import { useState, useRef } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, SlidersHorizontal } from 'lucide-react';
+import { TodoTaskEditor } from './TodoTaskEditor.js';
+import { Button } from './ui/button.js';
 import { ApiRequestError } from '../lib/apiClient.js';
 
 interface TodoAddInputProps {
   listId: string;
   /** Names the list in the accessible label. */
   listName?: string;
+  microsoft?: boolean;
   placeholder?: string;
   onAdd: (listId: string, title: string) => void | Promise<unknown>;
   onClose?: () => void;
 }
 
-export function TodoAddInput({ listId, listName, placeholder = 'Add a task…', onAdd, onClose }: TodoAddInputProps) {
+export function TodoAddInput({ listId, listName, microsoft = false, placeholder = 'Add a task…', onAdd, onClose }: TodoAddInputProps) {
   const [value, setValue] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -82,6 +85,13 @@ export function TodoAddInput({ listId, listName, placeholder = 'Add a task…', 
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
       />
+      <TodoTaskEditor listId={listId} listName={listName ?? ''} microsoft={microsoft} initialTitle={value}
+        onAdded={() => { setValue(''); setError(''); }}>
+        <Button type="button" size="icon" variant="ghost" disabled={saving}
+          aria-label={`Add with details to ${listName ?? 'list'}`} title="Add with details" className="h-11 w-11">
+          <SlidersHorizontal aria-hidden />
+        </Button>
+      </TodoTaskEditor>
       {saving && <span role="status" className="text-xs">Adding…</span>}
       {error && <p role="alert" className="basis-full px-2 pb-2 text-sm text-danger-fg">{error}</p>}
     </form>

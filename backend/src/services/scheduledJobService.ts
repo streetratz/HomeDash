@@ -35,6 +35,13 @@ const actionHandlers: Record<ActionType, ActionHandler> = {
     const { runScheduledSync } = await import('./calendar-sync-service.js');
     await runScheduledSync();
   },
+  todo_sync: async () => {
+    const { syncAllMicrosoftTodos } = await import('./todoSyncService.js');
+    const result = await syncAllMicrosoftTodos();
+    if (result.errors.length) {
+      throw new Error('Microsoft To Do sync incomplete. Check Accounts and retry.');
+    }
+  },
   sonos_playback: async (params) => {
     const { loadFavorite, setGroupVolume, play } = await import('./sonos-adapter.js');
     const { groupId, favoriteId, volume, playOnCompletion } = params as {
@@ -379,6 +386,23 @@ export function seedSystemJobs(): void {
       { component: 'scheduler', actionType: 'calendar_sync' },
       'System job seeded',
     );
+  }
+
+  const todoSync = db.select().from(scheduledJobs)
+    .where(eq(scheduledJobs.actionType, 'todo_sync')).get();
+  if (!todoSync) {
+    const now = new Date().toISOString();
+    db.insert(scheduledJobs).values({
+      id: crypto.randomUUID(),
+      name: 'Microsoft To Do Sync',
+      actionType: 'todo_sync',
+      actionParams: '{}',
+      cronExpression: '*/5 * * * *',
+      enabled: 1,
+      isSystem: 1,
+      createdAt: now,
+      updatedAt: now,
+    }).run();
   }
 
   const dbBackup = db

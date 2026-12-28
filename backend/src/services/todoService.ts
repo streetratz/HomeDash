@@ -6,7 +6,8 @@
 import { eq, and, max } from 'drizzle-orm';
 import { getDb } from '../db/drizzle.js';
 import { todoLists, todoItems, oauthAccounts } from '../db/schema/index.js';
-import { createMicrosoftTask } from './microsoftTodoService.js';
+import { withTodoWrite } from './todoSyncService.js';
+import { createMicrosoftTask, updateMicrosoftTask, deleteMicrosoftTask } from './microsoftTodoService.js';
 import { Errors } from '../lib/errors.js';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -88,13 +89,20 @@ export function createList(userId: string, input: CreateListInput): TodoList {
   return db.select().from(todoLists).where(eq(todoLists.id, id)).get()!;
 }
 
+function ownedList(userId: string, listId: string) {
+  const list = getDb().select().from(todoLists)
+    .where(and(eq(todoLists.id, listId), eq(todoLists.userId, userId))).get();
+  if (!list) throw Errors.notFound('Todo list not found');
+  return list;
+}
+
 export function updateList(
+  userId: string,
   listId: string,
   input: { name?: string | undefined; color?: string | null | undefined },
 ): TodoList {
   const db = getDb();
-  const existing = db.select().from(todoLists).where(eq(todoLists.id, listId)).get();
-  if (!existing) throw Errors.notFound('Todo list not found');
+  ownedList(userId, listId);
 
   const now = new Date().toISOString();
   const updates: Record<string, unknown> = { updatedAt: now };
@@ -106,10 +114,9 @@ export function updateList(
   return db.select().from(todoLists).where(eq(todoLists.id, listId)).get()!;
 }
 
-export function deleteList(listId: string): void {
+export function deleteList(userId: string, listId: string): void {
   const db = getDb();
-  const existing = db.select().from(todoLists).where(eq(todoLists.id, listId)).get();
-  if (!existing) throw Errors.notFound('Todo list not found');
+  ownedList(userId, listId);
 
   // Cascade: delete items first, then list (in transaction)
   db.transaction((tx) => {
@@ -120,8 +127,9 @@ export function deleteList(listId: string): void {
 
 // ─── Item operations ─────────────────────────────────────────────────────────
 
-export function getItemsForList(listId: string, includeCompleted = true): TodoItem[] {
+export function getItemsForList(userId: string, listId: string, includeCompleted = true): TodoItem[] {
   const db = getDb();
+  ownedList(userId, listId);
   const conditions = includeCompleted
     ? eq(todoItems.listId, listId)
     : and(eq(todoItems.listId, listId), eq(todoItems.completed, 0));
@@ -129,35 +137,42 @@ export function getItemsForList(listId: string, includeCompleted = true): TodoIt
   return db.select().from(todoItems).where(conditions).orderBy(todoItems.orderIndex).all();
 }
 
-export async function createItem(userId: string, listId: string, input: CreateItemInput): Promise<TodoItem> {
-  const db = getDb();
-
-  const list = db.select().from(todoLists)
-    .where(and(eq(todoLists.id, listId), eq(todoLists.userId, userId))).get();
-  if (!list) throw Errors.notFound('Todo list not found');
-  let remote: { id: string; title: string } | undefined;
-  if (list.providerType === 'microsoft') {
-    if (!list.oauthAccountId || !list.providerListId) {
-      throw Errors.conflict('Reconnect Microsoft in Settings before adding tasks.');
-    }
-    const grant = db.select({ scopes: oauthAccounts.grantedScopes }).from(oauthAccounts)
-      .where(and(eq(oauthAccounts.id, list.oauthAccountId), eq(oauthAccounts.userId, userId),
-        eq(oauthAccounts.provider, 'microsoft'))).get();
-    if (!grant?.scopes?.toLowerCase().split(' ').includes('tasks.readwrite')) {
-      throw Errors.forbidden('Reconnect Microsoft in Settings to allow task creation.');
-    }
-    if (!input.title.trim() || input.notes !== undefined || input.dueDate !== undefined || input.priority !== undefined) {
-      throw Errors.badRequest('Provide only a task title for Microsoft To Do.');
-    }
-    remote = await createMicrosoftTask(list.oauthAccountId, list.providerListId, input.title.trim());
-    // A concurrent sync may already have imported the new task.
-    const synced = db.select().from(todoItems)
-      .where(and(eq(todoItems.listId, listId), eq(todoItems.providerItemId, remote.id))).get();
-    if (synced) return synced;
-  } else if (list.providerType !== 'local') {
-    throw Errors.badRequest('This provider does not support adding tasks.');
+function microsoftAccess(list: TodoList) {
+  if (!list.oauthAccountId || !list.providerListId) {
+    throw Errors.conflict('Reconnect Microsoft in Accounts to change tasks.');
   }
+  const grant = getDb().select({ scopes: oauthAccounts.grantedScopes }).from(oauthAccounts)
+    .where(and(eq(oauthAccounts.id, list.oauthAccountId), eq(oauthAccounts.userId, list.userId),
+      eq(oauthAccounts.provider, 'microsoft'), eq(oauthAccounts.status, 'active'))).get();
+  if (!grant?.scopes?.toLowerCase().split(/\s+/).includes('tasks.readwrite')) {
+    throw Errors.forbidden('Reconnect Microsoft in Accounts to allow task changes.');
+  }
+  return { accountId: list.oauthAccountId, remoteListId: list.providerListId };
+}
 
+function microsoftFields<T extends TodoItemUpdate>(input: T): T {
+  const fields = { ...input };
+  if (fields.title !== undefined) fields.title = fields.title.trim();
+  if (fields.dueDate) fields.dueDate = fields.dueDate.slice(0, 10) + 'T00:00:00.000Z';
+  return fields;
+}
+
+export async function createItem(userId: string, listId: string, input: CreateItemInput): Promise<TodoItem> {
+  const list = ownedList(userId, listId);
+  if (list.providerType === 'local') return insertItem(listId, input, null);
+  if (list.providerType !== 'microsoft') throw Errors.badRequest('This provider does not support adding tasks.');
+
+  const { accountId, remoteListId } = microsoftAccess(list);
+  return withTodoWrite(accountId, async () => {
+    const fields = microsoftFields(input);
+    const remote = await createMicrosoftTask(accountId, remoteListId, fields);
+    microsoftAccess(ownedList(userId, listId));
+    return insertItem(listId, { ...fields, title: remote.title }, remote.id);
+  });
+}
+
+function insertItem(listId: string, input: CreateItemInput, providerItemId: string | null): TodoItem {
+  const db = getDb();
   // Calculate next orderIndex
   const maxResult = db
     .select({ maxIdx: max(todoItems.orderIndex) })
@@ -173,8 +188,8 @@ export async function createItem(userId: string, listId: string, input: CreateIt
     .values({
       id,
       listId,
-      title: remote?.title ?? input.title,
-      providerItemId: remote?.id ?? null,
+      title: input.title,
+      providerItemId,
       notes: input.notes ?? null,
       dueDate: input.dueDate ?? null,
       priority: input.priority ?? 0,
@@ -188,11 +203,33 @@ export async function createItem(userId: string, listId: string, input: CreateIt
   return db.select().from(todoItems).where(eq(todoItems.id, id)).get()!;
 }
 
-export function updateItem(itemId: string, input: TodoItemUpdate): TodoItem {
-  const db = getDb();
-  const existing = db.select().from(todoItems).where(eq(todoItems.id, itemId)).get();
-  if (!existing) throw Errors.notFound('Todo item not found');
+function ownedItem(userId: string, itemId: string) {
+  const row = getDb().select({ item: todoItems, list: todoLists }).from(todoItems)
+    .innerJoin(todoLists, eq(todoLists.id, todoItems.listId))
+    .where(and(eq(todoItems.id, itemId), eq(todoLists.userId, userId))).get();
+  if (!row) throw Errors.notFound('Todo item not found');
+  return row;
+}
 
+function microsoftItem(list: TodoList, item: TodoItem) {
+  if (!item.providerItemId) throw Errors.conflict('Sync Microsoft tasks before changing this task.');
+  return { ...microsoftAccess(list), taskId: item.providerItemId };
+}
+
+export async function updateItem(userId: string, itemId: string, input: TodoItemUpdate): Promise<TodoItem> {
+  const { item, list } = ownedItem(userId, itemId);
+  if (list.providerType !== 'microsoft') return saveItem(item, input);
+  const { accountId, remoteListId, taskId } = microsoftItem(list, item);
+  return withTodoWrite(accountId, async () => {
+    const fields = microsoftFields(input);
+    await updateMicrosoftTask(accountId, remoteListId, taskId, fields);
+    return saveItem(ownedItem(userId, itemId).item, fields);
+  });
+}
+
+function saveItem(existing: TodoItem, input: TodoItemUpdate): TodoItem {
+  const db = getDb();
+  const itemId = existing.id;
   const now = new Date().toISOString();
   const updates: Record<string, unknown> = { updatedAt: now };
 
@@ -216,16 +253,22 @@ export function updateItem(itemId: string, input: TodoItemUpdate): TodoItem {
   return db.select().from(todoItems).where(eq(todoItems.id, itemId)).get()!;
 }
 
-export function deleteItem(itemId: string): void {
-  const db = getDb();
-  const existing = db.select().from(todoItems).where(eq(todoItems.id, itemId)).get();
-  if (!existing) throw Errors.notFound('Todo item not found');
-
-  db.delete(todoItems).where(eq(todoItems.id, itemId)).run();
+export async function deleteItem(userId: string, itemId: string): Promise<void> {
+  const { item, list } = ownedItem(userId, itemId);
+  const remove = () => {
+    getDb().delete(todoItems).where(and(eq(todoItems.id, itemId), eq(todoItems.listId, list.id))).run();
+  };
+  if (list.providerType !== 'microsoft') return remove();
+  const { accountId, remoteListId, taskId } = microsoftItem(list, item);
+  await withTodoWrite(accountId, async () => {
+    await deleteMicrosoftTask(accountId, remoteListId, taskId);
+    remove();
+  });
 }
 
-export function reorderItems(listId: string, items: { id: string; orderIndex: number }[]): void {
+export function reorderItems(userId: string, listId: string, items: { id: string; orderIndex: number }[]): void {
   const db = getDb();
+  ownedList(userId, listId);
   db.transaction((tx) => {
     for (const item of items) {
       tx.update(todoItems)

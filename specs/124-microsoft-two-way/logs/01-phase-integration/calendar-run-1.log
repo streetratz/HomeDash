@@ -1,0 +1,64 @@
+# Command: pnpm --filter frontend test:e2e microsoftDevice.spec.ts
+# Phase:   01 — Microsoft integration
+# Run:     1
+# Time:    2026-12-28T01:27:24.251Z
+# Exit:    1
+---
+$ playwright test microsoftDevice.spec.ts
+[WebServer] $ node scripts/start-e2e-server.mjs
+[WebServer] $ tsc --noEmit && vite build
+[WebServer]
+[WebServer] (!) Some chunks are larger than 500 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+Running 8 tests using 1 worker
+
+  ✓  1 [setup] › tests/e2e/auth.setup.ts:17:3 › Authenticated E2E setup › completes first-run and stores the admin session (925ms)
+  ✓  2 [chromium] › tests/e2e/microsoftDevice.spec.ts:4:3 › event details, add, edit and delete use the chosen writable calendar at 390px (4.5s)
+  ✘  3 [chromium] › tests/e2e/microsoftDevice.spec.ts:4:3 › event details, add, edit and delete use the chosen writable calendar at 1440px (1.5s)
+  ✓  4 [chromium] › tests/e2e/microsoftDevice.spec.ts:259:1 › choose Microsoft calendars and edit local names without losing drafts on failure (919ms)
+  ✓  5 [chromium] › tests/e2e/microsoftDevice.spec.ts:297:1 › Todo waits for account data and reports actual sync counts (524ms)
+  ✓  6 [chromium] › tests/e2e/microsoftDevice.spec.ts:317:1 › Back cancels reconnect without unlinking the old account (685ms)
+  ✓  7 [chromium] › tests/e2e/microsoftDevice.spec.ts:359:3 › Microsoft device authorization from accounts (1.3s)
+  ✓  8 [chromium] › tests/e2e/microsoftDevice.spec.ts:359:3 › Microsoft device authorization from todo (1.3s)
+
+
+  1) [chromium] › tests/e2e/microsoftDevice.spec.ts:4:3 › event details, add, edit and delete use the chosen writable calendar at 1440px
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('dialog', { name: 'Calendar month view' }).getByRole('img', { name: 'Birthday' })
+    Expected: visible
+    Error: strict mode violation: getByRole('dialog', { name: 'Calendar month view' }).getByRole('img', { name: 'Birthday' }) resolved to 2 elements:
+        1) <svg width="24" role="img" height="24" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke="currentColor" aria-label="Birthday" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" class="lucide lucide-cake size-3 shrink-0">…</svg> aka getByRole('button', { name: '2026-12-28, Today: 2 provider' })
+        2) <svg width="24" role="img" height="24" fill="none" stroke-width="2" viewBox="0 0 24 24" stroke="currentColor" aria-label="Birthday" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" class="lucide lucide-cake mt-0.5 size-4 shrink-0">…</svg> aka getByRole('img', { name: 'Birthday' }).nth(1)
+
+    Call log:
+      - Expect "toBeVisible" with timeout 5000ms
+      - waiting for getByRole('dialog', { name: 'Calendar month view' }).getByRole('img', { name: 'Birthday' })
+
+
+      166 |     await month.getByRole('button', { name: 'Today', exact: true }).click();
+      167 |     await expect(month.getByRole('paragraph').filter({ hasText: 'Simple reminder' })).toBeVisible();
+    > 168 |     await expect(month.getByRole('img', { name: 'Birthday' })).toBeVisible();
+          |                                                                ^
+      169 |     await expect(month.getByRole('button', { name: 'Open event: Simple reminder' })).toBeVisible();
+      170 |     await month.getByRole('button', { name: /Open event: A long/ }).click();
+      171 |     await expect(page.getByText('Bring the agenda')).toBeVisible();
+        at exerciseCalendar (<repo>/frontend/tests/e2e/microsoftDevice.spec.ts:168:64)
+        at <repo>/frontend/tests/e2e/microsoftDevice.spec.ts:5:5
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/microsoftDevice-event-deta-68f92-writable-calendar-at-1440px-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/microsoftDevice-event-deta-68f92-writable-calendar-at-1440px-chromium/error-context.md
+
+  1 failed
+    [chromium] › tests/e2e/microsoftDevice.spec.ts:4:3 › event details, add, edit and delete use the chosen writable calendar at 1440px
+  7 passed (24.2s)
+<repo>/frontend:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] frontend@0.1.0 test:e2e: `playwright test microsoftDevice.spec.ts`
+Exit status 1

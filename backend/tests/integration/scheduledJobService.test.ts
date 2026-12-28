@@ -2,7 +2,8 @@
  * T030 (US5): Unit tests for scheduledJobService.
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import * as todoSync from '../../src/services/todoSyncService.js';
 import { createTestApp, type TestApp } from '../helpers/http.js';
 import * as jobService from '../../src/services/scheduledJobService.js';
 
@@ -28,6 +29,25 @@ describe('scheduledJobService', () => {
 
     for (const job of jobs.filter((j) => j.isSystem === 1)) {
       expect(job.isSystem).toBe(1);
+    }
+  });
+
+  it('runs To Do every five minutes and preserves disabled and edited schedules on restart', async () => {
+    const jobs = () => jobService.listJobs().filter((job) => job.actionType === 'todo_sync');
+    expect(jobs()).toMatchObject([{ isSystem: 1, enabled: 1, cronExpression: '*/5 * * * *' }]);
+    const id = jobs()[0]!.id;
+    jobService.updateJob(id, { enabled: false, cronExpression: '*/15 * * * *' });
+    jobService.seedSystemJobs();
+    expect(jobs()).toMatchObject([{ id, enabled: 0, cronExpression: '*/15 * * * *' }]);
+    const sync = vi.spyOn(todoSync, 'syncAllMicrosoftTodos');
+    try {
+      sync.mockResolvedValueOnce({ listsSynced: 1, itemsSynced: 2, errors: ['private provider detail'] });
+      expect(await jobService.runJobNow(id)).toMatchObject({ status: 'error' });
+      expect(jobService.getJob(id)?.lastRunError).not.toContain('private provider detail');
+      expect(await jobService.runJobNow(id)).toMatchObject({ status: 'success' });
+      expect(sync).toHaveBeenCalledTimes(2);
+    } finally {
+      sync.mockRestore();
     }
   });
 

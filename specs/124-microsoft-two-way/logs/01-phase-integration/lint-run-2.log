@@ -1,0 +1,7 @@
+# Command: pnpm lint
+# Phase:   01 — Microsoft integration
+# Run:     2
+# Time:    2026-12-28T01:28:30.590Z
+# Exit:    0
+---
+$ eslint . --max-warnings=0

@@ -2,9 +2,17 @@
  * T009 (005): TodoTaskItem — single task row with checkbox, title, badges.
  */
 
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useDeleteItem, useUpdateItem } from '../state/todoHooks.js';
+import { TodoTaskEditor, taskError } from './TodoTaskEditor.js';
+import { Button } from './ui/button.js';
+import {
+  AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogFooter,
+  AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel,
+} from './ui/alert-dialog.js';
 import { cn } from '../lib/utils.js';
-import type { TodoItem } from '../types/todo.js';
+import type { TodoItem, TodoList } from '../types/todo.js';
 
 const PRIORITY_BADGES: Record<number, { label: string; className: string } | undefined> = {
   3: { label: '!!!', className: 'bg-danger/15 text-danger-fg' },
@@ -15,10 +23,9 @@ const PRIORITY_BADGES: Record<number, { label: string; className: string } | und
 function dueDateBadge(dueDate: string | null) {
   if (!dueDate) return null;
   const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  const due = new Date(dueDate);
-  due.setHours(0, 0, 0, 0);
-  const diff = Math.floor((due.getTime() - now.getTime()) / 86_400_000);
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const due = new Date(dueDate.slice(0, 10) + 'T00:00:00Z');
+  const diff = (due.getTime() - today) / 86_400_000;
 
   let label: string;
   let className: string;
@@ -32,7 +39,7 @@ function dueDateBadge(dueDate: string | null) {
     label = 'Tomorrow';
     className = 'bg-info/15 text-info-fg';
   } else {
-    label = due.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    label = due.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
     className = 'bg-muted text-muted-foreground';
   }
 
@@ -46,18 +53,23 @@ function dueDateBadge(dueDate: string | null) {
 interface TodoTaskItemProps {
   item: TodoItem;
   listColor?: string | null | undefined;
-  onToggleComplete: (id: string, completed: boolean) => void;
-  onDelete: (id: string) => void;
+  list: TodoList | undefined;
 }
 
-export function TodoTaskItem({ item, listColor, onToggleComplete, onDelete }: TodoTaskItemProps) {
-  const isComplete = item.completed === 1;
+export function TodoTaskItem({ item, listColor, list }: TodoTaskItemProps) {
+  const update = useUpdateItem();
+  const remove = useDeleteItem();
+  const busy = update.isPending || remove.isPending || !list;
+  const isComplete = update.isPending ? update.variables.completed : item.completed === 1;
+  const microsoft = list?.providerType === 'microsoft';
+  const onError = (error: unknown) => { toast.error(taskError(error)); };
+  const deleteTask = () => remove.mutate(item.id, { onError });
   const priority = PRIORITY_BADGES[item.priority];
 
   return (
     <div
       className={cn(
-        'group relative isolate flex items-center gap-2 px-2 text-foreground before:absolute before:inset-x-0 before:inset-y-px before:-z-10 before:rounded-md before:bg-foreground/[0.06] before:transition-colors hover:before:bg-foreground/10',
+        'group relative isolate flex shrink-0 items-center gap-1 px-1 text-foreground before:absolute before:inset-x-0 before:inset-y-px before:-z-10 before:rounded-md before:bg-foreground/[0.06] before:transition-colors hover:before:bg-foreground/10',
         listColor && 'border-l-2',
       )}
       style={listColor ? { borderLeftColor: listColor } : undefined}
@@ -66,7 +78,8 @@ export function TodoTaskItem({ item, listColor, onToggleComplete, onDelete }: To
       <button
         type="button"
         className="flex h-[44px] w-[44px] shrink-0 items-center justify-center"
-        onClick={() => onToggleComplete(item.id, !isComplete)}
+        disabled={busy}
+        onClick={() => update.mutate({ id: item.id, completed: !isComplete }, { onError })}
         aria-label={isComplete ? 'Mark incomplete' : 'Mark complete'}
       >
         <span
@@ -86,8 +99,9 @@ export function TodoTaskItem({ item, listColor, onToggleComplete, onDelete }: To
       </button>
 
       {/* Title + badges */}
-      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5">
         <span
+          title={item.title}
           className={cn(
             'truncate text-sm',
             isComplete && 'text-foreground/90 line-through',
@@ -103,15 +117,35 @@ export function TodoTaskItem({ item, listColor, onToggleComplete, onDelete }: To
         {!isComplete && dueDateBadge(item.dueDate)}
       </div>
 
-      {/* Delete button */}
-      <button
-        type="button"
-        className="shrink-0 rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-danger-fg group-hover:opacity-100 focus:opacity-100"
-        onClick={() => onDelete(item.id)}
-        aria-label="Delete task"
-      >
-        <Trash2 className="h-4 w-4" />
-      </button>
+      {list && (microsoft || list.providerType === 'local') && (
+        <TodoTaskEditor listId={item.listId} listName={list.name} microsoft={microsoft} item={item}>
+          <Button type="button" disabled={busy} variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground"
+            aria-label={`Edit task: ${item.title}`} title="Edit task"><Pencil aria-hidden /></Button>
+        </TodoTaskEditor>
+      )}
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button type="button" disabled={busy} variant="ghost" size="icon"
+            className="h-11 w-11 shrink-0 text-muted-foreground hover:text-danger-fg"
+            aria-label={`Delete task: ${item.title}`} title="Delete task"
+            onClick={event => { if (!microsoft) { event.preventDefault(); deleteTask(); } }}>
+            <Trash2 aria-hidden />
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete from Microsoft To Do?</AlertDialogTitle>
+            <AlertDialogDescription className="break-words">
+              “{item.title}” will be removed from {list?.name} on all devices.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={deleteTask}>Delete task</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

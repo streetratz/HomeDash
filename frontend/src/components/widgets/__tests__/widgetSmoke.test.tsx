@@ -18,6 +18,7 @@
  */
 
 import { Suspense } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, timeoutManager } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -942,7 +943,9 @@ describe.each([...widgetRegistry.values()].map((def) => [def.type, def] as const
           <WidgetErrorBoundary widgetLabel={def.displayName} resetKey="smoke">
             {/* Registry components are lazy (#50); a null fallback keeps assertions on real UI. */}
             <Suspense fallback={null}>
-              <DisplayComponent widget={widget} />
+              <MemoryRouter>
+                <DisplayComponent widget={widget} />
+              </MemoryRouter>
             </Suspense>
           </WidgetErrorBoundary>
         </QueryClientProvider>,

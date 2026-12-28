@@ -68,7 +68,7 @@ export function TodoAccountManager() {
       onSuccess: (result) => {
         const msg = `Synced ${result.listsSynced} lists, ${result.itemsSynced} items`;
         if (result.errors.length) {
-          toast.error(`${msg}. Some data could not sync. Check the connection under Accounts.`);
+          toast.error(`${msg}. ${[...new Set(result.errors)].join(' ')}`);
         } else {
           toast.success(msg);
         }

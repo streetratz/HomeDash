@@ -42,6 +42,8 @@ An admin has already connected their Microsoft account via the Calendar widget (
 3. **Given** the widget shows Microsoft tasks, **When** the admin checks off a task, **Then** the task is marked complete in Microsoft To Do via the Graph API.
 4. **Given** a task is added in Microsoft To Do, **When** the next sync cycle runs, **Then** the new task appears in the widget.
 5. **Given** the Microsoft token has expired, **When** the widget attempts to sync, **Then** it shows cached data with a "Last synced: X min ago" indicator and a refresh button.
+6. **Given** a Microsoft list, **When** its HomeDash owner adds or edits a task, **Then** title, notes, calendar day and importance persist through the next sync. Deleting requires confirmation and removes the task in Microsoft To Do.
+7. **Given** Microsoft rejects a change, **Then** the widget reports an error, retains the confirmed task and lets the owner retry without losing the draft.
 
 ---
 
@@ -75,7 +77,7 @@ An admin sees a task from Microsoft To Do on their dashboard: "Buy NAS drives." 
 
 1. **Given** a local task is displayed, **When** the admin clicks its checkbox, **Then** the task is immediately marked complete and the change persists in the database.
 2. **Given** a Microsoft To Do task is displayed, **When** the admin clicks its checkbox, **Then** the UI optimistically marks it complete and a PATCH request is sent to Microsoft Graph API.
-3. **Given** a Microsoft sync request fails, **When** the error is returned, **Then** the checkbox reverts and a toast notification shows "Failed to sync — will retry."
+3. **Given** a Microsoft completion request fails, **When** the error is returned, **Then** the checkbox reverts and a toast explains the failure without promising an automatic retry.
 4. **Given** an Apple Reminders task is displayed, **When** the admin clicks its checkbox, **Then** the UI optimistically marks it complete and a CalDAV update is queued.
 5. **Given** a synced task is unchecked, **When** the admin clicks the checkbox again, **Then** the uncomplete status syncs back to the provider.
 
@@ -106,8 +108,8 @@ An admin has multiple lists: "Home Lab" (local), "Work" (Microsoft), "Groceries"
 2. **CalDAV server unreachable**: If `caldav.icloud.com` is unreachable (network issue), the widget shows cached Apple Reminders tasks with a "Last synced: X ago" timestamp. Local todos continue working normally.
 3. **Concurrent edits**: If a task is completed on both the dashboard and the provider simultaneously, the most recent completion wins (last-write-wins). Conflict resolution is not required for v1.
 4. **Empty lists**: Keep the Add action available for empty local and Microsoft lists.
-5. **Provider rate limiting**: If Microsoft Graph API returns 429 (rate limited), the sync service respects the `Retry-After` header and queues the next sync accordingly. The widget shows cached data in the meantime.
-6. **Large task lists**: If a provider list has 500+ tasks, the initial sync fetches only incomplete tasks plus recently completed (last 7 days). A "Load more" action is available in the widget.
+5. **Provider rate limiting**: Honor Graph's `Retry-After` per account across scheduled and manual runs, keeping cached tasks and allowing other accounts to sync.
+6. **Large task lists**: Fetch all pages of Microsoft lists and tasks, including completed tasks. If pagination fails, repeats, changes collection or reaches a safety limit with more pages outstanding, discard that account's snapshot rather than pruning cached data.
 7. **CalDAV password rotation**: If the admin changes their Apple app-specific password, existing CalDAV connections fail. The widget shows a "Reconnect" action that re-opens the credential form.
 8. **Widget deleted while sync in progress**: If the widget instance is removed while a background sync is running, the sync completes silently and the orphaned cached data is cleaned up on the next maintenance cycle.
 
@@ -123,6 +125,7 @@ An admin has multiple lists: "Home Lab" (local), "Work" (Microsoft), "Groceries"
 - **FR-004**: System MUST provide CRUD API routes for todo items: `GET /api/admin/todo/lists/:listId/items` (list items), `POST /api/admin/todo/lists/:listId/items` (create), `PUT /api/admin/todo/items/:id` (update title/notes/dueDate/priority/completed/orderIndex), `DELETE /api/admin/todo/items/:id` (delete).
 - **FR-005**: System MUST provide a batch reorder endpoint: `PUT /api/admin/todo/lists/:listId/reorder` accepting `{ items: [{ id, orderIndex }] }` for drag-and-drop reorder.
 - **FR-006**: All todo mutation endpoints MUST require `requireAdmin` + `assertCsrf`.
+- **FR-006a**: Only the authenticated HomeDash list owner may read, reorder or mutate a list or its tasks. Missing and unowned resources return 404. Microsoft writes require the owner's active Microsoft account and Tasks.ReadWrite grant.
 
 **Microsoft To Do Integration**
 
@@ -132,7 +135,9 @@ An admin has multiple lists: "Home Lab" (local), "Work" (Microsoft), "Groceries"
 - **FR-010**: System MUST sync task completion status bidirectionally: completing a task in the widget sends `PATCH https://graph.microsoft.com/v1.0/me/todo/lists/{listId}/tasks/{taskId}` with `{ status: 'completed' }`.
 - **FR-011**: System MUST sync task uncomplete status: unchecking a task sends `PATCH` with `{ status: 'notStarted' }`.
 - **FR-012**: System MUST cache Microsoft tasks in the `todo_items` table with `providerType='microsoft'` and `providerItemId` set to the Graph API task ID.
-- **FR-013**: System MUST provide a background sync endpoint: `POST /api/admin/todo/sync/microsoft` that fetches latest tasks from Microsoft and updates the local cache.
+- **FR-013**: Manual sync (`POST /api/admin/todo/sync/microsoft`) reports listsSynced, itemsSynced and safe errors. Scheduled Jobs must provide a disableable five-minute default sync on new and existing installations. Visible widgets refresh cached Microsoft data automatically.
+- **FR-013a**: Manual and scheduled runs share in-flight work per account. Apply complete snapshots atomically and discard any overtaken by a widget write. Never reconcile deletions from partial results.
+- **FR-013b**: POST, PATCH and DELETE Microsoft tasks on Graph before changing local rows. Match returned IDs within the selected list. Map low/normal/high to 1/0/3, reject level 2 and preserve dates as calendar days independent of server or browser zone.
 
 **Apple Reminders Integration (CalDAV)**
 
@@ -152,7 +157,7 @@ An admin has multiple lists: "Home Lab" (local), "Work" (Microsoft), "Groceries"
 - **FR-024**: The `TodoWidget` display component MUST render a scrollable list of tasks with: checkbox (toggle complete/incomplete), task title (with strikethrough when complete), due date badge (color-coded: red if overdue, yellow if today, gray if future), priority badge (🔴 high, 🟡 medium, 🔵 low), and provider icon (local/Microsoft/Apple).
 - **FR-025**: The widget MUST support grouping tasks by list/source with a colored header showing list name and provider icon.
 - **FR-026a**: Grouped lists use sticky accented headers with independent keyboard-accessible collapse, remembered per widget on this device. Keep open counts visible and preserve drafts when collapsed.
-- **FR-026**: Provide inline title entry for local and Microsoft lists. Create in Microsoft first and preserve the returned ID. Group headers must distinguish lists and expose Add and an independent completed-task filter, initially following the widget setting. Other providers remain read-only for creation.
+- **FR-026**: Provide inline title entry and a detailed add/edit form for local and Microsoft tasks (title, notes, due date and priority). Offer only low, normal and high on Microsoft lists, retaining all four local levels. Confirm Microsoft deletion by name. Group headers must distinguish lists and expose Add and an independent completed-task filter, initially following the widget setting. Other providers remain read-only for creation.
 - **FR-027**: The widget MUST support inline toggle of complete/incomplete via checkbox click with optimistic UI update.
 - **FR-028**: The widget MUST support sorting by: due date, priority, created date, or manual drag order.
 - **FR-029**: The widget MUST support filtering: show/hide completed tasks.

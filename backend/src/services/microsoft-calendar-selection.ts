@@ -64,6 +64,7 @@ export async function microsoftCalendars(
     )
     .all();
   const byId = new Map(sources.map((source) => [source.calendarId, source]));
+  const needsConsent = !account.scopes?.toLowerCase().split(/\s+/).includes('calendars.readwrite');
   const choices = remote.map((calendar) => {
     const source =
       byId.get(calendar.id) ?? (calendar.isDefaultCalendar ? byId.get(null) : undefined);
@@ -74,9 +75,8 @@ export async function microsoftCalendars(
       name: source?.name ?? calendar.name.slice(0, 100),
       enabled: source?.enabled ?? false,
       sourceId: source?.id,
-      canEdit:
-        calendar.canEdit === true &&
-        account.scopes?.toLowerCase().split(' ').includes('calendars.readwrite') === true,
+      needsConsent,
+      canEdit: calendar.canEdit === true && !needsConsent,
     };
   });
   if (!changes) return { choices };
