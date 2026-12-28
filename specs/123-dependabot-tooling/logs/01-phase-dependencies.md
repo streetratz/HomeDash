@@ -29,6 +29,7 @@ T001–T002, 2026-12-28. Verify the dependency graph and the consumers of each u
 4. Router 7 navigation can return a promise. Await form navigation and explicitly discard event/effect results. UI review found no change to destinations, history options, layout or motion.
 5. Both Redocly versions report the same five security-defined errors on health, readiness, public bootstrap, first-run and login. The new CLI adds one warning for the single-schema allOf at line 777. No contract or suppression changes.
 6. The initial baseline build could not resolve the package host. Retry with build-scoped DNS; keep machine settings out of Git.
+7. [PR #183 Dependency Review](https://github.com/streetratz/HomeDash/actions/runs/52191634540/job/161392511442) identified GHSA-3924-r96c-gp9w in minimatch 11.0.8. The default-branch alert snapshot did not cover this newly introduced version. Reuse 11.0.19, already resolved for glob, instead of adding another version. Frozen installation and full lint passed; the comparison against the original PR head showed no other vulnerable additions.
 
 ## Phase Checkpoint
 
