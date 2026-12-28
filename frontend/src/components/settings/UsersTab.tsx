@@ -3,7 +3,8 @@
  * Admin-only. List, create, edit, delete users, and reset passwords.
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { SettingsDraft, useDraftClose } from './SettingsDraft.js';
 import { Plus, Pencil, Trash2, KeyRound, Shield, User } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card.js';
@@ -39,10 +40,12 @@ import { useOverlayParam } from '../../lib/useOverlayParam.js';
 function CreateUserDialog({
   open,
   onClose,
+  cancelClose,
   groups,
 }: {
   open: boolean;
   onClose: () => void;
+  cancelClose: () => void;
   groups: GroupSummary[];
 }) {
   const createMut = useCreateUser();
@@ -51,17 +54,11 @@ function CreateUserDialog({
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<'admin' | 'standard'>('standard');
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
+  const saved = useRef(false);
+  const dirty = Boolean(username || displayName || password || role !== 'standard' || selectedGroupIds.length);
   const [error, setError] = useState<string | null>(null);
 
-  const handleClose = () => {
-    setUsername('');
-    setDisplayName('');
-    setPassword('');
-    setRole('standard');
-    setSelectedGroupIds([]);
-    setError(null);
-    onClose();
-  };
+  const handleClose = onClose;
 
   const handleSubmit = () => {
     setError(null);
@@ -83,6 +80,7 @@ function CreateUserDialog({
       },
       {
         onSuccess: () => {
+          saved.current = true;
           handleClose();
         },
         onError: (err) => {
@@ -176,6 +174,7 @@ function CreateUserDialog({
           {error && <p className="text-sm text-danger-fg">{error}</p>}
         </div>
         <DialogFooter>
+          {dirty && <SettingsDraft overlay="dialog" keep={cancelClose} saved={() => saved.current} reset={() => setPassword('')} />}
           <Button variant="outline" onClick={handleClose} disabled={createMut.isPending}>Cancel</Button>
           <Button onClick={handleSubmit} disabled={createMut.isPending}>
             {createMut.isPending ? 'Creating…' : 'Create'}
@@ -209,6 +208,9 @@ function EditUserDialog({
 
   // Reset form when user changes
   const userKey = user?.id ?? '';
+  const dirty = user != null && (displayName !== user.displayName || role !== user.role ||
+    selectedGroupIds.length !== user.groups.length ||
+    user.groups.some((group) => !selectedGroupIds.includes(group.id)));
 
   const handleClose = () => {
     setDisplayName(user?.displayName ?? '');
@@ -217,6 +219,7 @@ function EditUserDialog({
     setError(null);
     onClose();
   };
+  const { requestClose, prompt } = useDraftClose(dirty, handleClose);
 
   const handleSubmit = () => {
     if (!user) return;
@@ -250,7 +253,7 @@ function EditUserDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
+    <Dialog open={open} onOpenChange={(v) => !v && requestClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Edit User</DialogTitle>
@@ -303,7 +306,9 @@ function EditUserDialog({
           {error && <p className="text-sm text-danger-fg">{error}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={handleClose} disabled={updateMut.isPending}>Cancel</Button>
+          {dirty && <SettingsDraft reset={handleClose} />}
+          {prompt}
+          <Button variant="outline" onClick={requestClose} disabled={updateMut.isPending}>Cancel</Button>
           <Button onClick={handleSubmit} disabled={updateMut.isPending}>
             {updateMut.isPending ? 'Saving…' : 'Save'}
           </Button>
@@ -335,6 +340,8 @@ function ResetPasswordDialog({
     setError(null);
     onClose();
   };
+  const dirty = Boolean(password || confirmPassword);
+  const { requestClose, prompt } = useDraftClose(dirty, handleClose);
 
   const handleSubmit = () => {
     if (!user) return;
@@ -359,7 +366,7 @@ function ResetPasswordDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
+    <Dialog open={open} onOpenChange={(v) => !v && requestClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Reset Password</DialogTitle>
@@ -392,7 +399,9 @@ function ResetPasswordDialog({
           {error && <p className="text-sm text-danger-fg">{error}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={handleClose} disabled={resetMut.isPending}>Cancel</Button>
+          {dirty && <SettingsDraft reset={handleClose} />}
+          {prompt}
+          <Button variant="outline" onClick={requestClose} disabled={resetMut.isPending}>Cancel</Button>
           <Button onClick={handleSubmit} disabled={resetMut.isPending}>
             {resetMut.isPending ? 'Resetting…' : 'Reset Password'}
           </Button>
@@ -579,8 +588,10 @@ export function UsersTab() {
 
       {/* Dialogs */}
       <CreateUserDialog
+        key={String(createOpen)}
         open={createOpen}
         onClose={dialog.close}
+        cancelClose={dialog.cancelClose}
         groups={groups}
       />
       <EditUserDialog

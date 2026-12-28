@@ -31,6 +31,39 @@ async function openAppearancePanel(page: Page, panelName: string) {
 // ---------------------------------------------------------------------------
 
 test.describe('Shell settings — admin', () => {
+  test('reverting a profile edit clears the warning and allows navigation', async ({ page }) => {
+    await page.goto('/settings?tab=general');
+    const field = page.locator('#display-name');
+    const original = await field.inputValue();
+    await field.fill('Draft display name');
+    await expect(page.getByText('Unsaved changes')).toBeVisible();
+    await field.fill(original);
+    await expect(page.getByText('Unsaved changes')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Branding', exact: true }).click();
+    await expect(page).toHaveURL(/tab=branding/);
+  });
+
+  test('a mobile branding draft stays visible and survives cancelled navigation', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAppearancePanel(page, 'Branding');
+    const title = page.getByLabel('Site title');
+    await expect(title).toBeVisible();
+    const original = await title.inputValue();
+    await title.fill('Draft branding');
+    await expect(page.getByText('Unsaved changes')).toBeInViewport();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const clock = page.getByRole('button', { name: 'Clock Strip', exact: true });
+    await clock.click();
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(title).toHaveValue('Draft branding');
+    await clock.click();
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page).toHaveURL(/tab=clock-strip/);
+    await page.getByRole('button', { name: 'Branding', exact: true }).click();
+    await expect(title).toHaveValue(original);
+    await expect(page.getByText('Unsaved changes')).toHaveCount(0);
+  });
+
   test('updating titleText reflects in shell header', async ({ page }) => {
     await openAppearancePanel(page, 'Branding');
 

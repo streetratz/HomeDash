@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react';
+import { SettingsDraft, useDraftClose } from './SettingsDraft.js';
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '../ui/button.js';
 import { Input } from '../ui/input.js';
@@ -78,8 +79,13 @@ export function DockerConnectionForm({ connection, onClose }: DockerConnectionFo
     }
   }
 
+  const dirty = name !== (connection?.name ?? 'Docker') || dockerUrl !== (connection?.dockerUrl ?? '');
+  const { requestClose, prompt } = useDraftClose(dirty, onClose);
+
   return (
     <div className="space-y-4 rounded-md border border-border bg-muted/30 p-4">
+      {dirty && <SettingsDraft reset={onClose} />}
+      {prompt}
       <div className="space-y-2">
         <Label htmlFor="docker-name">Name</Label>
         <Input
@@ -162,7 +168,7 @@ export function DockerConnectionForm({ connection, onClose }: DockerConnectionFo
 
       {/* Actions */}
       <div className="flex justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={onClose} disabled={isSaving}>
+        <Button variant="outline" size="sm" onClick={requestClose} disabled={isSaving}>
           Cancel
         </Button>
         <Button size="sm" onClick={handleSave} disabled={isSaving || !name || !dockerUrl}>

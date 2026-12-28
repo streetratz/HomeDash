@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { DraftBoundary, LocalDraft, useDraftClose } from './SettingsDraft.js';
 import { Download, FileUp, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -109,6 +110,11 @@ function BirthdayEditor({
   const birthdays = birthdaysQuery.data ?? [];
   const trimmedSourceName = sourceName.trim();
   const sourceNameChanged = trimmedSourceName !== source.name;
+  const original = birthdays.find((record) => record.id === editingId) ?? emptyBirthday;
+  const changed = (Object.keys(emptyBirthday) as (keyof BirthdayInput)[]).some(
+    (key) => (draft[key] ?? '') !== (original[key] ?? ''),
+  );
+  const cancelEdit = useDraftClose(changed, resetDraft);
 
   function saveSourceName() {
     if (!trimmedSourceName) {
@@ -369,7 +375,7 @@ function BirthdayEditor({
             </div>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               {editingId && (
-                <Button variant="outline" onClick={resetDraft} disabled={isSaving}>
+                <Button variant="outline" onClick={cancelEdit.requestClose} disabled={isSaving}>
                   Cancel edit
                 </Button>
               )}
@@ -616,6 +622,8 @@ function BirthdayEditor({
       </Tabs>
 
       <DialogFooter>
+        {cancelEdit.prompt}
+        {(sourceNameChanged || changed || csvFile) && <LocalDraft />}
         <Button variant="outline" onClick={onClose}>
           Done
         </Button>
@@ -674,6 +682,7 @@ function BirthdaySourceSetup({
         </div>
       </div>
       <DialogFooter>
+        {(name !== 'Family Birthdays' || color !== '#ec4899') && <LocalDraft />}
         <Button variant="outline" onClick={onClose} disabled={createMutation.isPending}>
           Cancel
         </Button>
@@ -705,14 +714,18 @@ function BirthdaySourceDialogContent({
 
 export function BirthdaySourceDialog({ open, onOpenChange, source }: BirthdaySourceDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <DraftBoundary close={() => onOpenChange(false)}>
+    {(cancel) => (
+    <Dialog open={open} onOpenChange={(next) => next ? onOpenChange(true) : cancel()}>
       <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto">
         <BirthdaySourceDialogContent
           key={`${open}-${source?.id ?? 'new'}`}
           initialSource={source}
-          onClose={() => onOpenChange(false)}
+          onClose={cancel}
         />
       </DialogContent>
     </Dialog>
+    )}
+    </DraftBoundary>
   );
 }

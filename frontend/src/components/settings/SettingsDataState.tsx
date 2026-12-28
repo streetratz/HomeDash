@@ -1,14 +1,15 @@
-import { AlertCircle, Loader2, RotateCw } from 'lucide-react';
+import { AlertCircle, RotateCw } from 'lucide-react';
 import { Button } from '../ui/button.js';
 
 export function SettingsLoadingState({ label = 'Loading settings…' }: { label?: string }) {
   return (
-    <div
-      className="flex min-h-32 items-center justify-center gap-2 text-sm text-muted-foreground"
-      role="status"
-    >
-      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-      {label}
+    <div className="min-h-32 w-full" role="status">
+      <span className="sr-only">{label}</span>
+      <div aria-hidden="true" className="grid gap-3 py-2 motion-safe:animate-in motion-safe:fade-in motion-safe:fill-mode-backwards motion-safe:[animation-delay:200ms]">
+        <div className="h-5 w-1/3 rounded bg-muted" />
+        <div className="h-11 rounded bg-muted" />
+        <div className="h-11 rounded bg-muted" />
+      </div>
     </div>
   );
 }

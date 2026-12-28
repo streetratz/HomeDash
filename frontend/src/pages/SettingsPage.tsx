@@ -20,6 +20,7 @@ import {
 import { apiClient, setCsrfToken } from '../lib/apiClient.js';
 import { queryClient } from '../state/queryClient.js';
 import { ShellLayout } from '../components/ShellLayout.js';
+import { SettingsDrafts } from '../components/settings/SettingsDraft.js';
 import { ChunkErrorBoundary } from '../components/ChunkErrorBoundary.js';
 import { SettingsErrorState, SettingsLoadingState } from '../components/settings/SettingsDataState.js';
 import { SettingsNav, SettingsNavTrigger, SettingsRailToggle } from '../components/settings/SettingsNav.js';
@@ -157,8 +158,8 @@ export function SettingsPage() {
 
   if (!isReady || !isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <span className="text-muted-foreground">Loading…</span>
+      <div className="min-h-screen bg-background px-4 pt-16">
+        <SettingsLoadingState />
       </div>
     );
   }
@@ -236,13 +237,15 @@ export function SettingsPage() {
             {activeLeafUsesPanel && (
               <h2 className="mb-4 text-xl font-semibold">{activeLeafLabel}</h2>
             )}
-            {[...mountedLeaves].map((leafId) => (
-              <div key={leafId} hidden={activeLeaf !== leafId}>
-                <ChunkErrorBoundary fallback={leafLoadError}>
-                  <Suspense fallback={<SettingsLoadingState />}>{renderLeaf(leafId)}</Suspense>
-                </ChunkErrorBoundary>
-              </div>
-            ))}
+            <SettingsDrafts active={activeLeaf !== 'widgets'}>
+              {[...mountedLeaves].map((leafId) => (
+                <div key={leafId} hidden={activeLeaf !== leafId}>
+                  <ChunkErrorBoundary fallback={leafLoadError}>
+                    <Suspense fallback={<SettingsLoadingState />}>{renderLeaf(leafId)}</Suspense>
+                  </ChunkErrorBoundary>
+                </div>
+              ))}
+            </SettingsDrafts>
           </div>
         </div>
       </div>

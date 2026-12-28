@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { SettingsDraft } from './SettingsDraft.js';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { apiClient } from '../../lib/apiClient.js';
@@ -23,9 +24,14 @@ interface Choice {
   enabled: boolean;
 }
 
-function Picker({ accountId, close }: { accountId: string; close: () => void }) {
+function Picker({ accountId, close, cancelClose }: {
+  accountId: string;
+  close: () => void;
+  cancelClose: () => void;
+}) {
   const url = `/api/admin/calendar/microsoft/${accountId}`;
   const client = useQueryClient();
+  const saved = useRef(false);
   const [edits, setEdits] = useState<Record<string, Partial<Pick<Choice, 'enabled' | 'name'>>>>({});
   const calendars = useQuery({
     queryKey: ['microsoft-calendars', accountId],
@@ -108,14 +114,22 @@ function Picker({ accountId, close }: { accountId: string; close: () => void }) 
       {save.isError && (
         <p role="alert">Could not save. Retry or reopen to refresh the calendar list.</p>
       )}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {changes.length > 0 && (
+          <SettingsDraft overlay="microsoftCalendars" reset={() => setEdits({})} saved={() => saved.current} keep={cancelClose} />
+        )}
         <Button variant="outline" className="min-h-11" onClick={close}>
           Cancel
         </Button>
         <Button
           className="min-h-11"
           disabled={!changes.length || save.isPending || changes.some((c) => !c.name)}
-          onClick={() => save.mutate(changes, { onSuccess: close })}
+          onClick={() => save.mutate(changes, {
+            onSuccess: () => {
+              saved.current = true;
+              close();
+            },
+          })}
         >
           {save.isPending ? 'Saving…' : 'Save calendars'}
         </Button>
@@ -147,7 +161,7 @@ function AccountPicker({ account }: { account: OAuthAccount }) {
             all widgets.
           </DialogDescription>
         </DialogHeader>
-        {open && <Picker accountId={account.id} close={dialog.close} />}
+        {open && <Picker accountId={account.id} close={dialog.close} cancelClose={dialog.cancelClose} />}
       </DialogContent>
     </Dialog>
   );

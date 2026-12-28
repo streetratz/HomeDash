@@ -3,6 +3,7 @@
  */
 
 import { useState } from 'react';
+import { DraftBoundary } from './SettingsDraft.js';
 import {
   RefreshCw,
   Pencil,
@@ -189,6 +190,8 @@ export function CalendarSourceList() {
   }
 
   return (
+    <DraftBoundary close={() => setCustomEventsOpen(false)}>
+    {(closeEvents) => (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-sm font-semibold">Calendar Sources</h3>
@@ -209,7 +212,7 @@ export function CalendarSourceList() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setCustomEventsOpen((open) => !open)}
+              onClick={() => customEventsOpen ? closeEvents() : setCustomEventsOpen(true)}
               aria-expanded={customEventsOpen}
               aria-controls="custom-events-panel"
             >
@@ -366,7 +369,7 @@ export function CalendarSourceList() {
               variant="ghost"
               size="sm"
               className="shrink-0"
-              onClick={() => setCustomEventsOpen(false)}
+              onClick={closeEvents}
             >
               Close
             </Button>
@@ -391,5 +394,7 @@ export function CalendarSourceList() {
         source={editSource?.type === 'birthday_local' ? editSource : undefined}
       />
     </div>
+    )}
+    </DraftBoundary>
   );
 }

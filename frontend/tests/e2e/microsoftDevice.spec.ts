@@ -287,6 +287,10 @@ test('choose Microsoft calendars and edit local names without losing drafts on f
   await dialog.getByRole('checkbox', { name: 'Shared' }).check();
   const input = dialog.getByLabel('HomeDash name for Shared');
   await input.fill('Family');
+  await expect(dialog.getByText('Unsaved changes')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(input).toHaveValue('Family');
   expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   const save = dialog.getByRole('button', { name: 'Save calendars' });
   await save.click();

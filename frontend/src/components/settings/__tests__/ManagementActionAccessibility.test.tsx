@@ -55,7 +55,7 @@ describe('settings management actions', () => {
     }
   });
 
-  it('clears password fields when the reset dialog is canceled', () => {
+  it('keeps password fields until the user confirms discarding the reset', () => {
     render(<UsersTab />, { wrapper: MemoryRouter });
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset password for Jamie Jones' }));
@@ -66,6 +66,10 @@ describe('settings management actions', () => {
       target: { value: 'temporary-password' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText<HTMLInputElement>('New Password').value).toBe('temporary-password');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset password for Jamie Jones' }));
 

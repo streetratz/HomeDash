@@ -28,6 +28,10 @@ export function useOverlayParam(key: string) {
     closingRef.current = false;
   }, [value]);
 
+  const cancelClose = useCallback(() => {
+    closingRef.current = false;
+  }, []);
+
   const open = useCallback(
     (next = '1') => {
       const params = new URLSearchParams(searchParams);
@@ -53,5 +57,5 @@ export function useOverlayParam(key: string) {
     setSearchParams(params, { replace: true, state: null });
   }, [key, navigate, pushedHere, searchParams, setSearchParams, value]);
 
-  return { value, open, close } as const;
+  return { value, open, close, cancelClose } as const;
 }

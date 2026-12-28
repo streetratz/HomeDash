@@ -6,6 +6,7 @@
  */
 
 import { useState, useCallback } from 'react';
+import { SettingsDraft } from './SettingsDraft.js';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   Upload,
@@ -15,7 +16,6 @@ import {
   CloudSun,
   MapPin,
   X,
-  Loader2,
   Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -151,6 +151,27 @@ const FONT_OPTIONS = [
   { value: 'serif', label: 'Serif (Georgia)' },
 ];
 
+function AppearanceActions({ dirty, pending, label, save, reset }: {
+  dirty: boolean;
+  pending: boolean;
+  label: string;
+  save: () => void;
+  reset: () => void;
+}) {
+  return (
+    <div className="sticky top-0 z-10 flex flex-wrap items-center justify-end gap-2 rounded-md border bg-card px-3 py-2">
+      {dirty && <SettingsDraft reset={reset} />}
+      <div className="flex flex-wrap justify-end gap-2">
+        {dirty && <Button className="min-h-11" variant="outline" size="sm" disabled={pending} onClick={reset}>Discard</Button>}
+        <Button className="min-h-11" size="sm" onClick={save} disabled={pending || !dirty}>
+          <Save className="mr-1.5 h-3.5 w-3.5" />
+          {pending ? 'Saving…' : label}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function BrandingPanel() {
   const shellQuery = useAdminShellSettings({ enabled: true });
   const updateShell = useUpdateShellSettings();
@@ -256,42 +277,20 @@ function BrandingPanel() {
         <p className="text-sm text-muted-foreground">Logo, site title, and font settings</p>
       </div>
 
-      {/* Sticky save bar — always visible */}
-      <div
-        className={`sticky top-0 z-10 flex items-center justify-between gap-3 rounded-md px-4 py-2.5 backdrop-blur-sm border ${brandingDirty ? 'border-primary/30 bg-primary/5' : 'border-border/40 bg-muted/30'}`}
-      >
-        <span
-          className={`hidden sm:inline text-sm font-medium text-primary transition-opacity ${brandingDirty ? 'opacity-100' : 'opacity-0'}`}
-        >
-          You have unsaved changes
-        </span>
-        <div className="flex gap-2">
-          {brandingDirty && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                if (settings) {
-                  setTitleText(settings.titleText);
-                  setTitleFont(settings.titleFont);
-                  setTitleFontSizePx(settings.titleFontSizePx);
-                  setBodyFont(settings.bodyFont ?? 'system');
-                }
-              }}
-            >
-              Discard
-            </Button>
-          )}
-          <Button
-            size="sm"
-            onClick={() => void handleSave()}
-            disabled={updateShell.isPending || !brandingDirty}
-          >
-            <Save className="mr-1.5 h-3.5 w-3.5" />
-            {updateShell.isPending ? 'Saving…' : 'Save Branding'}
-          </Button>
-        </div>
-      </div>
+      <AppearanceActions
+        dirty={brandingDirty}
+        pending={updateShell.isPending}
+        label="Save Branding"
+        save={() => void handleSave()}
+        reset={() => {
+          if (settings) {
+            setTitleText(settings.titleText);
+            setTitleFont(settings.titleFont);
+            setTitleFontSizePx(settings.titleFontSizePx);
+            setBodyFont(settings.bodyFont ?? 'system');
+          }
+        }}
+      />
 
       {/* Title, font, font size */}
       <Card>
@@ -505,41 +504,19 @@ function HeaderFooterPanel() {
         </p>
       </div>
 
-      {/* Sticky save bar — always visible */}
-      <div
-        className={`sticky top-0 z-10 flex items-center justify-between gap-3 rounded-md px-4 py-2.5 backdrop-blur-sm border ${headerDirty ? 'border-primary/30 bg-primary/5' : 'border-border/40 bg-muted/30'}`}
-      >
-        <span
-          className={`hidden sm:inline text-sm font-medium text-primary transition-opacity ${headerDirty ? 'opacity-100' : 'opacity-0'}`}
-        >
-          You have unsaved changes
-        </span>
-        <div className="flex gap-2">
-          {headerDirty && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                if (settings) {
-                  setHeaderHeightPx(settings.headerHeightPx);
-                  setFooterText(settings.footerText ?? '');
-                  setRepoUrl(settings.repoUrl ?? '');
-                }
-              }}
-            >
-              Discard
-            </Button>
-          )}
-          <Button
-            size="sm"
-            onClick={() => void handleSave()}
-            disabled={updateShell.isPending || !headerDirty}
-          >
-            <Save className="mr-1.5 h-3.5 w-3.5" />
-            {updateShell.isPending ? 'Saving…' : 'Save'}
-          </Button>
-        </div>
-      </div>
+      <AppearanceActions
+        dirty={headerDirty}
+        pending={updateShell.isPending}
+        label="Save"
+        save={() => void handleSave()}
+        reset={() => {
+          if (settings) {
+            setHeaderHeightPx(settings.headerHeightPx);
+            setFooterText(settings.footerText ?? '');
+            setRepoUrl(settings.repoUrl ?? '');
+          }
+        }}
+      />
 
       <Card>
         <CardContent className="space-y-4 pt-6">
@@ -797,31 +774,13 @@ function ClockStripPanel() {
         </p>
       </div>
 
-      {/* Sticky save bar — always visible */}
-      <div
-        className={`sticky top-0 z-10 flex items-center justify-between gap-3 rounded-md px-4 py-2.5 backdrop-blur-sm border ${clockDirty ? 'border-primary/30 bg-primary/5' : 'border-border/40 bg-muted/30'}`}
-      >
-        <span
-          className={`hidden sm:inline text-sm font-medium text-primary transition-opacity ${clockDirty ? 'opacity-100' : 'opacity-0'}`}
-        >
-          You have unsaved changes
-        </span>
-        <div className="flex gap-2">
-          {clockDirty && (
-            <Button variant="outline" size="sm" onClick={handleClockDiscard}>
-              Discard
-            </Button>
-          )}
-          <Button
-            size="sm"
-            onClick={() => void handleSave()}
-            disabled={updateShell.isPending || !clockDirty}
-          >
-            <Save className="mr-1.5 h-3.5 w-3.5" />
-            {updateShell.isPending ? 'Saving…' : 'Save Clock Strip'}
-          </Button>
-        </div>
-      </div>
+      <AppearanceActions
+        dirty={clockDirty}
+        pending={updateShell.isPending}
+        label="Save Clock Strip"
+        save={() => void handleSave()}
+        reset={handleClockDiscard}
+      />
 
       {/* Strip-level controls */}
       <Card>
@@ -1095,31 +1054,13 @@ function ScreensaverPanel() {
         </p>
       </div>
 
-      {/* Sticky save bar — always visible */}
-      <div
-        className={`sticky top-0 z-10 flex items-center justify-between gap-3 rounded-md px-4 py-2.5 backdrop-blur-sm border ${isDirty ? 'border-primary/30 bg-primary/5' : 'border-border/40 bg-muted/30'}`}
-      >
-        <span
-          className={`hidden sm:inline text-sm font-medium text-primary transition-opacity ${isDirty ? 'opacity-100' : 'opacity-0'}`}
-        >
-          You have unsaved changes
-        </span>
-        <div className="flex gap-2">
-          {isDirty && (
-            <Button variant="outline" size="sm" onClick={handleDiscard}>
-              Discard
-            </Button>
-          )}
-          <Button size="sm" onClick={handleSave} disabled={saveSettings.isPending || !isDirty}>
-            {saveSettings.isPending ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Save className="mr-1.5 h-3.5 w-3.5" />
-            )}
-            Save Settings
-          </Button>
-        </div>
-      </div>
+      <AppearanceActions
+        dirty={isDirty}
+        pending={saveSettings.isPending}
+        label="Save Settings"
+        save={() => void handleSave()}
+        reset={handleDiscard}
+      />
 
       <Card>
         <CardContent className="space-y-4 pt-6">

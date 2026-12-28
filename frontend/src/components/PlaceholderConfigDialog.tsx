@@ -8,10 +8,7 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useBlocker, useSearchParams } from 'react-router-dom';
-import {
-  AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogCancel,
-} from './ui/alert-dialog.js';
+import { DiscardPrompt } from './DiscardPrompt.js';
 import { ChunkErrorBoundary } from './ChunkErrorBoundary.js';
 import {
   Dialog,
@@ -72,21 +69,6 @@ interface PlaceholderConfigDialogProps {
   onReorderWidgets: (orderedDraftIds: string[]) => void;
   onUpdateWidgetConfig: (draftId: string, config: Record<string, unknown>) => void;
   onUpdateWidgetVisibility: (draftId: string, publicVisibility: PublicVisibility) => void;
-}
-
-function DiscardPrompt({ keep, discard }: { keep: () => void; discard: () => void }) {
-  return (
-    <AlertDialog open onOpenChange={(next) => { if (!next) keep(); }}>
-      <AlertDialogContent>
-        <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-        <AlertDialogDescription>Your changes to this widget container will be lost.</AlertDialogDescription>
-        <AlertDialogFooter>
-          <AlertDialogCancel className="min-h-11">Keep editing</AlertDialogCancel>
-          <Button variant="destructive" className="min-h-11" onClick={discard}>Discard changes</Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
 }
 
 function TileNavigationGuard({ canLeave, restore, confirming, keep, discard }: {
@@ -217,6 +199,17 @@ export function PlaceholderConfigDialog({
     if (original) onRestorePlaceholder(original.stableKey, original, wasDirty);
   }
 
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event: BeforeUnloadEvent) {
+      if (closingRef.current) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
   function closeWithoutSaving() {
     setConfirmDiscard(false);
     restore();
@@ -292,7 +285,7 @@ export function PlaceholderConfigDialog({
             </TabsList>
 
             {/* ── Tab 1: Widgets ──────────────────────────────────────── */}
-            <TabsContent value="widgets" className="flex flex-col gap-4 pt-2">
+            <TabsContent value="widgets" tabIndex={-1} className="flex flex-col gap-4 pt-2">
               <div className="flex flex-col gap-2">
                 {/* Per-widget config panel */}
                 {configWidget && ConfigForm ? (
@@ -357,7 +350,7 @@ export function PlaceholderConfigDialog({
             </TabsContent>
 
             {/* ── Tab 2: Styling ─────────────────────────────────────── */}
-            <TabsContent value="styling" className="flex flex-col gap-4 pt-2">
+            <TabsContent value="styling" tabIndex={-1} className="flex flex-col gap-4 pt-2">
               {/* Title */}
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="ph-title">Title</Label>

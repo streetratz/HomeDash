@@ -7,6 +7,7 @@
  */
 
 import { useState, useCallback, useRef } from 'react';
+import { SettingsDraft } from './settings/SettingsDraft.js';
 import { Upload, FileJson, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button.js';
 import {
@@ -45,11 +46,13 @@ interface ImportPayload {
 }
 
 interface Props {
+  cancelClose?: () => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function DashboardImportDialog({ open, onOpenChange }: Props) {
+export function DashboardImportDialog({ open, onOpenChange, cancelClose }: Props) {
+  const saved = useRef(false);
   const importMutation = useImportDashboard();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -68,13 +71,7 @@ export function DashboardImportDialog({ open, onOpenChange }: Props) {
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
 
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      if (!nextOpen) reset();
-      onOpenChange(nextOpen);
-    },
-    [onOpenChange, reset],
-  );
+  const handleOpenChange = onOpenChange;
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setParseError(null);
@@ -118,6 +115,7 @@ export function DashboardImportDialog({ open, onOpenChange }: Props) {
 
     importMutation.mutate(body, {
       onSuccess: () => {
+        saved.current = true;
         handleOpenChange(false);
       },
       onError: (err: Error) => {
@@ -233,6 +231,7 @@ export function DashboardImportDialog({ open, onOpenChange }: Props) {
         </div>
 
         <DialogFooter>
+          {open && payload && <SettingsDraft overlay="dialog" saved={() => saved.current} keep={cancelClose} reset={reset} />}
           <Button variant="ghost" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>

@@ -46,6 +46,7 @@ import {
 import type { ScheduledJob } from '../../state/scheduledJobHooks.js';
 import { CronScheduleBuilder } from './CronScheduleBuilder.js';
 import { SettingsErrorState, SettingsLoadingState } from './SettingsDataState.js';
+import { SettingsDraft, useDraftClose } from './SettingsDraft.js';
 import { formatRelativeTime } from '../../lib/format.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -212,17 +213,17 @@ function JobFormDialog({
   isPending: boolean;
 }) {
   const isEdit = !!initialData?.id;
-  const [form, setForm] = useState<JobFormState>(initialData ?? EMPTY_FORM);
-
-  const handleOpen = (o: boolean) => {
-    if (o && !isEdit) setForm(EMPTY_FORM);
-    if (o && initialData) setForm(initialData);
-    onOpenChange(o);
-  };
+  const initial = initialData ?? EMPTY_FORM;
+  const [form, setForm] = useState<JobFormState>(initial);
+  const dirty = (Object.keys(EMPTY_FORM) as (keyof JobFormState)[]).some(
+    (field) => form[field] !== initial[field],
+  );
+  const close = () => onOpenChange(false);
+  const { requestClose, prompt } = useDraftClose(dirty, close);
 
   return (
-    <Dialog open={open} onOpenChange={handleOpen}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={(next) => { if (!next) requestClose(); }}>
+      <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{isEdit ? 'Edit Job' : 'Add Scheduled Job'}</DialogTitle>
           <DialogDescription>
@@ -230,7 +231,7 @@ function JobFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-2">
+        <div className="min-h-0 space-y-4 overflow-y-auto p-1">
           <div className="space-y-1.5">
             <Label htmlFor="job-name">Name</Label>
             <Input
@@ -292,7 +293,8 @@ function JobFormDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          {dirty && <SettingsDraft reset={close} />}
+          <Button variant="outline" onClick={requestClose}>
             Cancel
           </Button>
           <Button
@@ -302,6 +304,7 @@ function JobFormDialog({
             {isPending ? 'Saving…' : isEdit ? 'Update' : 'Create'}
           </Button>
         </DialogFooter>
+        {prompt}
       </DialogContent>
     </Dialog>
   );
@@ -505,12 +508,14 @@ export function ScheduledJobsTab() {
       </CardContent>
 
       {/* Create Dialog */}
-      <JobFormDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        onSubmit={handleCreate}
-        isPending={createJob.isPending}
-      />
+      {createOpen && (
+        <JobFormDialog
+          open
+          onOpenChange={setCreateOpen}
+          onSubmit={handleCreate}
+          isPending={createJob.isPending}
+        />
+      )}
 
       {/* Edit Dialog */}
       {editJob && (
