@@ -90,7 +90,7 @@ function installApi(routes: Routes): ApiStub {
       return Promise.resolve(structuredClone(reply.data));
     };
   for (const method of ['get', 'post', 'put', 'patch', 'delete'] as const) {
-    vi.spyOn(apiClient, method).mockImplementation(handler(method.toUpperCase()) as never);
+    vi.spyOn(apiClient, method).mockImplementation(handler(method.toUpperCase()));
   }
   return stub;
 }

@@ -43,7 +43,7 @@ export function FirstRunPage() {
       queryClient.removeQueries({ queryKey: bootstrapKeys.me });
 
       toast.success('Admin account created! Redirecting…');
-      navigate('/', { replace: true });
+      await navigate('/', { replace: true });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'An unexpected error occurred.';
       toast.error(msg);

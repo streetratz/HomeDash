@@ -32,9 +32,9 @@ interface ReadDevice {
 
 describe('Sonos ContentDirectory reads', () => {
   it('falls back to the next discovered device after a UPnP failure', async () => {
-    const firstRead = vi.fn<[], Promise<ReadResult>>().mockRejectedValue(new Error('upnp 500'));
+    const firstRead = vi.fn<() => Promise<ReadResult>>().mockRejectedValue(new Error('upnp 500'));
     const secondRead = vi
-      .fn<[], Promise<ReadResult>>()
+      .fn<() => Promise<ReadResult>>()
       .mockResolvedValue({ items: [{ title: 'Music' }] });
 
     const result = await readFromFirstResponsiveDevice<ReadDevice, ReadResult>(
@@ -52,8 +52,8 @@ describe('Sonos ContentDirectory reads', () => {
   });
 
   it('treats a successful empty response as valid without trying another device', async () => {
-    const firstRead = vi.fn<[], Promise<ReadResult>>().mockResolvedValue({ total: '0' });
-    const secondRead = vi.fn<[], Promise<ReadResult>>();
+    const firstRead = vi.fn<() => Promise<ReadResult>>().mockResolvedValue({ total: '0' });
+    const secondRead = vi.fn<() => Promise<ReadResult>>();
 
     const result = await readFromFirstResponsiveDevice<ReadDevice, ReadResult>(
       [
@@ -70,9 +70,9 @@ describe('Sonos ContentDirectory reads', () => {
 
   it('throws a classified error after every discovered device fails', async () => {
     const livingRoomRead = vi
-      .fn<[], Promise<ReadResult>>()
+      .fn<() => Promise<ReadResult>>()
       .mockRejectedValue(new Error('upnp 500'));
-    const kitchenRead = vi.fn<[], Promise<ReadResult>>().mockRejectedValue(new Error('timeout'));
+    const kitchenRead = vi.fn<() => Promise<ReadResult>>().mockRejectedValue(new Error('timeout'));
 
     await expect(
       readFromFirstResponsiveDevice<ReadDevice, ReadResult>(

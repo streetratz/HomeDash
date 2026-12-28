@@ -39,9 +39,9 @@ describe('useDocker — request shape', () => {
   type ApiGet = typeof apiClientModule.apiClient.get;
   type ApiPost = typeof apiClientModule.apiClient.post;
 
-  let getSpy: MockInstance<Parameters<ApiGet>, ReturnType<ApiGet>>;
-  let postSpy: MockInstance<Parameters<ApiPost>, ReturnType<ApiPost>>;
-  let fetchSpy: MockInstance<Parameters<typeof fetch>, ReturnType<typeof fetch>>;
+  let getSpy: MockInstance<ApiGet>;
+  let postSpy: MockInstance<ApiPost>;
+  let fetchSpy: MockInstance<typeof fetch>;
 
   beforeEach(() => {
     getSpy = vi.spyOn(apiClientModule.apiClient, 'get').mockResolvedValue({ containers: [] });

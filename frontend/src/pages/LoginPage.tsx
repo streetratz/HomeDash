@@ -77,7 +77,7 @@ export function LoginPage() {
 
       setCsrfToken(data.csrfToken);
       await queryClient.invalidateQueries({ queryKey: bootstrapKeys.me });
-      navigate(returnTo, { replace: true });
+      await navigate(returnTo, { replace: true });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Login failed. Please try again.';
       toast.error(msg);

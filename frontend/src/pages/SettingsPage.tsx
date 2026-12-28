@@ -136,7 +136,7 @@ export function SettingsPage() {
   useEffect(() => {
     if (isReady && !isAuthLoading && !isAuthenticated) {
       const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
-      navigate(isFirstRun ? '/first-run' : `/login?returnTo=${returnTo}`, { replace: true });
+      void navigate(isFirstRun ? '/first-run' : `/login?returnTo=${returnTo}`, { replace: true });
     }
   }, [isReady, isAuthLoading, isAuthenticated, isFirstRun, navigate]);
 
@@ -151,7 +151,7 @@ export function SettingsPage() {
     } finally {
       setCsrfToken(null);
       queryClient.clear();
-      navigate('/', { replace: true });
+      await navigate('/', { replace: true });
     }
   }
 

@@ -596,7 +596,7 @@ describe('Microsoft To Do Sync Routes', () => {
     }).run();
     const post = () => testApp.request.post(`/api/admin/todo/lists/${listId}/items`)
       .set('Cookie', sessionCookie).set(csrfHeader(csrfToken)).send({ title: 'Buy groceries' });
-    const remote = vi.fn<Parameters<typeof fetch>, ReturnType<typeof fetch>>();
+    const remote = vi.fn<typeof fetch>();
     globalThis.fetch = remote;
     expect((await post()).status).toBe(403);
     expect(remote).not.toHaveBeenCalled();

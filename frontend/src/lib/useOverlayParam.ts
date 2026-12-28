@@ -45,7 +45,7 @@ export function useOverlayParam(key: string) {
     if (value === null || closingRef.current) return;
     closingRef.current = true;
     if (pushedHere) {
-      navigate(-1);
+      void navigate(-1);
       return;
     }
     const params = new URLSearchParams(searchParams);

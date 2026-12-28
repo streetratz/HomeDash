@@ -16,8 +16,6 @@ export default defineConfig({
     },
     // Tests run sequentially to avoid SQLite contention
     pool: 'forks',
-    poolOptions: {
-      forks: { singleFork: true },
-    },
+    maxWorkers: 1,
   },
 });

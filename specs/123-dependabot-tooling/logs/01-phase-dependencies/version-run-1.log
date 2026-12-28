@@ -1,0 +1,27 @@
+# Command: pnpm test:release-version
+# Phase:   01 — Dependency remediation
+# Run:     1
+# Time:    2026-12-27T23:46:27.770Z
+# Exit:    0
+---
+$ node --test scripts/version-state.test.mjs
+✔ validates a consistent unreleased version state (1.333292ms)
+✔ increments only Main Version for a normal PR (0.164125ms)
+✔ promotes the exact Main Version across minor and patch gaps (0.885875ms)
+✔ promotion moves [Unreleased] entries under a dated version heading (#29) (0.1905ms)
+✔ changelog promotion handles [Unreleased] as the last section (0.099708ms)
+✔ changelog promotion keeps a hand-prepared section and an empty [Unreleased] (0.072333ms)
+✔ changelog promotion rejects a missing [Unreleased] heading or a bad date (0.190625ms)
+✔ rejects promotion when Main and Release are equal (0.071834ms)
+✔ rejects inconsistent mirrors (0.129792ms)
+✔ rejects malformed stable versions (0.110875ms)
+✔ derives the first versions.json state from legacy mirrors (0.082ms)
+✔ requires every normal PR to advance Main without changing Release (0.113708ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54.935917

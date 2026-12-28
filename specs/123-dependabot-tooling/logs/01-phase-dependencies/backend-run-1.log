@@ -1,0 +1,16 @@
+# Command: pnpm --filter backend test
+# Phase:   01 — Dependency remediation
+# Run:     1
+# Time:    2026-12-27T23:42:19.002Z
+# Exit:    0
+---
+$ vitest run
+
+ RUN  v4.1.12 <repo>/backend
+
+Collection display service: warm 90-day p95=9.61ms; 32-stream/731-day=62.68ms; 30 samples; HTTP/browser overhead excluded
+
+ Test Files  92 passed (92)
+      Tests  967 passed (967)
+   Start at  10:40:32
+   Duration  106.17s (transform 1.17s, setup 21.71s, import 23.96s, tests 52.68s, environment 4ms)

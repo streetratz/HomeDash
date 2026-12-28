@@ -58,7 +58,7 @@ describe('Microsoft device authorization', () => {
   const base = '/api/admin/microsoft/device/';
   const send = (path: string, body: object, login = admin) =>
     app.request.post(base + path).set('Cookie', login.sessionCookie).set(csrfHeader(login.csrfToken)).send(body);
-  const remote = vi.fn<Parameters<typeof fetch>, ReturnType<typeof fetch>>();
+  const remote = vi.fn<typeof fetch>();
   const start = async (reconnectId?: string) => {
     remote.mockResolvedValueOnce(Response.json({
       device_code: 'server-only', user_code: 'SHORT123', interval: 5, expires_in: 900,

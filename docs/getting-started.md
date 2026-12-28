@@ -1,5 +1,8 @@
 # Getting Started
 
+The production frontend targets Safari 14.1 or newer, Chrome 87+, Edge 88+
+and Firefox 78+. Safari 14.0 is no longer a build target.
+
 ## Prerequisites
 
 - **Node.js** 24 LTS

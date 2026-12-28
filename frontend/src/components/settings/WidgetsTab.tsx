@@ -50,7 +50,7 @@ export function WidgetsTab() {
     );
   }
 
-  const openEditor = () => navigate('/', { state: { startDashboardEdit: true } });
+  const openEditor = () => void navigate('/', { state: { startDashboardEdit: true } });
 
   return (
     <div className="space-y-6">
@@ -150,7 +150,7 @@ export function WidgetsTab() {
           <Button
             variant="outline"
             className="mt-4 min-h-11"
-            onClick={() => navigate('/settings?tab=dashboards')}
+            onClick={() => void navigate('/settings?tab=dashboards')}
           >
             Create a Dashboard
           </Button>

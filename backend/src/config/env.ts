@@ -103,13 +103,10 @@ const EnvSchema = z.object({
   COOKIE_SECURE: z
     .string()
     .optional()
-    .transform((v, ctx) => {
+    .transform((v) => {
       if (v === 'true') return true;
       if (v === 'false') return false;
-      // auto: secure=true in production unless explicitly overridden
-      return ctx.path.join('.') === 'COOKIE_SECURE'
-        ? undefined
-        : process.env['NODE_ENV'] === 'production';
+      return undefined;
     })
     .pipe(z.boolean().optional()),
 });
@@ -194,7 +191,7 @@ export function getEnv(): Env {
 
   const result = EnvSchema.safeParse(process.env);
   if (!result.success) {
-    const formatted = result.error.errors
+    const formatted = result.error.issues
       .map((e) => `  ${e.path.join('.')}: ${e.message}`)
       .join('\n');
     throw new Error(`Invalid environment configuration:\n${formatted}`);

@@ -1,0 +1,7 @@
+# Command: pnpm lint
+# Phase:   01 — Dependency remediation
+# Run:     1
+# Time:    2026-12-27T23:45:39.257Z
+# Exit:    0
+---
+$ eslint . --max-warnings=0
