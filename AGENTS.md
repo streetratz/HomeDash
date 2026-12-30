@@ -40,7 +40,7 @@ network services, read `.agent-environment.md` at the repository root.
 | [`docs/operations.md`](./docs/operations.md)                                         | Admin reset, break-glass, database management.                                                                                                                         |
 | [`.github/copilot-instructions.md`](./.github/copilot-instructions.md)               | Speckit pointer to the current feature plan.                                                                                                                           |
 | [`.github/agents/copilot-instructions.md`](./.github/agents/copilot-instructions.md) | Speckit-generated tech inventory. Auto-generated — treat as history, not policy; prefer manifests for current facts.                                                   |
-| [`.github/skills/`](./.github/skills/)                                               | Code-review standard, design taste, animation/UI craft.                                                                                                                |
+| [`.github/skills/`](./.github/skills/)                                               | Repository gates (`lint-gate`, `pre-pr-upgrade-gate`). Review and UI skills are installed globally, not vendored.                                                      |
 
 Where any of these conflicts with this file, the constitution wins, then the
 document nearest the change.
@@ -113,9 +113,9 @@ generated. Never hand-edit them: regenerate via the owning tool
   `main`, or conflict resolution). If the PR branch is unchanged, confirm the
   existing results and required GitHub checks immediately before merge rather
   than repeating the full local suite:
-  1. [`code-review-standard`](./.github/skills/code-review-standard/SKILL.md) —
-     review the final branch diff and resolve every significant finding.
-  2. [`ui-craft`](./.github/skills/ui-craft/SKILL.md) — review user-facing UI
+  1. `code-review-standard` (installed globally) — review the final branch diff
+     and resolve every significant finding.
+  2. `ui-craft` (installed globally) — review user-facing UI
      changes (taste, UX laws and motion); for a PR with no UI surface, record that
      the UI review is not applicable rather than inventing findings.
   3. [`pre-pr-upgrade-gate`](./.github/skills/pre-pr-upgrade-gate/SKILL.md) —
@@ -123,6 +123,9 @@ generated. Never hand-edit them: regenerate via the owning tool
      without losing pre-existing configuration or violating foreign keys.
   4. [`lint-gate`](./.github/skills/lint-gate/SKILL.md) — run the full local
      `pnpm lint` command under Node 24 after the final edits.
+- `code-review-standard` and `ui-craft` are not vendored in this repository. If
+  either isn't available in your environment, say so in the PR and do the
+  review without it rather than skipping the gate.
 - Do not open or merge a PR while any mandatory gate is failing. A passing GitHub
   Actions check is supplemental evidence and does not replace the local lint gate.
 

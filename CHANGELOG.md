@@ -17,11 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Updated the `ui-craft` agent skill to 1.4.3: component rules (charts, timelines,
-  streaks, chat, voice, maps, form controls), six motion patterns, an opt-in
-  landing-page pattern (it asks which pages it applies to), and sweep checks for
-  unlabelled charts, nav links with mixed icons and focus rings clipped by an
-  overflow container.
+- The `code-review-standard`, `ui-craft` and `web-performance` agent skills are no
+  longer vendored in this repository; use globally installed copies. The PR gate in
+  `AGENTS.md` names them without file links. `lint-gate` and `pre-pr-upgrade-gate`
+  stay in the repository.
 
 ## [3.4.13] - 2026-12-27
 

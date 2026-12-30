@@ -87,3 +87,9 @@ resume-session.md
 # Local scratch (resume prompts, notes) — never committed
 .local/
 .agent-environment.md
+
+# Personal library skills are installed globally, never vendored in this public repo
+.github/skills/code-review-standard/
+.github/skills/ui-craft/
+.github/skills/web-performance/
+.github/skills/ui-stacks/
