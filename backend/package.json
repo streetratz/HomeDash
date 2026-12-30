@@ -41,7 +41,7 @@
     "pino-pretty": "^11.2.1",
     "sharp": "^0.35.5",
     "sonos": "^1.14.3",
-    "ua-parser-js": "^1.0.38",
+    "ua-parser-js": "^1.0.42",
     "undici": "^8.12.2",
     "yahoo-finance2": "^3.14.0",
     "zod": "^4.6.6"
