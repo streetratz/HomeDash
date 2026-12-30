@@ -1,6 +1,6 @@
 ---
 name: ui-craft
-version: 1.4.3
+version: 1.4.4
 description: Use for any web UI work, whether building, reviewing, auditing, restructuring, theming or animating, so it is crisp and intentional, not generic "AI slop". Routes by task. Covers taste (hierarchy, type, spacing, colour, anti-slop tells), UX laws with measurable checks (Hick, Fitts, figure–ground, choice overload, forms and errors, scroll restoration, selected states, destructive actions, empty states), motion craft and review (transitions, micro-interactions, springs, gestures), and an evidence-first audit that renders every route and overlay at six widths and measures overflow, space budget, targets, contrast, focus and layout stability. Adapters for Fluent UI v9, Tailwind/Radix/shadcn, MUI and plain CSS. Use for "build this page", "polish this", "make it look premium", "the design feels off", "audit the UI", "mobile/tablet is bad", "review this PR's UI", "this animation feels off", "restructure settings", "add themes", or before shipping a frontend.
 ---
 
@@ -33,7 +33,8 @@ a screenshot, a number or a code location.
 
 - `web-performance`: load, render and interaction speed (LCP, INP, CLS budgets,
   bundles). This skill only touches performance where it affects UI.
-- `fluentui-v9`: exact Fluent v9 APIs. Read `references/fluent-v9.md` here first.
+- `ui-stacks`: exact, version-correct APIs for Fluent UI v9, Tailwind/Radix/shadcn,
+  Astro and MUI. This skill owns design quality; `ui-stacks` owns library correctness.
 - `code-review-standard`: severity contract and the list of things not to flag, for
   non-UI code in the same diff.
 - Repository instructions (AGENTS.md, Spec Kit, constitution) always win over this
@@ -241,12 +242,14 @@ usually High. Taste issues never outrank functional ones.
 Detect the design system from `package.json` and imports, then read the matching
 reference before judging components.
 
-- **Fluent UI v9** (`@fluentui/react-components`): `references/fluent-v9.md`, plus
-  the `fluentui-v9` skill for exact APIs.
+- **Fluent UI v9** (`@fluentui/react-components`): `references/fluent-v9.md`.
 - **Tailwind / Radix / shadcn / Headless UI**: `references/stacks.md` §Tailwind.
 - **MUI**: `references/stacks.md` §MUI.
+- **Astro**: `references/stacks.md` §Astro.
 - **Plain CSS / CSS-in-JS / other**: `references/stacks.md` §Plain.
-  Fix advice must use the system's own components and tokens, never one-off CSS
+
+For exact, version-correct APIs in any of these stacks, use the `ui-stacks` skill.
+Fix advice must use the system's own components and tokens, never one-off CSS
   that fights the system.
 
 ## Pitfalls learned the hard way

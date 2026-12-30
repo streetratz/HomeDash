@@ -1,6 +1,6 @@
 # Adapter: Fluent UI React v9
 
-Use with the `fluentui-v9` skill. That skill owns exact APIs and prop signatures;
+Use with the `ui-stacks` skill (`stacks/fluent-v9`). That skill owns exact APIs and prop signatures;
 **look props up live** (react.fluentui.dev / Storybook) instead of trusting
 memory. This file maps audit findings to Fluent-native fixes and lists
 Fluent-specific checks.

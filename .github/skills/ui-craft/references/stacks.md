@@ -1,7 +1,9 @@
 # Adapters: other stacks
 
 Always fix with the system's own primitives and tokens. Check the installed major
-version before giving API advice; fetch docs live for exact props.
+version before giving API advice; fetch docs live for exact props. The `ui-stacks`
+skill holds the version-correct API rules for Tailwind/Radix/shadcn, Astro and MUI;
+this file covers only design pitfalls.
 
 ## Tailwind / Radix / shadcn / Headless UI
 

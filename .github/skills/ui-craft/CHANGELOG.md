@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.4
+
+- Points to the new `ui-stacks` skill for exact, version-correct APIs (Fluent UI v9,
+  Tailwind/Radix/shadcn, Astro, MUI), replacing the retired `fluentui-v9` skill.
+
 ## 1.4.3
 
 - Sample phone numbers use the reserved fictional range (`0491 570 006`) instead of a
