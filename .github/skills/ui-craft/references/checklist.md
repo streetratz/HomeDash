@@ -23,6 +23,7 @@ the rule, the reason and the fix.
 ## 2. Keyboard and focus (usually High)
 
 - [auto] Every Tab stop shows a visible focus indicator (outline or ring, not only a colour shift of a container).
+- [auto] A focus ring is visible in full, not just present. Scrollers and other overflow containers must leave room for the rings of the items inside them (`focusClipped`).
 - [auto] Focused element never hidden under sticky/fixed bars (`scroll-margin`/`scroll-padding`).
 - [auto] No focus traps outside modal overlays; verify suspected traps manually.
 - [code] Esc closes overlays; focus returns to the trigger; modals trap focus.

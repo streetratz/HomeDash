@@ -323,7 +323,7 @@ export const AUDIT = (opts = {}) => {
 // A trap is only suspected when the same element keeps focus for 3 consecutive Tabs;
 // always confirm suspected traps manually before reporting.
 export async function KEYPASS(page, steps = 40) {
-  const out = { stops: 0, noRing: [], hidden: [], suspectedTrap: null };
+  const out = { stops: 0, noRing: [], hidden: [], focusClipped: [], suspectedTrap: null };
   await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });
   let prev = null, same = 0;
   for (let i = 0; i < steps; i++) {
@@ -340,7 +340,61 @@ export async function KEYPASS(page, steps = 40) {
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
       if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) covered = "offscreen";
       else { const top = document.elementFromPoint(x, y); if (top && !el.contains(top) && !top.contains(el)) { const host = top.closest("a,button,header,nav,footer,[role]") || top; covered = "covered by " + host.tagName.toLowerCase() + ((host.getAttribute("class") || "").trim() ? "." + host.getAttribute("class").trim().split(/\s+/)[0] : ""); } }
-      return { key: el.outerHTML.slice(0, 120), name: `${el.tagName.toLowerCase()} "${name}"`, ring, covered, frame: el.tagName === "IFRAME" };
+      // How far the ring reaches past the element on each side. Box-shadow rings use a
+      // spread; shadows without spread are elevation, not a ring, so they're ignored.
+      const reach = { l: 0, r: 0, t: 0, b: 0 };
+      const grow = (k, v) => { if (v > reach[k]) reach[k] = v; };
+      const addRing = (st, inset) => {
+        if (st.outlineStyle !== "none" && parseFloat(st.outlineWidth) > 0) {
+          const o = parseFloat(st.outlineWidth) + (parseFloat(st.outlineOffset) || 0);
+          for (const k of ["l", "r", "t", "b"]) grow(k, o + inset[k]);
+        }
+        if (st.boxShadow && st.boxShadow !== "none") for (const sh of st.boxShadow.split(/,(?![^(]*\))/)) {
+          if (/\binset\b/.test(sh)) continue;
+          const [ox = 0, oy = 0, blur = 0, spread = 0] = (sh.replace(/[a-z-]+\([^)]*\)/gi, "").match(/-?[\d.]+px/g) || []).map(parseFloat);
+          if (spread <= 0) continue;
+          const e = spread + blur;
+          grow("l", e - ox + inset.l); grow("r", e + ox + inset.r); grow("t", e - oy + inset.t); grow("b", e + oy + inset.b);
+        }
+      };
+      if (ringOn(s)) addRing(s, { l: 0, r: 0, t: 0, b: 0 });
+      for (const pseudo of ["::before", "::after"]) {
+        const ps = getComputedStyle(el, pseudo);
+        if (ps.content === "none" || !ringOn(ps) || !/absolute|fixed/.test(ps.position)) continue;
+        const out = (v) => Math.max(0, -(parseFloat(v) || 0));
+        addRing(ps, { l: out(ps.left), r: out(ps.right), t: out(ps.top), b: out(ps.bottom) });
+      }
+      let clipped = "";
+      if (reach.l + reach.r + reach.t + reach.b > 0) {
+        const ringBox = { l: r.left - reach.l, r: r.right + reach.r, t: r.top - reach.t, b: r.bottom + reach.b };
+        // Follow the containing-block chain: overflow only clips descendants whose containing block is inside it.
+        const traps = (st) => (st.transform !== "none" || st.filter !== "none" || st.perspective !== "none" || /paint|layout|strict|content/.test(st.contain || "") || (st.backdropFilter && st.backdropFilter !== "none") || ["translate", "rotate", "scale"].some((k) => st[k] && st[k] !== "none") || /transform|translate|rotate|scale|perspective|filter/.test(st.willChange || "") || (st.containerType && st.containerType !== "normal"));
+        const cbMode = (st) => (st.position === "fixed" ? "fixed" : st.position === "absolute" ? "absolute" : "static");
+        let mode = cbMode(getComputedStyle(el));
+        for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+          const as = getComputedStyle(a);
+          const isCb = mode === "static" || (mode === "absolute" ? as.position !== "static" || traps(as) : traps(as));
+          if (!isCb) continue;
+          mode = cbMode(as);
+          if (as.display === "inline" || as.display === "contents") continue;
+          const cx = as.overflowX !== "visible", cy = as.overflowY !== "visible";
+          if (!cx && !cy) continue;
+          if ((as.overflowX === "clip" || as.overflowY === "clip") && parseFloat(as.overflowClipMargin) > 0) continue;
+          const ar = a.getBoundingClientRect();
+          const box = { l: ar.left + a.clientLeft, t: ar.top + a.clientTop }; box.r = box.l + a.clientWidth; box.b = box.t + a.clientHeight;
+          const cut = {
+            l: cx ? Math.min(reach.l, Math.max(0, box.l - ringBox.l)) : 0, r: cx ? Math.min(reach.r, Math.max(0, ringBox.r - box.r)) : 0,
+            t: cy ? Math.min(reach.t, Math.max(0, box.t - ringBox.t)) : 0, b: cy ? Math.min(reach.b, Math.max(0, ringBox.b - box.b)) : 0,
+          };
+          if (Object.values(cut).some((v) => v >= 1)) {
+            const cls = (a.getAttribute("class") || "").trim().split(/\s+/)[0];
+            const sides = Object.entries(cut).filter(([, v]) => v >= 1).map(([k, v]) => `${{ l: "left", r: "right", t: "top", b: "bottom" }[k]} ${Math.round(v)}px`).join(", ");
+            clipped = `clipped by ${a.tagName.toLowerCase()}${a.id ? "#" + a.id : cls ? "." + cls : ""} (overflow ${as.overflowX}/${as.overflowY}): ${sides}`;
+            break;
+          }
+        }
+      }
+      return { key: el.outerHTML.slice(0, 120), name: `${el.tagName.toLowerCase()} "${name}"`, ring, covered, clipped, frame: el.tagName === "IFRAME" };
     });
     if (!info) continue;
     if (info.frame && prev === info.key) { out.enteredIframe = info.name; break; } // focus moved into the frame's own document
@@ -350,8 +404,9 @@ export async function KEYPASS(page, steps = 40) {
     if (!info.ring && !info.frame) out.noRing.push(info.name);
     if (info.frame) out.noRing.push(info.name + " (iframe: check wrapper ring manually)");
     if (info.covered) out.hidden.push(`${info.name} ${info.covered}`);
+    if (info.ring && info.clipped) out.focusClipped.push(`${info.name} ${info.clipped}`);
   }
-  out.noRing = [...new Set(out.noRing)]; out.hidden = [...new Set(out.hidden)];
+  out.noRing = [...new Set(out.noRing)]; out.hidden = [...new Set(out.hidden)]; out.focusClipped = [...new Set(out.focusClipped)];
   return out;
 }
 

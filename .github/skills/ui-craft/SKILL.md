@@ -1,6 +1,6 @@
 ---
 name: ui-craft
-version: 1.4.1
+version: 1.4.2
 description: Use for any web UI work, whether building, reviewing, auditing, restructuring, theming or animating, so it is crisp and intentional, not generic "AI slop". Routes by task. Covers taste (hierarchy, type, spacing, colour, anti-slop tells), UX laws with measurable checks (Hick, Fitts, figure–ground, choice overload, forms and errors, scroll restoration, selected states, destructive actions, empty states), motion craft and review (transitions, micro-interactions, springs, gestures), and an evidence-first audit that renders every route and overlay at six widths and measures overflow, space budget, targets, contrast, focus and layout stability. Adapters for Fluent UI v9, Tailwind/Radix/shadcn, MUI and plain CSS. Use for "build this page", "polish this", "make it look premium", "the design feels off", "audit the UI", "mobile/tablet is bad", "review this PR's UI", "this animation feels off", "restructure settings", "add themes", or before shipping a frontend.
 ---
 
@@ -98,8 +98,9 @@ dark at 390 and 1440; every route plus every interaction. It records, per state:
 - overlays opened without a URL change (Back leaves the page)
 - sticky/fixed stack
 - console errors
-- a keyboard Tab pass: focus ring present, focus hidden under fixed UI (for
-  example a bottom tab bar), suspected focus trap; the pass stops when focus enters
+- a keyboard Tab pass: focus ring present, ring clipped by an overflow ancestor
+  (`focusClipped`), focus hidden under fixed UI (for example a bottom tab bar),
+  suspected focus trap; the pass stops when focus enters
   an iframe (audit the frame separately)
 
 Loading pass: for each route, API requests are held for `latencyMs` (default 1500)
@@ -264,6 +265,9 @@ reference before judging components.
 - Agents don't add transitions unless asked, so built UI feels static. In Build, go
   through `references/motion.md` §2 for every state change (submit, tab switch,
   open, navigate, error).
+- "Focus ring present" doesn't mean the ring is visible. A scroller wrapper clipped
+  every tab's ring, and a code review caught it after the sweep passed; check
+  `focusClipped`.
 - Mock or fixture data loads instantly, so loading states are never audited. Always
   run one sweep with added latency.
 - Keep the evidence folder; a re-run after the fixes proves they worked.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.2
+
+- Keyboard pass reports `focusClipped`: a focus ring (outline, or box-shadow with a
+  spread, on the element or an absolutely positioned pseudo-element) cut off by an
+  ancestor whose overflow isn't `visible`, with the pixels lost on each side.
+  Only ancestors in the containing-block chain count, so fixed and absolutely
+  positioned elements, and `inline` or `display: contents` wrappers, aren't
+  misreported. Summary gets a "Focus ring clipped" section.
+- Checklist, Fluent v9 notes (padding plus negative-margin fix) and a pitfall.
+- Fixture test: `scripts/test/focus-clipped.test.mjs`.
+
 ## 1.4.1
 
 - P15 (visitor-first landing page) is opt-in: ask the user which pages it applies to

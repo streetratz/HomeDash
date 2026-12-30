@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>focusClipped fixture</title>
+<style>
+  body { font: 16px system-ui; padding: 24px; }
+  [role="tab"] { border: 0; background: none; padding: 8px 12px; outline: none; }
+  /* Ring drawn as a box-shadow outside the element, as Fluent v9 tabs do. */
+  [role="tab"]:focus-visible { box-shadow: 0 0 0 2px #000; }
+  .scroller { overflow-x: auto; white-space: nowrap; }
+  .roomy { padding: 4px; margin: -4px; max-width: calc(100% + 8px); }
+  .clip-margin { overflow: clip; overflow-clip-margin: 4px; }
+  /* Overflow boxes that are not in the focused element's containing-block chain don't clip it. */
+  .ring:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+  .box { overflow: hidden; width: 160px; height: 40px; }
+  .box .ring { margin: 0; }
+  .fixed-btn { position: fixed; top: 0; right: 0; }
+  .abs-btn { position: absolute; top: 4px; left: 4px; }
+  .rel { position: relative; }
+</style>
+</head>
+<body>
+  <h1>focusClipped fixture</h1>
+  <div class="scroller"><div role="tablist" aria-label="Clipped"><button role="tab">Clipped tab</button></div></div>
+  <p>gap</p>
+  <div class="scroller roomy"><div role="tablist" aria-label="Roomy"><button role="tab">Roomy tab</button></div></div>
+  <p>gap</p>
+  <div class="clip-margin"><div role="tablist" aria-label="Clip margin"><button role="tab">Clip margin tab</button></div></div>
+  <p>gap</p>
+  <div class="box"><button class="ring fixed-btn">Fixed</button></div>
+  <div class="box"><button class="ring abs-btn" style="top:auto;left:auto">Abs</button></div>
+  <p>Some text <span style="overflow:hidden"><a class="ring" href="#x">Inline link</a></span> after.</p>
+  <div class="box" style="display:contents"><button class="ring">Contents</button></div>
+  <div class="box rel"><button class="ring abs-btn" style="top:0;left:0">Abs in positioned</button></div>
+  <div class="box" style="translate:0 0"><button class="ring fixed-btn" style="position:fixed;top:auto;right:auto">Fixed in translated</button></div>
+</body>
+</html>

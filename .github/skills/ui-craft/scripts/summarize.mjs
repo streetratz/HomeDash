@@ -70,6 +70,13 @@ for (const r of ok.filter((r) => r.keys)) {
 }
 L.push(``);
 
+const clip = new Map();
+for (const r of ok.filter((r) => r.keys)) for (const c of r.keys.focusClipped || []) { if (!clip.has(c)) clip.set(c, new Set()); clip.get(c).add(`${r.vp}:${r.name}`); }
+L.push(`## Focus ring clipped — ${clip.size} unique`);
+for (const [c, w] of [...clip].slice(0, 10)) L.push(`- ${c} — ${[...w].slice(0, 4).join(", ")}`);
+if (clip.size > 10) L.push(`- … ${clip.size - 10} more in sweep.json (keys.focusClipped)`);
+L.push(``);
+
 L.push(`## Page heights (touch viewports, tallest 10)`);
 for (const r of ok.filter((r) => r.touch && r.scheme === "light").sort((a, b) => b.docHeight - a.docHeight).slice(0, 10)) L.push(`- ${r.vp} ${r.name}: ${r.docHeight}px`);
 L.push(``);
