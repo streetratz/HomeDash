@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1
+
+- P15 (visitor-first landing page) is opt-in: ask the user which pages it applies to
+  before applying or auditing against it.
+
 ## 1.4.0
 
 - New `references/components.md`: charts, timelines, progress and streaks, chat,

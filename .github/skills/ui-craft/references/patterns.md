@@ -169,6 +169,12 @@ actions.
 
 ## P15. Visitor-first landing page
 
+**Applies only where the user says so.** This structure suits some pages and not
+others (a pricing page, docs or a sign-in page may need something else). Before
+applying or auditing against it, ask the user which pages it applies to, listing the
+candidate pages, and use it only on those. Never assume it applies to every public
+page.
+
 **Signature**: the page opens with the company (logo, "about us", years in business)
 and lists services; the visitor has to work out whether it solves their problem, and
 the call to action appears once, at the bottom or only in the header.
@@ -191,4 +197,5 @@ each:
   repeats it, so the visitor knows they're in the right place.
 - Keep it scannable: each section is a heading plus one or two lines, readable at
   360 px with the action reachable by thumb (sticky bar on phones if the page is long).
-- This is for marketing and landing pages. App screens follow the other patterns.
+- This is for marketing and landing pages the user has chosen. App screens follow the
+  other patterns.

@@ -1,6 +1,6 @@
 ---
 name: ui-craft
-version: 1.4.0
+version: 1.4.1
 description: Use for any web UI work, whether building, reviewing, auditing, restructuring, theming or animating, so it is crisp and intentional, not generic "AI slop". Routes by task. Covers taste (hierarchy, type, spacing, colour, anti-slop tells), UX laws with measurable checks (Hick, Fitts, figure–ground, choice overload, forms and errors, scroll restoration, selected states, destructive actions, empty states), motion craft and review (transitions, micro-interactions, springs, gestures), and an evidence-first audit that renders every route and overlay at six widths and measures overflow, space budget, targets, contrast, focus and layout stability. Adapters for Fluent UI v9, Tailwind/Radix/shadcn, MUI and plain CSS. Use for "build this page", "polish this", "make it look premium", "the design feels off", "audit the UI", "mobile/tablet is bad", "review this PR's UI", "this animation feels off", "restructure settings", "add themes", or before shipping a frontend.
 ---
 
@@ -16,7 +16,7 @@ a screenshot, a number or a code location.
 
 | Task | Typical asks | Load | Output | Writes code? |
 | --- | --- | --- | --- | --- |
-| **Build** | "build/design this page or component", "make it look premium" | `references/taste.md`; `references/ux-laws.md` §3 for forms and flows; the stack adapter; `references/motion.md` §1–4 if anything moves (and §2 for every state change); `references/components.md` for charts, timelines, streaks, chat, voice, maps or form controls; `references/patterns.md` P15 for landing pages | Code that passes `references/checklist.md` §Ship | Yes (your own work) |
+| **Build** | "build/design this page or component", "make it look premium" | `references/taste.md`; `references/ux-laws.md` §3 for forms and flows; the stack adapter; `references/motion.md` §1–4 if anything moves (and §2 for every state change); `references/components.md` for charts, timelines, streaks, chat, voice, maps or form controls; `references/patterns.md` P15 for landing pages, only on the pages the user picks (ask) | Code that passes `references/checklist.md` §Ship | Yes (your own work) |
 | **Review** | A PR or diff touching UI | `references/checklist.md`, `references/ux-laws.md`; `references/motion.md` §9 if motion changed; `references/components.md` for the component types in the diff; the stack adapter | Findings on the diff, using §Severity | No |
 | **Audit** | "audit the UI", "what's wrong with mobile" | Workflow below + `scripts/`, `references/checklist.md`, `references/ux-laws.md`, `references/report-template.md` | `report.md` + evidence folder | No |
 | **Motion** | "animate this", "this transition feels off", "review the animations" | `references/motion.md` (§9 for reviews) | Motion code, or a Before/After/Why table + verdict | Build: yes; review: no |

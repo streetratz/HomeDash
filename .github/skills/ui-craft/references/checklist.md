@@ -142,7 +142,7 @@ the rule, the reason and the fix.
 
 - [look] Sentence case; verbs on buttons; numbers formatted with units and locale; no truncated key labels.
 - [look] Consistent terminology across pages (one word per concept).
-- [look] Landing and marketing pages lead with what the visitor wants, show proof before the call to action, and repeat the action at the end (`patterns.md` P15).
+- [look] Landing pages the user has chosen for P15 (ask which; it doesn't fit every page) lead with what the visitor wants, show proof before the call to action, and repeat the action at the end (`patterns.md` P15).
 - [look] Charts, timelines, streaks, chat, voice and maps follow `components.md`.
 
 ## Ship (before calling UI work done)
