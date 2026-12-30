@@ -166,3 +166,36 @@ actions.
   editing; non-modal (list stays usable, no scrim) suits browsing and comparing.
 - Docked as in P6; the open item is in the URL as in P7. On phones it becomes a
   full-screen sheet with the same anatomy.
+
+## P15. Visitor-first landing page
+
+**Applies only where the user says so.** This structure suits some pages and not
+others (a pricing page, docs or a sign-in page may need something else). Before
+applying or auditing against it, ask the user which pages it applies to, listing the
+candidate pages, and use it only on those. Never assume it applies to every public
+page.
+
+**Signature**: the page opens with the company (logo, "about us", years in business)
+and lists services; the visitor has to work out whether it solves their problem, and
+the call to action appears once, at the bottom or only in the header.
+**Structure**: tell the page as the visitor's story, in this order, one short section
+each:
+
+1. **The visitor and what they want.** The h1 names the outcome in their words
+   ("Hot water back on today"), not the company or a slogan.
+2. **The problem.** What it costs them right now, practically and emotionally.
+3. **The guide.** The business appears here, as the helper: empathy in one line plus
+   proof (reviews, ratings, licences, numbers). Proof comes before any ask.
+4. **The plan.** Three steps or fewer, numbered, so the next move feels small.
+5. **The call to action.** One primary action with a verb ("Book a plumber"),
+   repeated after the plan and at the end; at most one secondary, softer action.
+6. **What failure costs.** One honest line on what happens if they do nothing.
+7. **What success looks like.** A concrete picture of the outcome, then the action
+   again.
+
+- Match the promise of whatever brought them here (ad, search result, link): the h1
+  repeats it, so the visitor knows they're in the right place.
+- Keep it scannable: each section is a heading plus one or two lines, readable at
+  360 px with the action reachable by thumb (sticky bar on phones if the page is long).
+- This is for marketing and landing pages the user has chosen. App screens follow the
+  other patterns.

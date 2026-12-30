@@ -176,13 +176,13 @@ hit by mistake, or a form error that doesn't say how to fix it).
 - **Rule.** Be liberal in what you accept. Phone numbers, card numbers, postcodes,
   dates and IDs accept spaces, dashes, brackets, country codes and pasted text; the
   app normalises them and shows what it fixed. Reject only what can't be repaired.
-- **Why.** People type the way they read the value. Rejecting "0412 345 678" because
+- **Why.** People type the way they read the value. Rejecting "0491 570 006" because
   of the spaces makes the person do the computer's job.
 - **Check.** [auto:`strictFormat`] flags phone, card and postcode fields whose
   `pattern` accepts digits only, and phone or card fields whose `maxlength` blocks a
   formatted value. [look] Paste a formatted value into each such field.
 - **Fix.** Strip spaces and separators before validating, add a default country code,
-  reformat on blur ("Formatted as +61 412 345 678"), and size `maxlength` for the
+  reformat on blur ("Formatted as +61 491 570 006"), and size `maxlength` for the
   formatted value or drop it.
 
 ### Preserve scroll position
@@ -261,7 +261,8 @@ hit by mistake, or a form error that doesn't say how to fix it).
 ## 4. Motion as feedback
 
 The detailed craft (easing, durations, springs, clip-path, blur and reduced motion)
-is in `motion.md`. These are the patterns to reach for:
+is in `motion.md`. These are the patterns to reach for. Agents rarely add any of
+these unless asked, so in Build go through this table for every state change:
 
 | Pattern | Use it to | Notes |
 | --- | --- | --- |
@@ -272,3 +273,7 @@ is in `motion.md`. These are the patterns to reach for:
 | **Reveal with masks** | Show content or images on scroll or tab | See motion.md §2. |
 | **Stage the focus** | Draw attention to one thing | Dim the rest, as in Figure–ground above. |
 | **Animate by frequency** | Decide whether something animates at all | Actions done often (dozens of times a day, keyboard actions) get little or no motion. See motion.md §1. |
+| **Button carries its outcome** | Confirm a submit where it happened | Spinner then tick inside the button, width locked. See motion.md §2. |
+| **Header condenses on scroll** | Give space back to content without losing the title | See motion.md §2 and Principle 1 (content first). |
+| **Indicator glides between tabs** | Show where selection moved | One shared indicator that travels. See motion.md §2. |
+| **Directional page slide** | Make Back feel like going back | Forward and Back slide in opposite directions. See motion.md §2. |

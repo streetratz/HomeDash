@@ -34,6 +34,7 @@ const checks = [
   ["destructiveNearPrimary", "Destructive action next to a confirm action"], ["disabledNoReason", "Disabled controls with no reason"],
   ["navMisaligned", "Nav group headings not aligned with item icons"], ["sortNoState", "Sortable columns without aria-sort"],
   ["strictFormat", "Fields that reject spaces/dashes instead of normalising (Postel)"],
+  ["chartNoAlt", "Charts/graphics without a name or text alternative"], ["navIconMix", "Nav links with icons on some items only"],
 ];
 for (const [key, title] of checks) {
   const where = new Map();
@@ -67,6 +68,13 @@ for (const r of ok.filter((r) => r.keys)) {
   const k = r.keys;
   if (k.noRing.length || k.hidden.length || k.suspectedTrap || k.enteredIframe) L.push(`- ${r.vp} ${r.name}: stops=${k.stops}${k.noRing.length ? `; no ring: ${k.noRing.slice(0, 4).join(", ")}` : ""}${k.hidden.length ? `; hidden: ${k.hidden.slice(0, 3).join(", ")}` : ""}${k.suspectedTrap ? `; SUSPECTED TRAP (verify manually): ${k.suspectedTrap}` : ""}${k.enteredIframe ? `; pass stopped: focus entered ${k.enteredIframe} (audit the frame separately)` : ""}`);
 }
+L.push(``);
+
+const clip = new Map();
+for (const r of ok.filter((r) => r.keys)) for (const c of r.keys.focusClipped || []) { if (!clip.has(c)) clip.set(c, new Set()); clip.get(c).add(`${r.vp}:${r.name}`); }
+L.push(`## Focus ring clipped — ${clip.size} unique`);
+for (const [c, w] of [...clip].slice(0, 10)) L.push(`- ${c} — ${[...w].slice(0, 4).join(", ")}`);
+if (clip.size > 10) L.push(`- … ${clip.size - 10} more in sweep.json (keys.focusClipped)`);
 L.push(``);
 
 L.push(`## Page heights (touch viewports, tallest 10)`);

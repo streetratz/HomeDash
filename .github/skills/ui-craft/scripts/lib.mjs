@@ -77,7 +77,7 @@ export const AUDIT = (opts = {}) => {
     for (const l of layers.reverse()) out = out.map((v, i) => v * (1 - l[3]) + l[i] * l[3]);
     return out;
   };
-  const res = { overflowX: 0, wideEls: [], smallTargets: [], touchSmall: [], unnamed: [], contrast: [], tinyText: [], inputZoom: [], headings: [], h1: 0, imgNoAlt: [], truncatedNoTitle: [], sticky: [], hiddenScrollers: [], wrappedLabels: [], h1Text: [], noPeek: [], modalNoScrim: [], manyChoices: [], vagueErrors: [], noAutocomplete: [], longLines: [], labelBeside: [], noSelectedState: [], destructiveNearPrimary: [], disabledNoReason: [], navMisaligned: [], sortNoState: [], strictFormat: [], docHeight: document.documentElement.scrollHeight, pointerCoarse: coarse };
+  const res = { overflowX: 0, wideEls: [], smallTargets: [], touchSmall: [], unnamed: [], contrast: [], tinyText: [], inputZoom: [], headings: [], h1: 0, imgNoAlt: [], truncatedNoTitle: [], sticky: [], hiddenScrollers: [], wrappedLabels: [], h1Text: [], noPeek: [], modalNoScrim: [], manyChoices: [], vagueErrors: [], noAutocomplete: [], longLines: [], labelBeside: [], noSelectedState: [], destructiveNearPrimary: [], disabledNoReason: [], navMisaligned: [], sortNoState: [], strictFormat: [], chartNoAlt: [], navIconMix: [], docHeight: document.documentElement.scrollHeight, pointerCoarse: coarse };
   res.overflowX = Math.max(0, document.documentElement.scrollWidth - vw);
   for (const el of document.querySelectorAll("body *")) {
     if (!shown(el)) continue;
@@ -285,10 +285,35 @@ export const AUDIT = (opts = {}) => {
     const kind = f.type === "tel" || /\btel/.test(ac) || /(phone|mobile|\btel\b)/i.test(hint) ? "phone" : /cc-number/.test(ac) || /card.?(number|no)/i.test(hint) ? "card" : /postal-code/.test(ac) || /(post.?code|zip)/i.test(hint) ? "postcode" : null;
     if (!kind) continue;
     const pat = f.getAttribute("pattern"), ml = f.getAttribute("maxlength");
-    const sample = { phone: ["0412345678", "0412 345 678"], card: ["4111111111111111", "4111 1111 1111 1111"], postcode: ["SW1A1AA", "SW1A 1AA"] }[kind];
+    const sample = { phone: ["0491570006", "0491 570 006"], card: ["4111111111111111", "4111 1111 1111 1111"], postcode: ["SW1A1AA", "SW1A 1AA"] }[kind];
     let strict = false; try { const re = new RegExp(`^(?:${pat})$`, "v"); strict = !!pat && re.test(sample[0]) && !re.test(sample[1]); } catch {}
     if (strict) res.strictFormat.push(`${desc(f)} ${kind} pattern "${pat.slice(0, 30)}" rejects spaces/dashes`);
     else if (ml && kind !== "postcode" && +ml <= (kind === "card" ? 16 : 14)) res.strictFormat.push(`${desc(f)} ${kind} maxlength=${ml} blocks formatted entry`);
+  }
+  // Charts and data graphics need an accessible name or a text alternative.
+  const named = (el) => el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("aria-describedby") || el.getAttribute("title");
+  for (const g of vis(document.querySelectorAll("svg, canvas"))) {
+    const r = g.getBoundingClientRect();
+    if (r.width < 120 || r.height < 80 || g.closest('[aria-hidden="true"], button, a, [role="button"]')) continue;
+    if (g.tagName.toLowerCase() === "svg" && (g.parentElement && g.parentElement.closest("svg"))) continue;
+    const marks = g.tagName.toLowerCase() === "svg" ? g.querySelectorAll("path, rect, circle, line, polyline, polygon").length : 99;
+    if (marks < 3) continue;
+    if (named(g) || (g.tagName.toLowerCase() === "svg" ? g.querySelector(":scope > title, :scope > desc") : (g.textContent || "").trim())) continue;
+    // Only look inside the chart's own container: stop at the first ancestor that holds another large graphic.
+    const big = (x) => [...x.querySelectorAll("svg, canvas")].filter((e) => { const q = e.getBoundingClientRect(); return q.width >= 120 && q.height >= 80 && !(e.parentElement && e.parentElement.closest("svg")); }).length;
+    let ok = !!(g.closest("figure") && g.closest("figure").querySelector("figcaption") && big(g.closest("figure")) === 1), a = g.parentElement;
+    for (let i = 0; a && i < 4 && !ok && big(a) === 1; i++, a = a.parentElement) {
+      if (named(a) || a.querySelector("figcaption, table, caption")) ok = true;
+    }
+    if (!ok) res.chartNoAlt.push(`${desc(g)} ${Math.round(r.width)}x${Math.round(r.height)} (no name, <title>, caption or table nearby)`);
+  }
+  // Within one nav, either every link has an icon or none does.
+  for (const nav of vis(document.querySelectorAll('nav, aside, [role="navigation"]'))) {
+    const links = vis(nav.querySelectorAll('a[href], [role="menuitem"], [role="treeitem"]')).filter((l) => (l.innerText || "").trim() && !l.parentElement.closest('a[href], [role="menuitem"], [role="treeitem"]'));
+    if (links.length < 3) continue;
+    const hasIcon = (l) => vis(l.querySelectorAll('svg, img, [class*="icon" i]')).length > 0;
+    const without = links.filter((l) => !hasIcon(l)), withIcon = links.length - without.length;
+    if (withIcon >= 2 && without.length && withIcon >= without.length) res.navIconMix.push(`${desc(nav).slice(0, 50)} ${withIcon}/${links.length} links have icons; missing: ${without.slice(0, 4).map((l) => (l.innerText || "").trim().slice(0, 20)).join(", ")}`);
   }
   for (const k of Object.keys(res)) if (Array.isArray(res[k])) res[k] = [...new Set(res[k])];
   return res;
@@ -298,7 +323,7 @@ export const AUDIT = (opts = {}) => {
 // A trap is only suspected when the same element keeps focus for 3 consecutive Tabs;
 // always confirm suspected traps manually before reporting.
 export async function KEYPASS(page, steps = 40) {
-  const out = { stops: 0, noRing: [], hidden: [], suspectedTrap: null };
+  const out = { stops: 0, noRing: [], hidden: [], focusClipped: [], suspectedTrap: null };
   await page.evaluate(() => { document.activeElement?.blur?.(); window.scrollTo(0, 0); });
   let prev = null, same = 0;
   for (let i = 0; i < steps; i++) {
@@ -315,7 +340,61 @@ export async function KEYPASS(page, steps = 40) {
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
       if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) covered = "offscreen";
       else { const top = document.elementFromPoint(x, y); if (top && !el.contains(top) && !top.contains(el)) { const host = top.closest("a,button,header,nav,footer,[role]") || top; covered = "covered by " + host.tagName.toLowerCase() + ((host.getAttribute("class") || "").trim() ? "." + host.getAttribute("class").trim().split(/\s+/)[0] : ""); } }
-      return { key: el.outerHTML.slice(0, 120), name: `${el.tagName.toLowerCase()} "${name}"`, ring, covered, frame: el.tagName === "IFRAME" };
+      // How far the ring reaches past the element on each side. Box-shadow rings use a
+      // spread; shadows without spread are elevation, not a ring, so they're ignored.
+      const reach = { l: 0, r: 0, t: 0, b: 0 };
+      const grow = (k, v) => { if (v > reach[k]) reach[k] = v; };
+      const addRing = (st, inset) => {
+        if (st.outlineStyle !== "none" && parseFloat(st.outlineWidth) > 0) {
+          const o = parseFloat(st.outlineWidth) + (parseFloat(st.outlineOffset) || 0);
+          for (const k of ["l", "r", "t", "b"]) grow(k, o + inset[k]);
+        }
+        if (st.boxShadow && st.boxShadow !== "none") for (const sh of st.boxShadow.split(/,(?![^(]*\))/)) {
+          if (/\binset\b/.test(sh)) continue;
+          const [ox = 0, oy = 0, blur = 0, spread = 0] = (sh.replace(/[a-z-]+\([^)]*\)/gi, "").match(/-?[\d.]+px/g) || []).map(parseFloat);
+          if (spread <= 0) continue;
+          const e = spread + blur;
+          grow("l", e - ox + inset.l); grow("r", e + ox + inset.r); grow("t", e - oy + inset.t); grow("b", e + oy + inset.b);
+        }
+      };
+      if (ringOn(s)) addRing(s, { l: 0, r: 0, t: 0, b: 0 });
+      for (const pseudo of ["::before", "::after"]) {
+        const ps = getComputedStyle(el, pseudo);
+        if (ps.content === "none" || !ringOn(ps) || !/absolute|fixed/.test(ps.position)) continue;
+        const out = (v) => Math.max(0, -(parseFloat(v) || 0));
+        addRing(ps, { l: out(ps.left), r: out(ps.right), t: out(ps.top), b: out(ps.bottom) });
+      }
+      let clipped = "";
+      if (reach.l + reach.r + reach.t + reach.b > 0) {
+        const ringBox = { l: r.left - reach.l, r: r.right + reach.r, t: r.top - reach.t, b: r.bottom + reach.b };
+        // Follow the containing-block chain: overflow only clips descendants whose containing block is inside it.
+        const traps = (st) => (st.transform !== "none" || st.filter !== "none" || st.perspective !== "none" || /paint|layout|strict|content/.test(st.contain || "") || (st.backdropFilter && st.backdropFilter !== "none") || ["translate", "rotate", "scale"].some((k) => st[k] && st[k] !== "none") || /transform|translate|rotate|scale|perspective|filter/.test(st.willChange || "") || (st.containerType && st.containerType !== "normal"));
+        const cbMode = (st) => (st.position === "fixed" ? "fixed" : st.position === "absolute" ? "absolute" : "static");
+        let mode = cbMode(getComputedStyle(el));
+        for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+          const as = getComputedStyle(a);
+          const isCb = mode === "static" || (mode === "absolute" ? as.position !== "static" || traps(as) : traps(as));
+          if (!isCb) continue;
+          mode = cbMode(as);
+          if (as.display === "inline" || as.display === "contents") continue;
+          const cx = as.overflowX !== "visible", cy = as.overflowY !== "visible";
+          if (!cx && !cy) continue;
+          if ((as.overflowX === "clip" || as.overflowY === "clip") && parseFloat(as.overflowClipMargin) > 0) continue;
+          const ar = a.getBoundingClientRect();
+          const box = { l: ar.left + a.clientLeft, t: ar.top + a.clientTop }; box.r = box.l + a.clientWidth; box.b = box.t + a.clientHeight;
+          const cut = {
+            l: cx ? Math.min(reach.l, Math.max(0, box.l - ringBox.l)) : 0, r: cx ? Math.min(reach.r, Math.max(0, ringBox.r - box.r)) : 0,
+            t: cy ? Math.min(reach.t, Math.max(0, box.t - ringBox.t)) : 0, b: cy ? Math.min(reach.b, Math.max(0, ringBox.b - box.b)) : 0,
+          };
+          if (Object.values(cut).some((v) => v >= 1)) {
+            const cls = (a.getAttribute("class") || "").trim().split(/\s+/)[0];
+            const sides = Object.entries(cut).filter(([, v]) => v >= 1).map(([k, v]) => `${{ l: "left", r: "right", t: "top", b: "bottom" }[k]} ${Math.round(v)}px`).join(", ");
+            clipped = `clipped by ${a.tagName.toLowerCase()}${a.id ? "#" + a.id : cls ? "." + cls : ""} (overflow ${as.overflowX}/${as.overflowY}): ${sides}`;
+            break;
+          }
+        }
+      }
+      return { key: el.outerHTML.slice(0, 120), name: `${el.tagName.toLowerCase()} "${name}"`, ring, covered, clipped, frame: el.tagName === "IFRAME" };
     });
     if (!info) continue;
     if (info.frame && prev === info.key) { out.enteredIframe = info.name; break; } // focus moved into the frame's own document
@@ -325,8 +404,9 @@ export async function KEYPASS(page, steps = 40) {
     if (!info.ring && !info.frame) out.noRing.push(info.name);
     if (info.frame) out.noRing.push(info.name + " (iframe: check wrapper ring manually)");
     if (info.covered) out.hidden.push(`${info.name} ${info.covered}`);
+    if (info.ring && info.clipped) out.focusClipped.push(`${info.name} ${info.clipped}`);
   }
-  out.noRing = [...new Set(out.noRing)]; out.hidden = [...new Set(out.hidden)];
+  out.noRing = [...new Set(out.noRing)]; out.hidden = [...new Set(out.hidden)]; out.focusClipped = [...new Set(out.focusClipped)];
   return out;
 }
 

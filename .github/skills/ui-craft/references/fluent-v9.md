@@ -26,6 +26,11 @@ Fluent-specific checks.
   rather than hand-editing tokens.
 - `outline: none` / custom focus styles that break Fluent's focus indicator
   (Fluent uses a focus-visible outline via `createFocusOutlineStyle`).
+- Any `overflow` wrapper around a `TabList`, `Toolbar` or row of buttons. `Tab`,
+  `Button` and other Fluent controls draw focus as a box-shadow or outline *outside*
+  the element, so a scroller (`overflow-x: auto`) clips the ring. Give the wrapper
+  room without moving the layout: `padding: 4px; margin: -4px;
+  max-width: calc(100% + 8px)` (`focusClipped` in the sweep).
 
 ## Rendered checks that commonly fail in Fluent apps
 

@@ -18,10 +18,12 @@ the rule, the reason and the fix.
 - [code] Drag/gesture actions have a button/keyboard alternative.
 - [code] Login fields allow paste and password managers (`autocomplete`).
 - [look] Works with 200 % zoom/text-only zoom without loss; no zoom disabled in the viewport meta.
+- [auto] Charts, plots and data graphics have an accessible name and a text alternative (summary, data table or `<title>`/`aria-label`); decorative graphics are `aria-hidden` (`chartNoAlt`, `components.md` §1).
 
 ## 2. Keyboard and focus (usually High)
 
 - [auto] Every Tab stop shows a visible focus indicator (outline or ring, not only a colour shift of a container).
+- [auto] A focus ring is visible in full, not just present. Scrollers and other overflow containers must leave room for the rings of the items inside them (`focusClipped`).
 - [auto] Focused element never hidden under sticky/fixed bars (`scroll-margin`/`scroll-padding`).
 - [auto] No focus traps outside modal overlays; verify suspected traps manually.
 - [code] Esc closes overlays; focus returns to the trigger; modals trap focus.
@@ -60,6 +62,7 @@ the rule, the reason and the fix.
 - [code] Every view and overlay worth returning to has a URL; Back closes overlays; reload restores; old URLs redirect after restructures.
 - [look] Current location visible; ≤ 1 tab row visible on phones; ≤ 2 levels of hierarchy per screen.
 - [auto] Nav group headings start on the item icons' left edge (0 px offset), not at the edge of the hover/selected fill; the fill extends past the icon with padding or a negative inset rather than pushing content in (`navMisaligned`).
+- [auto] Within one nav, either every link has an icon or none does (`navIconMix`); groups have a short heading.
 - [look] Most important items at the ends of a tab bar or nav list; least used in the middle or under More (serial position).
 - [look] Where a command palette exists, its shortcut (⌘K / Ctrl+K) is shown where it's offered (search field, menu, tooltip).
 - [look] List → detail: a slide-over with previous/next for working through items, a full page for destinations (`patterns.md` P14).
@@ -134,11 +137,14 @@ the rule, the reason and the fix.
 - [code] Enter ease-out, exit faster; transform/opacity only; 150–250 ms for UI.
 - [code] `prefers-reduced-motion` honoured; no hover scale on dense grids; keyboard/high-frequency actions not animated.
 - [look] Confirmations use a brief pulse or in-place change, not only a toast; opened items grow from their source.
+- [look] Submit buttons show their own outcome (spinner → tick, width locked); tabs move one shared indicator; forward and Back slide in opposite directions (`motion.md` §2).
 
 ## 14. Content (Low)
 
 - [look] Sentence case; verbs on buttons; numbers formatted with units and locale; no truncated key labels.
 - [look] Consistent terminology across pages (one word per concept).
+- [look] Landing pages the user has chosen for P15 (ask which; it doesn't fit every page) lead with what the visitor wants, show proof before the call to action, and repeat the action at the end (`patterns.md` P15).
+- [look] Charts, timelines, streaks, chat, voice and maps follow `components.md`.
 
 ## Ship (before calling UI work done)
 
