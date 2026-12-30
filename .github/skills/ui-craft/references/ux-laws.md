@@ -176,13 +176,13 @@ hit by mistake, or a form error that doesn't say how to fix it).
 - **Rule.** Be liberal in what you accept. Phone numbers, card numbers, postcodes,
   dates and IDs accept spaces, dashes, brackets, country codes and pasted text; the
   app normalises them and shows what it fixed. Reject only what can't be repaired.
-- **Why.** People type the way they read the value. Rejecting "0412 345 678" because
+- **Why.** People type the way they read the value. Rejecting "0491 570 006" because
   of the spaces makes the person do the computer's job.
 - **Check.** [auto:`strictFormat`] flags phone, card and postcode fields whose
   `pattern` accepts digits only, and phone or card fields whose `maxlength` blocks a
   formatted value. [look] Paste a formatted value into each such field.
 - **Fix.** Strip spaces and separators before validating, add a default country code,
-  reformat on blur ("Formatted as +61 412 345 678"), and size `maxlength` for the
+  reformat on blur ("Formatted as +61 491 570 006"), and size `maxlength` for the
   formatted value or drop it.
 
 ### Preserve scroll position

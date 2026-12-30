@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.3
+
+- Sample phone numbers use the reserved fictional range (`0491 570 006`) instead of a
+  number that could be assigned to someone.
+
 ## 1.4.2
 
 - Keyboard pass reports `focusClipped`: a focus ring (outline, or box-shadow with a

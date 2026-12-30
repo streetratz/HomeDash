@@ -285,7 +285,7 @@ export const AUDIT = (opts = {}) => {
     const kind = f.type === "tel" || /\btel/.test(ac) || /(phone|mobile|\btel\b)/i.test(hint) ? "phone" : /cc-number/.test(ac) || /card.?(number|no)/i.test(hint) ? "card" : /postal-code/.test(ac) || /(post.?code|zip)/i.test(hint) ? "postcode" : null;
     if (!kind) continue;
     const pat = f.getAttribute("pattern"), ml = f.getAttribute("maxlength");
-    const sample = { phone: ["0412345678", "0412 345 678"], card: ["4111111111111111", "4111 1111 1111 1111"], postcode: ["SW1A1AA", "SW1A 1AA"] }[kind];
+    const sample = { phone: ["0491570006", "0491 570 006"], card: ["4111111111111111", "4111 1111 1111 1111"], postcode: ["SW1A1AA", "SW1A 1AA"] }[kind];
     let strict = false; try { const re = new RegExp(`^(?:${pat})$`, "v"); strict = !!pat && re.test(sample[0]) && !re.test(sample[1]); } catch {}
     if (strict) res.strictFormat.push(`${desc(f)} ${kind} pattern "${pat.slice(0, 30)}" rejects spaces/dashes`);
     else if (ml && kind !== "postcode" && +ml <= (kind === "card" ? 16 : 14)) res.strictFormat.push(`${desc(f)} ${kind} maxlength=${ml} blocks formatted entry`);
