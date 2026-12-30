@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   adds a five-minute Microsoft To Do sync on startup, including upgrades. Adjust
   or disable it in Scheduled Jobs. No new credentials are required.
 
+### Changed
+
+- Updated the `ui-craft` agent skill to 1.4.0: component rules (charts, timelines,
+  streaks, chat, voice, maps, form controls), six motion patterns, a landing-page
+  pattern, and sweep checks for unlabelled charts and nav links with mixed icons.
+
 ## [3.4.13] - 2026-12-27
 
 **Breaking change for existing Microsoft work or school connections:** Calendar

@@ -77,7 +77,7 @@ export const AUDIT = (opts = {}) => {
     for (const l of layers.reverse()) out = out.map((v, i) => v * (1 - l[3]) + l[i] * l[3]);
     return out;
   };
-  const res = { overflowX: 0, wideEls: [], smallTargets: [], touchSmall: [], unnamed: [], contrast: [], tinyText: [], inputZoom: [], headings: [], h1: 0, imgNoAlt: [], truncatedNoTitle: [], sticky: [], hiddenScrollers: [], wrappedLabels: [], h1Text: [], noPeek: [], modalNoScrim: [], manyChoices: [], vagueErrors: [], noAutocomplete: [], longLines: [], labelBeside: [], noSelectedState: [], destructiveNearPrimary: [], disabledNoReason: [], navMisaligned: [], sortNoState: [], strictFormat: [], docHeight: document.documentElement.scrollHeight, pointerCoarse: coarse };
+  const res = { overflowX: 0, wideEls: [], smallTargets: [], touchSmall: [], unnamed: [], contrast: [], tinyText: [], inputZoom: [], headings: [], h1: 0, imgNoAlt: [], truncatedNoTitle: [], sticky: [], hiddenScrollers: [], wrappedLabels: [], h1Text: [], noPeek: [], modalNoScrim: [], manyChoices: [], vagueErrors: [], noAutocomplete: [], longLines: [], labelBeside: [], noSelectedState: [], destructiveNearPrimary: [], disabledNoReason: [], navMisaligned: [], sortNoState: [], strictFormat: [], chartNoAlt: [], navIconMix: [], docHeight: document.documentElement.scrollHeight, pointerCoarse: coarse };
   res.overflowX = Math.max(0, document.documentElement.scrollWidth - vw);
   for (const el of document.querySelectorAll("body *")) {
     if (!shown(el)) continue;
@@ -289,6 +289,31 @@ export const AUDIT = (opts = {}) => {
     let strict = false; try { const re = new RegExp(`^(?:${pat})$`, "v"); strict = !!pat && re.test(sample[0]) && !re.test(sample[1]); } catch {}
     if (strict) res.strictFormat.push(`${desc(f)} ${kind} pattern "${pat.slice(0, 30)}" rejects spaces/dashes`);
     else if (ml && kind !== "postcode" && +ml <= (kind === "card" ? 16 : 14)) res.strictFormat.push(`${desc(f)} ${kind} maxlength=${ml} blocks formatted entry`);
+  }
+  // Charts and data graphics need an accessible name or a text alternative.
+  const named = (el) => el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("aria-describedby") || el.getAttribute("title");
+  for (const g of vis(document.querySelectorAll("svg, canvas"))) {
+    const r = g.getBoundingClientRect();
+    if (r.width < 120 || r.height < 80 || g.closest('[aria-hidden="true"], button, a, [role="button"]')) continue;
+    if (g.tagName.toLowerCase() === "svg" && (g.parentElement && g.parentElement.closest("svg"))) continue;
+    const marks = g.tagName.toLowerCase() === "svg" ? g.querySelectorAll("path, rect, circle, line, polyline, polygon").length : 99;
+    if (marks < 3) continue;
+    if (named(g) || (g.tagName.toLowerCase() === "svg" ? g.querySelector(":scope > title, :scope > desc") : (g.textContent || "").trim())) continue;
+    // Only look inside the chart's own container: stop at the first ancestor that holds another large graphic.
+    const big = (x) => [...x.querySelectorAll("svg, canvas")].filter((e) => { const q = e.getBoundingClientRect(); return q.width >= 120 && q.height >= 80 && !(e.parentElement && e.parentElement.closest("svg")); }).length;
+    let ok = !!(g.closest("figure") && g.closest("figure").querySelector("figcaption") && big(g.closest("figure")) === 1), a = g.parentElement;
+    for (let i = 0; a && i < 4 && !ok && big(a) === 1; i++, a = a.parentElement) {
+      if (named(a) || a.querySelector("figcaption, table, caption")) ok = true;
+    }
+    if (!ok) res.chartNoAlt.push(`${desc(g)} ${Math.round(r.width)}x${Math.round(r.height)} (no name, <title>, caption or table nearby)`);
+  }
+  // Within one nav, either every link has an icon or none does.
+  for (const nav of vis(document.querySelectorAll('nav, aside, [role="navigation"]'))) {
+    const links = vis(nav.querySelectorAll('a[href], [role="menuitem"], [role="treeitem"]')).filter((l) => (l.innerText || "").trim() && !l.parentElement.closest('a[href], [role="menuitem"], [role="treeitem"]'));
+    if (links.length < 3) continue;
+    const hasIcon = (l) => vis(l.querySelectorAll('svg, img, [class*="icon" i]')).length > 0;
+    const without = links.filter((l) => !hasIcon(l)), withIcon = links.length - without.length;
+    if (withIcon >= 2 && without.length && withIcon >= without.length) res.navIconMix.push(`${desc(nav).slice(0, 50)} ${withIcon}/${links.length} links have icons; missing: ${without.slice(0, 4).map((l) => (l.innerText || "").trim().slice(0, 20)).join(", ")}`);
   }
   for (const k of Object.keys(res)) if (Array.isArray(res[k])) res[k] = [...new Set(res[k])];
   return res;

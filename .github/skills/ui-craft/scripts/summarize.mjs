@@ -34,6 +34,7 @@ const checks = [
   ["destructiveNearPrimary", "Destructive action next to a confirm action"], ["disabledNoReason", "Disabled controls with no reason"],
   ["navMisaligned", "Nav group headings not aligned with item icons"], ["sortNoState", "Sortable columns without aria-sort"],
   ["strictFormat", "Fields that reject spaces/dashes instead of normalising (Postel)"],
+  ["chartNoAlt", "Charts/graphics without a name or text alternative"], ["navIconMix", "Nav links with icons on some items only"],
 ];
 for (const [key, title] of checks) {
   const where = new Map();

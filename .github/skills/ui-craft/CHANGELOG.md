@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0
+
+- New `references/components.md`: charts, timelines, progress and streaks, chat,
+  voice and media, maps, and form controls.
+- Six motion patterns: button carries its outcome, header condenses on scroll,
+  indicator glides between tabs, directional page slide, drawn underline, gallery
+  stretch. The UX-law motion table points at them.
+- Pattern P15: visitor-first landing page.
+- Sweep checks: `chartNoAlt` (charts with no name or text alternative) and
+  `navIconMix` (icons on only some nav links).
+- Pitfall: agents don't add transitions unless asked; in Build, check `motion.md` §2.
+
 ## 1.3.0
 
 - Loading pass in the sweep: API requests are held for `latencyMs` (default 1500) and

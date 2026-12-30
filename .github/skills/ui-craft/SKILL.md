@@ -1,6 +1,6 @@
 ---
 name: ui-craft
-version: 1.3.0
+version: 1.4.0
 description: Use for any web UI work, whether building, reviewing, auditing, restructuring, theming or animating, so it is crisp and intentional, not generic "AI slop". Routes by task. Covers taste (hierarchy, type, spacing, colour, anti-slop tells), UX laws with measurable checks (Hick, Fitts, figure–ground, choice overload, forms and errors, scroll restoration, selected states, destructive actions, empty states), motion craft and review (transitions, micro-interactions, springs, gestures), and an evidence-first audit that renders every route and overlay at six widths and measures overflow, space budget, targets, contrast, focus and layout stability. Adapters for Fluent UI v9, Tailwind/Radix/shadcn, MUI and plain CSS. Use for "build this page", "polish this", "make it look premium", "the design feels off", "audit the UI", "mobile/tablet is bad", "review this PR's UI", "this animation feels off", "restructure settings", "add themes", or before shipping a frontend.
 ---
 
@@ -16,8 +16,8 @@ a screenshot, a number or a code location.
 
 | Task | Typical asks | Load | Output | Writes code? |
 | --- | --- | --- | --- | --- |
-| **Build** | "build/design this page or component", "make it look premium" | `references/taste.md`; `references/ux-laws.md` §3 for forms and flows; the stack adapter; `references/motion.md` §1–4 if anything moves | Code that passes `references/checklist.md` §Ship | Yes (your own work) |
-| **Review** | A PR or diff touching UI | `references/checklist.md`, `references/ux-laws.md`; `references/motion.md` §9 if motion changed; the stack adapter | Findings on the diff, using §Severity | No |
+| **Build** | "build/design this page or component", "make it look premium" | `references/taste.md`; `references/ux-laws.md` §3 for forms and flows; the stack adapter; `references/motion.md` §1–4 if anything moves (and §2 for every state change); `references/components.md` for charts, timelines, streaks, chat, voice, maps or form controls; `references/patterns.md` P15 for landing pages | Code that passes `references/checklist.md` §Ship | Yes (your own work) |
+| **Review** | A PR or diff touching UI | `references/checklist.md`, `references/ux-laws.md`; `references/motion.md` §9 if motion changed; `references/components.md` for the component types in the diff; the stack adapter | Findings on the diff, using §Severity | No |
 | **Audit** | "audit the UI", "what's wrong with mobile" | Workflow below + `scripts/`, `references/checklist.md`, `references/ux-laws.md`, `references/report-template.md` | `report.md` + evidence folder | No |
 | **Motion** | "animate this", "this transition feels off", "review the animations" | `references/motion.md` (§9 for reviews) | Motion code, or a Before/After/Why table + verdict | Build: yes; review: no |
 | **Restructure** | "settings is a mess", "too much chrome", "tables inconsistent" | Audit, then `references/patterns.md` | Audit + proposals | Only if asked, after the repo's planning gates |
@@ -92,6 +92,8 @@ dark at 390 and 1440; every route plus every interaction. It records, per state:
 - tab/nav/button labels that wrap onto two lines
 - nav group headings not aligned with the item icons
 - sortable tables without `aria-sort`
+- nav links where only some items have icons
+- charts and data graphics with no name or text alternative
 - the same h1 on many views (the title doesn't name the view)
 - overlays opened without a URL change (Back leaves the page)
 - sticky/fixed stack
@@ -259,6 +261,9 @@ reference before judging components.
 - `:first-child` sticky rules pin the checkbox, not the name, in selectable tables.
   A PR reviewer caught this after the sweep passed, because the sweep never scrolled
   the table sideways.
+- Agents don't add transitions unless asked, so built UI feels static. In Build, go
+  through `references/motion.md` §2 for every state change (submit, tab switch,
+  open, navigate, error).
 - Mock or fixture data loads instantly, so loading states are never audited. Always
   run one sweep with added latency.
 - Keep the evidence folder; a re-run after the fixes proves they worked.
